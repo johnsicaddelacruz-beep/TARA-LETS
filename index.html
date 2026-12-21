@@ -1033,6 +1033,7 @@ input[type="range"] {
   gap: 10px;
   border-color: var(--flat-navy);
   background: var(--flat-soft);
+  margin-top: 12px;
 }
 
 /* ---------- Quiz, options, feedback ---------- */
@@ -3549,11 +3550,14 @@ th {
           const desc = { drills: "drills_d", practice: "practice_d", mock: "mock_d", cards: "card_desc" }[route];
           return `<a class="hcard${mid ? " mid" : ""}" href="#/${route}"><span class="hic">${ico(icon)}</span><div><b>${t(title)}</b><span>${t(desc, { min: CFG.drill.min, max: CFG.drill.max, n: CFG.mock.items, p: CFG.passingScore })}</span></div></a>`;
         };
+        const resumeStudy =
+          savedRun && Array.isArray(savedRun.ids) && savedRun.ids.length
+            ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>`
+            : "";
         return `${CFG.announcement ? `<div class="notice">${esc(CFG.announcement)}</div>` : ""}
   ${mk ? `<div class="card resume"><div><b>${t("mock_t")}</b><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
-  ${savedRun && Array.isArray(savedRun.ids) && savedRun.ids.length ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>` : ""}
   <div class="home-s1">${searchBar()}
-  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button></section></div>
+  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button></section>${resumeStudy}</div>
   <section class="home-s2" id="modes"><h2 class="pagetitle">${t("choose_mode")}</h2><div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}${card("cards", "cards", "cards_t")}</div></section>`;
       };
       A.getstarted = () =>
