@@ -60,6 +60,10 @@
   --flat-border: #DCE3F0;
   --flat-text: #101B3D;
   --flat-muted: #5B6785;
+  --flat-accent: #2446B8;
+  --flat-focus: rgba(36, 70, 184, 0.16);
+  --flat-shadow: 0 4px 16px rgba(16, 27, 61, 0.06);
+  --flat-shadow-raised: 0 12px 30px rgba(16, 27, 61, 0.12);
   /* Compatibility aliases for existing components */
   --bg: var(--flat-bg);
   --card: var(--flat-surface);
@@ -81,7 +85,7 @@
   --pbg: var(--flat-navy);
   --pfg: var(--flat-yellow);
   --r: 8px;
-  --sh: none;
+  --sh: var(--flat-shadow);
   font-family: Roboto, "Helvetica Neue", Arial, Inter, system-ui, sans-serif;
   color: var(--flat-text);
   background: var(--flat-bg);
@@ -99,6 +103,10 @@
   --flat-border: #273454;
   --flat-text: #EEF2FF;
   --flat-muted: #9AA7C7;
+  --flat-accent: #FACC15;
+  --flat-focus: rgba(108, 140, 255, 0.22);
+  --flat-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  --flat-shadow-raised: 0 14px 32px rgba(0, 0, 0, 0.34);
   --bg: var(--flat-bg);
   --card: var(--flat-surface);
   --ink: var(--flat-text);
@@ -118,7 +126,7 @@
   --warntx: #FACC15;
   --pbg: var(--flat-yellow);
   --pfg: #101B3D;
-  --sh: none;
+  --sh: var(--flat-shadow);
   color-scheme: dark;
 }
 
@@ -225,6 +233,7 @@ p {
   z-index: 20;
   background: var(--flat-surface);
   border-bottom: 1px solid var(--flat-border);
+  box-shadow: var(--flat-shadow);
 }
 
 .top-in {
@@ -270,6 +279,7 @@ p {
   cursor: pointer;
   font: inherit;
   font-weight: 700;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
 .round {
@@ -345,7 +355,7 @@ p {
   padding: 0 0 env(safe-area-inset-bottom);
   background: var(--flat-surface);
   border-top: 1px solid var(--flat-border);
-  box-shadow: none;
+  box-shadow: var(--flat-shadow);
 }
 
 .nv {
@@ -409,8 +419,8 @@ p {
   padding: 1.5rem;
   background: var(--flat-surface);
   border: 1px solid var(--flat-border);
-  border-radius: 8px;
-  box-shadow: none;
+  border-radius: 14px;
+  box-shadow: var(--flat-shadow);
   margin: 12px 0;
 }
 
@@ -445,7 +455,7 @@ p {
   background: var(--warnbg);
   color: var(--warntx);
   border: 1px solid var(--flat-border);
-  border-radius: 6px;
+  border-radius: 12px;
   padding: 10px 14px;
   margin: 8px 0;
   font-weight: 600;
@@ -460,15 +470,15 @@ p {
   gap: 6px;
   padding: 11px 18px;
   border: 1px solid var(--flat-border);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--flat-soft);
   color: var(--flat-text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
-  box-shadow: none;
-  transition: background-color 150ms ease, color 150ms ease;
+  box-shadow: var(--flat-shadow);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease, filter 160ms ease;
 }
 
 .button {
@@ -486,22 +496,17 @@ p {
 .button:hover,
 .btn:hover:not(:disabled) {
   background: var(--flat-border);
-}
-
-.button:hover {
-  background: #1B2C5E;
-}
-
-:root[data-theme="dark"] .button:hover {
-  background: #EAB308;
+  box-shadow: var(--flat-shadow-raised);
+  transform: translateY(-1px);
 }
 
 .button:active {
-  background: #0A1128;
+  transform: translateY(0);
+  box-shadow: var(--flat-shadow);
 }
 
 .button:focus-visible {
-  outline: 3px solid var(--flat-text);
+  outline: 3px solid var(--flat-accent);
   outline-offset: 2px;
 }
 
@@ -511,7 +516,7 @@ p {
 }
 
 .button-secondary:hover {
-  background: #CBD5E1;
+  background: var(--flat-border);
 }
 
 .btn:disabled {
@@ -528,6 +533,21 @@ p {
 :root[data-theme="dark"] .btn.primary {
   background: var(--flat-yellow);
   color: #101B3D;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--flat-navy);
+  filter: brightness(0.94);
+}
+
+:root[data-theme="dark"] .btn.primary:hover:not(:disabled) {
+  background: var(--flat-yellow);
+  filter: brightness(1.04);
+}
+
+.btn.primary:active {
+  filter: brightness(0.88);
+  transform: translateY(0);
 }
 
 .btn.big {
@@ -555,6 +575,10 @@ p {
   color: var(--warntx);
 }
 
+.btn.on:hover:not(:disabled) {
+  background: var(--flat-yellow);
+}
+
 .link {
   background: none;
   border: 0;
@@ -571,7 +595,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 .flipcard:focus-visible {
-  outline: 3px solid var(--flat-text);
+  outline: 3px solid var(--flat-accent);
   outline-offset: 2px;
 }
 
@@ -620,10 +644,28 @@ textarea {
   margin-top: 6px;
   padding: 10px 12px;
   border: 1px solid var(--flat-border);
-  border-radius: 6px;
+  min-height: 44px;
+  border-radius: 10px;
   background: var(--flat-bg);
   color: var(--flat-text);
   font: inherit;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+select:hover,
+input[type="number"]:hover,
+input[type="search"]:hover,
+textarea:hover {
+  border-color: var(--flat-blue);
+}
+
+select:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+textarea:focus {
+  border-color: var(--flat-blue);
+  box-shadow: 0 0 0 3px var(--flat-focus);
+  outline: none;
 }
 
 input[type="range"] {
@@ -663,6 +705,12 @@ input[type="range"] {
   cursor: pointer;
   text-decoration: none;
   display: inline-block;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.pill:hover:not(:disabled) {
+  border-color: var(--flat-blue);
+  transform: translateY(-1px);
 }
 
 .pill.on {
@@ -770,6 +818,75 @@ input[type="range"] {
   opacity: 0.78;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.home-search {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100% - 24px, 740px);
+  margin: -25px auto 28px;
+  padding: 8px;
+  border: 1px solid var(--flat-border);
+  border-radius: 999px;
+  background: var(--flat-surface);
+  box-shadow: var(--flat-shadow-raised);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.home-search:focus-within {
+  border-color: var(--flat-blue);
+  box-shadow: var(--flat-shadow-raised), 0 0 0 3px var(--flat-focus);
+}
+
+.home-search .search-mark {
+  width: 22px;
+  height: 22px;
+  margin-left: 12px;
+  flex: none;
+  color: var(--flat-muted);
+}
+
+.home-search input[type="search"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--flat-text);
+  font-size: 16px;
+}
+
+.home-search input[type="search"]:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.home-search .btn {
+  min-height: 48px;
+  margin: 0;
+  padding: 11px 22px;
+  border-radius: 999px;
+}
+
 .study-focus #nav,
 .study-focus .bottom {
   display: none;
@@ -794,6 +911,23 @@ input[type="range"] {
 
 .search-result .btn {
   flex: 0 0 auto;
+}
+
+@media (max-width: 480px) {
+  .home-search {
+    width: 100%;
+    gap: 6px;
+    margin: -18px auto 22px;
+    padding: 6px;
+  }
+
+  .home-search .search-mark {
+    margin-left: 8px;
+  }
+
+  .home-search .btn {
+    padding: 10px 16px;
+  }
 }
 
 /* ---------- Stats & tiles ---------- */
@@ -1429,13 +1563,13 @@ th {
 
 /* ---------- Hero & home cards ---------- */
 .hero {
-  background: var(--flat-surface);
+  background: linear-gradient(140deg, var(--flat-surface), var(--flat-soft));
   border: 1px solid var(--flat-border);
-  border-radius: 8px;
+  border-radius: 18px;
   padding: 34px 18px 28px;
   margin: 14px 0;
   text-align: center;
-  box-shadow: none;
+  box-shadow: var(--flat-shadow);
 }
 
 .hero h1 {
@@ -1447,7 +1581,7 @@ th {
 }
 
 .hero .y {
-  color: var(--flat-yellow);
+  color: var(--flat-accent);
 }
 
 .hero p {
@@ -1468,18 +1602,20 @@ th {
 .hcard {
   display: flex;
   align-items: stretch;
-  border-radius: 8px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--flat-surface);
   color: var(--flat-text);
   text-decoration: none;
   border: 1px solid var(--flat-border);
-  box-shadow: none;
-  transition: border-color 150ms ease;
+  box-shadow: var(--flat-shadow);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
 .hcard:hover {
-  border-color: var(--flat-navy);
+  border-color: var(--flat-blue);
+  box-shadow: var(--flat-shadow-raised);
+  transform: translateY(-2px);
 }
 
 .hcard .hic {
@@ -2016,6 +2152,8 @@ th {
           random_topics: "Random topics",
           selected_topics: "Selected topics",
           all_cats: "All categories",
+          all_topics: "All topics",
+          search_action: "Search",
           q_of: "Question {i} of {n}",
           next: "Next",
           finish: "Finish",
@@ -2135,10 +2273,11 @@ th {
           goal_complete: "Daily goal complete!",
           new_topic: "Not started",
           search_questions: "Search questions",
-          search_desc: "Find a question by keyword in a topic.",
+          search_desc: "Search question text, answers, and keywords across topics.",
           search_query: "Search question text, answers, or keywords",
+          search_hint: "Search questions or keywords",
           search_no_results: "No matching questions found.",
-          search_first: "Choose a topic and enter a search term.",
+          search_first: "Enter a search term to find matching questions.",
           resume_study: "Resume study session",
           resume_question: "Question {i} of {n}",
           focus_mode: "Focus mode",
@@ -2188,6 +2327,8 @@ th {
           random_topics: "Random na paksa",
           selected_topics: "Piling paksa",
           all_cats: "Lahat ng kategorya",
+          all_topics: "Lahat ng paksa",
+          search_action: "Maghanap",
           q_of: "Tanong {i} sa {n}",
           next: "Susunod",
           finish: "Tapusin",
@@ -2308,10 +2449,11 @@ th {
           goal_complete: "Naabot ang layunin ngayong araw!",
           new_topic: "Hindi pa nasisimulan",
           search_questions: "Maghanap ng tanong",
-          search_desc: "Maghanap ng tanong gamit ang keyword sa isang paksa.",
+          search_desc: "Maghanap sa mga tanong, sagot, at keyword sa lahat ng paksa.",
           search_query: "Hanapin sa tanong, sagot, o keyword",
+          search_hint: "Maghanap ng tanong o keyword",
           search_no_results: "Walang katugmang tanong.",
-          search_first: "Pumili ng paksa at maglagay ng salita.",
+          search_first: "Maglagay ng salita para maghanap ng mga tanong.",
           resume_study: "Ituloy ang pag-aaral",
           resume_question: "Tanong {i} sa {n}",
           focus_mode: "Focus mode",
@@ -3114,7 +3256,7 @@ th {
           ["cards", "cards_t"],
         ]
           .map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="#/${r}">${t(k)}</a>`)
-          .join("")}<a class="pill${cur === "search" ? " on" : ""}" href="#/search">${t("search_questions")}</a></div>`;
+          .join("")}</div>`;
       /* Back / Skip / Flag bar used in every mode. a = { back, skip, flag, noBack, flagged } (action names) */
       const navbar = (a) =>
         `<div class="navbar"><button class="btn" data-act="${a.back}"${a.noBack ? " disabled" : ""}>← ${t("back")}</button><button class="btn primary" data-act="${a.skip}">${t("skip")}</button><button class="btn${a.flagged ? " on" : ""}" data-act="${a.flag}">🚩 ${t("flag")}</button></div>`;
@@ -3251,8 +3393,13 @@ th {
   ${mk ? `<div class="card resume"><div><b>${t("mock_t")}</b><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
   ${savedRun && Array.isArray(savedRun.ids) && savedRun.ids.length ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>` : ""}
   <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p></section>
-  <div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}</div>
-  <p><a class="btn" href="#/search">${t("search_questions")}</a></p>`;
+  <form class="home-search" data-submit="homeSearch" role="search">
+    <label class="sr-only" for="homeQuestionSearch">${t("search_questions")}</label>
+    <svg class="search-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+    <input id="homeQuestionSearch" type="search" data-chg="searchchange" data-field="query" data-search-query value="${esc(S.search.query)}" placeholder="${t("search_hint")}" autocomplete="off">
+    <button class="btn primary" type="submit">${t("search_action")}</button>
+  </form>
+  <div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}</div>`;
       };
       VIEWS.practice = () => {
         if (!Bank.topics.length) return noBank();
@@ -3307,46 +3454,55 @@ th {
       VIEWS.search = () => {
         const s = S.search,
           topics = Bank.topics.filter((tp) => (s.cat === "*" || tp.cat === s.cat) && (canEngMajor() || !isEngKey(tp.key)));
-        if (!topics.some((tp) => tp.key === s.topic)) s.topic = topics[0]?.key || "";
+        if (s.topic !== "*" && !topics.some((tp) => tp.key === s.topic)) s.topic = "*";
         const categories = Bank.cats().filter((c) => canEngMajor() || c.id !== "EngMajor");
         return `${modeTabs("search")}<h1>${t("search_questions")}</h1><p class="muted">${t("search_desc")}</p>
-  <section class="card grid2">
+  <form class="card grid2" data-submit="searchrun" role="search">
     <label>${t("category")}<select data-chg="searchchange" data-field="cat"><option value="*"${sel(s.cat, "*")}>${t("all_cats")}</option>${categories.map((c) => `<option value="${esc(c.id)}"${sel(s.cat, c.id)}>${esc(Bank.catName(c.id))}</option>`).join("")}</select></label>
-    <label>${t("topics")}<select data-chg="searchchange" data-field="topic">${topics.map((tp) => `<option value="${esc(tp.key)}"${sel(s.topic, tp.key)}>${esc(tp.label)}</option>`).join("")}</select></label>
-    <label class="wide">${t("search_questions")}<input type="search" value="${esc(s.query)}" placeholder="${t("search_query")}" data-chg="searchchange" data-field="query"></label>
-    <button class="btn primary big wide" data-act="searchrun">${t("search_questions")}</button>
-  </section>
+    <label>${t("topics")}<select data-chg="searchchange" data-field="topic"><option value="*"${sel(s.topic, "*")}>${t("all_topics")}</option>${topics.map((tp) => `<option value="${esc(tp.key)}"${sel(s.topic, tp.key)}>${esc(tp.label)}</option>`).join("")}</select></label>
+    <label class="wide">${t("search_questions")}<input type="search" data-search-query value="${esc(s.query)}" placeholder="${t("search_query")}"></label>
+    <button class="btn primary big wide" type="submit">${t("search_action")}</button>
+  </form>
   ${s.results === null ? `<p class="muted">${t("search_first")}</p>` : s.results.length ? s.results.map((q) => `<section class="card search-result"><div>${qMeta(q)}<p class="qtext sm">${esc(q.q)}</p><p class="muted">${esc(q.o[q.a])}${q.kw ? ` · ${t("keyword")}: ${esc(q.kw)}` : ""}</p></div>  <button class="btn sm${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></section>`).join("") : `<p class="muted">${t("search_no_results")}</p>`}`;
       };
       A.searchchange = (el) => {
         S.search[el.dataset.field] = el.value;
         if (el.dataset.field === "cat") {
-          S.search.topic = "";
+          S.search.topic = "*";
           S.search.results = null;
         } else if (el.dataset.field === "topic" || el.dataset.field === "query") {
           S.search.results = null;
         }
         if (el.dataset.field !== "query") rerender();
       };
+      A.homeSearch = () => {
+        S.search.query = $("[data-search-query]")?.value || "";
+        S.search.cat = "*";
+        S.search.topic = "*";
+        S.search.results = null;
+        go("search");
+        A.searchrun();
+      };
       A.searchrun = async () => {
-        const { topic, query } = S.search;
-        if (!topic || !query.trim()) {
+        const searchField = $("[data-search-query]");
+        if (searchField) S.search.query = searchField.value;
+        const { cat, topic, query } = S.search;
+        if (!query.trim()) {
           toast(t("search_first"));
           return;
         }
-        try {
-          loading();
-          const questions = await Bank.load(topic),
-            needle = query.trim().toLocaleLowerCase();
-          S.search.results = questions
-            .filter((q) => [q.q, q.kw, ...q.o, ...q.r].join(" ").toLocaleLowerCase().includes(needle))
-            .slice(0, 100);
-          go("search");
-        } catch (e) {
-          console.warn(e);
-          toast(t("load_fail"));
-          route();
-        }
+        const keys = Bank.topics
+          .filter((tp) => (cat === "*" || tp.cat === cat) && (canEngMajor() || !isEngKey(tp.key)))
+          .filter((tp) => topic === "*" || tp.key === topic)
+          .map((tp) => tp.key);
+        const pools = await gather(keys);
+        if (!pools) return;
+        const needle = query.trim().toLocaleLowerCase();
+        S.search.results = pools
+          .flat()
+          .filter((q) => [q.q, q.kw, ...q.o, ...q.r].join(" ").toLocaleLowerCase().includes(needle))
+          .slice(0, 100);
+        go("search");
       };
 
       /* ---------- starting sessions ---------- */
@@ -4533,6 +4689,12 @@ th {
       document.addEventListener("change", (e) => {
         const el = e.target.closest("[data-chg]");
         if (el && A[el.dataset.chg]) A[el.dataset.chg](el, e);
+      });
+      document.addEventListener("submit", (e) => {
+        const form = e.target.closest("[data-submit]");
+        if (!form || !A[form.dataset.submit]) return;
+        e.preventDefault();
+        A[form.dataset.submit](form, e);
       });
       window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
