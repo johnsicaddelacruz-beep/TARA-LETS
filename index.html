@@ -3584,6 +3584,7 @@ th {
           if (!pools) return;
           qs = pools.flat();
         }
+        qs = qs.filter((q) => q.lv === "LOTS");
         if (s.unknown) qs = qs.filter((q) => Store.d.fc[q.id]);
         if (s.shuffle) qs = shuffle(qs);
         qs = qs.slice(0, s.n);
@@ -4328,11 +4329,11 @@ th {
             <div class="grid2" style="margin:10px 0;">
               <div class="acct-box" style="text-align:center;">
                 <h4>GCash QR</h4>
-                <img src="asset/qr-gcash.png.jpg" alt="GCash QR code" style="max-width:100%;border-radius:8px;">
+                <img src="assets/qr-gcash.png.jpg" alt="GCash QR code" style="max-width:100%;border-radius:8px;">
               </div>
               <div class="acct-box" style="text-align:center;">
                 <h4>Bank QR</h4>
-                <img src="asset/qr-bank.png.jpg" alt="Bank QR code" style="max-width:100%;border-radius:8px;">
+                <img src="assets/qr-bank.png.jpg" alt="Bank QR code" style="max-width:100%;border-radius:8px;">
               </div>
             </div>
             <div class="acct-box">
