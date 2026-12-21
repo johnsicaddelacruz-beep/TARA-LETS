@@ -2,7 +2,7 @@
 
 A lightweight LET reviewer that runs entirely in the browser and is hosted free on GitHub Pages. **The whole app is one file: `index.html`.** Questions come from TSV files in `data/`.
 
-Modes: **Fast Drills**, **Custom Sessions** (practice test), **Mock Exam** (150 items, timed), **Flashcards** (reach it from the tabs at the top of any mode screen), and **My Journey** (progress, analytics, mistakes bank). Every mode has Back / Skip / Flag, a shuffle button, and the app has English and Filipino, light (default) and dark mode, offline use and phone install.
+Modes: **Fast Drills**, **Custom Sessions** (practice test), **Mock Exam** (150 items, timed), **Flashcards** (LOTS-only, with answer and keyword), question search, and **My Journey** (progress, analytics, mistakes bank, daily goal, and saved questions). Study sessions can be resumed on the same device; focus mode and keyboard shortcuts are available while studying. The app has English and Filipino, light (default) and dark mode, offline use and phone install.
 
 ## Run it on your computer
 

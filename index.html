@@ -762,6 +762,40 @@ input[type="range"] {
   opacity: 0.75;
 }
 
+.topic-progress {
+  display: block;
+  width: 100%;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+
+.study-focus #nav,
+.study-focus .bottom {
+  display: none;
+}
+
+.study-focus #app {
+  max-width: 680px;
+}
+
+.study-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0;
+}
+
+.search-result {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.search-result .btn {
+  flex: 0 0 auto;
+}
+
 /* ---------- Stats & tiles ---------- */
 .stats3,
 .stats4 {
@@ -1959,7 +1993,7 @@ th {
           mock_t: "Mock exam",
           mock_d: "{n} items, timed, {p}% to pass.",
           cards_t: "Flashcards",
-          cards_d: "Flip to see the correct answer and keyword.",
+          cards_d: "LOTS-only cards. Flip to see the answer and keyword.",
           prog_t: "My Journey",
           prog_d: "Scores, weak topics, streak and your mistakes bank.",
           bank: "{q} questions · {t} topics",
@@ -2085,12 +2119,35 @@ th {
           fast_drills: "Fast Drills",
           custom_sessions: "Custom Sessions",
           mock_exam: "Mock Exam",
-          card_desc: "Answer questions and read the rationale right after each item.",
+          card_desc: "Review LOTS questions with answer-and-keyword flashcards.",
           back: "Back",
           skip: "Skip",
           shuffled: "Shuffled",
           rev_flag: "Review Flagged Items",
           study_flagged: "Study flagged cards",
+          save_review: "Save for review",
+          saved_review: "Saved for review",
+          saved_questions: "Saved questions",
+          remove_saved: "Remove",
+          practice_saved: "Practice saved",
+          daily_goal: "Daily goal",
+          goal_progress: "{done} / {goal} questions today",
+          goal_complete: "Daily goal complete!",
+          new_topic: "Not started",
+          search_questions: "Search questions",
+          search_desc: "Find a question by keyword in a topic.",
+          search_query: "Search question text, answers, or keywords",
+          search_no_results: "No matching questions found.",
+          search_first: "Choose a topic and enter a search term.",
+          resume_study: "Resume study session",
+          resume_question: "Question {i} of {n}",
+          focus_mode: "Focus mode",
+          focus_exit: "Exit focus mode",
+          hard: "Hard · repeat",
+          again: "Again",
+          got_it: "Got it",
+          hard_count: "Hard cards",
+          session_summary: "Session summary",
           share_text: "",
           copied: "Link copied",
         },
@@ -2108,7 +2165,7 @@ th {
           mock_t: "Mock exam",
           mock_d: "{n} aytem, may oras, {p}% para pumasa.",
           cards_t: "Flashcards",
-          cards_d: "I-flip para makita ang tamang sagot at keyword.",
+          cards_d: "Mga LOTS card lang. I-flip para makita ang sagot at keyword.",
           prog_t: "Aking Paglalakbay",
           prog_d: "Iskor, mahihinang paksa, streak, at ang iyong mistakes bank.",
           bank: "{q} tanong · {t} paksa",
@@ -2235,12 +2292,35 @@ th {
           fast_drills: "Mabilisang Drills",
           custom_sessions: "Custom na Session",
           mock_exam: "Mock Exam",
-          card_desc: "Sagutan ang mga tanong at basahin agad ang rationale pagkatapos ng bawat aytem.",
+          card_desc: "Balikan ang mga tanong na LOTS gamit ang sagot at keyword sa flashcard.",
           back: "Bumalik",
           skip: "Laktawan",
           shuffled: "Na-shuffle",
           rev_flag: "Suriin ang mga Naka-flag",
           study_flagged: "Aralin ang mga naka-flag na kard",
+          save_review: "I-save para balikan",
+          saved_review: "Naka-save para balikan",
+          saved_questions: "Mga naka-save na tanong",
+          remove_saved: "Alisin",
+          practice_saved: "Praktisin ang mga naka-save",
+          daily_goal: "Layunin ngayong araw",
+          goal_progress: "{done} / {goal} tanong ngayong araw",
+          goal_complete: "Naabot ang layunin ngayong araw!",
+          new_topic: "Hindi pa nasisimulan",
+          search_questions: "Maghanap ng tanong",
+          search_desc: "Maghanap ng tanong gamit ang keyword sa isang paksa.",
+          search_query: "Hanapin sa tanong, sagot, o keyword",
+          search_no_results: "Walang katugmang tanong.",
+          search_first: "Pumili ng paksa at maglagay ng salita.",
+          resume_study: "Ituloy ang pag-aaral",
+          resume_question: "Tanong {i} sa {n}",
+          focus_mode: "Focus mode",
+          focus_exit: "Umalis sa focus mode",
+          hard: "Mahirap · ulitin",
+          again: "Ulitin",
+          got_it: "Alam ko na",
+          hard_count: "Mahirap na kard",
+          session_summary: "Buod ng session",
           share_text: "Mag-review tayo para sa LET sa TARA-LETS!",
           copied: "Nakopya ang link",
         },
@@ -2339,13 +2419,20 @@ th {
         r.mis = { ...(a.mis || {}) };
         for (const k in b.mis || {}) r.mis[k] = k in r.mis ? Math.min(r.mis[k], b.mis[k]) : b.mis[k];
         r.fc = { ...(a.fc || {}), ...(b.fc || {}) };
+        for (const k of new Set([...Object.keys(a.saved || {}), ...Object.keys(b.saved || {})])) {
+          const x = a.saved?.[k],
+            y = b.saved?.[k],
+            xv = typeof x === "object" && x !== null ? x : { value: !!x, t: 0 },
+            yv = typeof y === "object" && y !== null ? y : { value: !!y, t: 0 };
+          r.saved[k] = xv.t > yv.t ? xv : yv;
+        }
         r.rev = Math.max(a.rev || 0, b.rev || 0);
         return r;
       }
       const Store = {
         d: null,
         key: (uid) => "let_progress_v1_" + (uid === undefined ? Cloud.uid || "guest" : uid || "guest"),
-        blank: () => ({ v: 1, rev: 0, upd: 0, tot: [0, 0, 0], top: {}, sess: [], days: {}, mis: {}, fc: {}, mock: [] }),
+        blank: () => ({ v: 1, rev: 0, upd: 0, tot: [0, 0, 0], top: {}, sess: [], days: {}, mis: {}, fc: {}, saved: {}, mock: [] }),
         peek(uid) {
           const d = lsGet(this.key(uid), null);
           return d && d.tot ? d : null;
@@ -2915,6 +3002,8 @@ th {
       };
       const ico = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ""}</svg>`;
       const MK = "let_mock_v1";
+      const RUN_KEY = "let_run_v1";
+      const DAILY_GOAL_KEY = "let_daily_goal";
       const S = {
         setup: {
           practice: { cat: "*", topics: [], n: 20, order: "random" },
@@ -2929,6 +3018,8 @@ th {
         gridOpen: false,
         filter: "all",
         showReview: false,
+        search: { cat: "*", topic: "", query: "", results: null },
+        focusMode: !!lsGet("let_study_focus", false),
       };
       const VIEWS = {},
         A = {};
@@ -3023,7 +3114,7 @@ th {
           ["cards", "cards_t"],
         ]
           .map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="#/${r}">${t(k)}</a>`)
-          .join("")}</div>`;
+          .join("")}<a class="pill${cur === "search" ? " on" : ""}" href="#/search">${t("search_questions")}</a></div>`;
       /* Back / Skip / Flag bar used in every mode. a = { back, skip, flag, noBack, flagged } (action names) */
       const navbar = (a) =>
         `<div class="navbar"><button class="btn" data-act="${a.back}"${a.noBack ? " disabled" : ""}>← ${t("back")}</button><button class="btn primary" data-act="${a.skip}">${t("skip")}</button><button class="btn${a.flagged ? " on" : ""}" data-act="${a.flag}">🚩 ${t("flag")}</button></div>`;
@@ -3084,7 +3175,10 @@ th {
         if (s.cat === "EngMajor" && !canEngMajor()) return engLockNotice();
         const list = Bank.byCat(s.cat);
         return `<div class="row-h"><h3>${t("topics")} <small class="muted">(${s.topics.length}/${list.length})</small></h3><div><button class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div>
-  <div class="chips pick">${list.map((tp) => `<label class="chip${s.topics.includes(tp.key) ? " on" : ""}"><input type="checkbox" data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"${s.topics.includes(tp.key) ? " checked" : ""}><span>${esc(tp.label)}</span>${tp.n ? `<small>${tp.n}</small>` : ""}</label>`).join("")}</div>`;
+  <div class="chips pick">${list.map((tp) => {
+    const [attempts, correct] = Store.d.top[tp.key] || [0, 0];
+    return `<label class="chip${s.topics.includes(tp.key) ? " on" : ""}"><input type="checkbox" data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"${s.topics.includes(tp.key) ? " checked" : ""}><span>${esc(tp.label)}<small class="topic-progress">${attempts ? `${pct(correct, attempts)}% · ${attempts}` : t("new_topic")}</small></span>${tp.n ? `<small>${tp.n}</small>` : ""}</label>`;
+  }).join("")}</div>`;
       }
       const selectNum = (path, vals, cur, fmt) =>
         `<select data-chg="set" data-path="${path}" data-num>${vals.map((v) => `<option value="${v}"${sel(cur, v)}>${fmt ? fmt(v) : v}</option>`).join("")}</select>`;
@@ -3129,6 +3223,10 @@ th {
         savePrefs();
         rerender();
       };
+      A.goal = (el) => {
+        lsSet(DAILY_GOAL_KEY, Number(el.value));
+        rerender();
+      };
       document.addEventListener("input", (e) => {
         const el = e.target.closest("[data-inp]");
         if (!el) return;
@@ -3144,12 +3242,17 @@ th {
       /* ---------- views: home & setup ---------- */
       VIEWS.home = () => {
         const mk = lsGet(MK, null);
-        const card = (route, icon, title, mid) =>
-          `<a class="hcard${mid ? " mid" : ""}" href="#/${route}"><span class="hic">${ico(icon)}</span><div><b>${t(title)}</b><span>${t("card_desc")}</span></div></a>`;
+        const savedRun = lsGet(RUN_KEY, null);
+        const card = (route, icon, title, mid) => {
+          const desc = { drills: "drills_d", practice: "practice_d", mock: "mock_d" }[route];
+          return `<a class="hcard${mid ? " mid" : ""}" href="#/${route}"><span class="hic">${ico(icon)}</span><div><b>${t(title)}</b><span>${t(desc, { min: CFG.drill.min, max: CFG.drill.max, n: CFG.mock.items, p: CFG.passingScore })}</span></div></a>`;
+        };
         return `${CFG.announcement ? `<div class="notice">${esc(CFG.announcement)}</div>` : ""}
   ${mk ? `<div class="card resume"><div><b>${t("mock_t")}</b><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
+  ${savedRun && Array.isArray(savedRun.ids) && savedRun.ids.length ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>` : ""}
   <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p></section>
-  <div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}</div>`;
+  <div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}</div>
+  <p><a class="btn" href="#/search">${t("search_questions")}</a></p>`;
       };
       VIEWS.practice = () => {
         if (!Bank.topics.length) return noBank();
@@ -3188,16 +3291,62 @@ th {
       VIEWS.cards = () => {
         if (!Bank.topics.length) return noBank();
         const s = S.setup.cards,
-          mis = Object.keys(Store.d.mis).length;
+          mis = Object.keys(Store.d.mis).length,
+          savedRun = lsGet(RUN_KEY, null);
         const radio = (v, lab) =>
           `<label class="${s.pool === v ? "on" : ""}"><input type="radio" name="cp" data-chg="set" data-path="cards.pool" value="${v}"${s.pool === v ? " checked" : ""}>${lab}</label>`;
         return `${modeTabs("cards")}<h1>${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p>
+  ${savedRun?.kind === "cards" && Array.isArray(savedRun.ids) && savedRun.ids.length ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>` : ""}
   <section class="card"><h3>${t("pool")}</h3><div class="seg">${radio("all", t("pool_all"))}${radio("sel", t("pool_sel"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div>
   ${s.pool === "mis" ? "" : `<h3>${t("category")}</h3>${pills("cards")}`}</section>
   ${s.pool === "sel" ? `<section class="card">${topicPicker("cards")}</section>` : ""}
   <section class="card grid2"><label>${t("cards_n")}${selectNum("cards.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label>
   <label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label></section>
   <button class="btn primary big" data-act="start" data-mode="cards">${t("start")}</button>`;
+      };
+      VIEWS.search = () => {
+        const s = S.search,
+          topics = Bank.topics.filter((tp) => (s.cat === "*" || tp.cat === s.cat) && (canEngMajor() || !isEngKey(tp.key)));
+        if (!topics.some((tp) => tp.key === s.topic)) s.topic = topics[0]?.key || "";
+        const categories = Bank.cats().filter((c) => canEngMajor() || c.id !== "EngMajor");
+        return `${modeTabs("search")}<h1>${t("search_questions")}</h1><p class="muted">${t("search_desc")}</p>
+  <section class="card grid2">
+    <label>${t("category")}<select data-chg="searchchange" data-field="cat"><option value="*"${sel(s.cat, "*")}>${t("all_cats")}</option>${categories.map((c) => `<option value="${esc(c.id)}"${sel(s.cat, c.id)}>${esc(Bank.catName(c.id))}</option>`).join("")}</select></label>
+    <label>${t("topics")}<select data-chg="searchchange" data-field="topic">${topics.map((tp) => `<option value="${esc(tp.key)}"${sel(s.topic, tp.key)}>${esc(tp.label)}</option>`).join("")}</select></label>
+    <label class="wide">${t("search_questions")}<input type="search" value="${esc(s.query)}" placeholder="${t("search_query")}" data-chg="searchchange" data-field="query"></label>
+    <button class="btn primary big wide" data-act="searchrun">${t("search_questions")}</button>
+  </section>
+  ${s.results === null ? `<p class="muted">${t("search_first")}</p>` : s.results.length ? s.results.map((q) => `<section class="card search-result"><div>${qMeta(q)}<p class="qtext sm">${esc(q.q)}</p><p class="muted">${esc(q.o[q.a])}${q.kw ? ` · ${t("keyword")}: ${esc(q.kw)}` : ""}</p></div>  <button class="btn sm${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></section>`).join("") : `<p class="muted">${t("search_no_results")}</p>`}`;
+      };
+      A.searchchange = (el) => {
+        S.search[el.dataset.field] = el.value;
+        if (el.dataset.field === "cat") {
+          S.search.topic = "";
+          S.search.results = null;
+        } else if (el.dataset.field === "topic" || el.dataset.field === "query") {
+          S.search.results = null;
+        }
+        if (el.dataset.field !== "query") rerender();
+      };
+      A.searchrun = async () => {
+        const { topic, query } = S.search;
+        if (!topic || !query.trim()) {
+          toast(t("search_first"));
+          return;
+        }
+        try {
+          loading();
+          const questions = await Bank.load(topic),
+            needle = query.trim().toLocaleLowerCase();
+          S.search.results = questions
+            .filter((q) => [q.q, q.kw, ...q.o, ...q.r].join(" ").toLocaleLowerCase().includes(needle))
+            .slice(0, 100);
+          go("search");
+        } catch (e) {
+          console.warn(e);
+          toast(t("load_fail"));
+          route();
+        }
       };
 
       /* ---------- starting sessions ---------- */
@@ -3241,10 +3390,99 @@ th {
           done: false,
           flags: {},
         };
+        saveRunSnapshot();
         S.showReview = false;
         S.showFlag = false;
         go("run");
       }
+      function saveRunSnapshot() {
+        const r = S.run;
+        if (!r || r.done) return;
+        lsSet(RUN_KEY, {
+          mode: r.mode,
+          ids: r.items.map((it) => it.q.id),
+          ords: r.items.map((it) => it.ord),
+          res: r.res,
+          i: r.i,
+          timer: r.timer,
+          flags: r.flags,
+        });
+      }
+      function isSaved(id) {
+        const value = Store.d.saved?.[id];
+        return typeof value === "object" && value !== null ? !!value.value : !!value;
+      }
+      function saveCardsSnapshot() {
+        const C = S.cards;
+        if (!C) return;
+        if (C.i >= C.qs.length) {
+          clearRunSnapshot();
+          return;
+        }
+        lsSet(RUN_KEY, {
+          kind: "cards",
+          ids: C.qs.map((q) => q.id),
+          i: C.i,
+          flip: C.flip,
+          knew: C.knew,
+          didnt: C.didnt,
+          hard: C.hard,
+          miss: C.miss.map((q) => q.id),
+          repeated: C.repeated,
+          flags: C.flags,
+        });
+      }
+      const clearRunSnapshot = () => {
+        try {
+          localStorage.removeItem(RUN_KEY);
+        } catch (_) {
+          /* storage unavailable */
+        }
+      };
+      A.resumerun = async () => {
+        const saved = lsGet(RUN_KEY, null);
+        if (!saved || !Array.isArray(saved.ids) || !saved.ids.length) return;
+        loading();
+        try {
+          const questions = await Bank.byIds(saved.ids),
+            map = new Map(questions.map((q) => [q.id, q]));
+          if (saved.ids.some((id) => !map.has(id))) throw Error("Some saved questions are no longer available.");
+          if (saved.kind === "cards") {
+            S.cards = {
+              qs: saved.ids.map((id) => map.get(id)),
+              i: Math.max(0, Math.min(Number(saved.i) || 0, saved.ids.length - 1)),
+              flip: !!saved.flip,
+              knew: Number(saved.knew) || 0,
+              didnt: Number(saved.didnt) || 0,
+              hard: Number(saved.hard) || 0,
+              miss: (saved.miss || []).map((id) => map.get(id)).filter(Boolean),
+              repeated: saved.repeated || {},
+              flags: saved.flags || {},
+            };
+            go("cardrun");
+            return;
+          }
+          S.run = {
+            mode: saved.mode || "practice",
+            items: saved.ids.map((id, i) => ({
+              q: map.get(id),
+              ord: Array.isArray(saved.ords?.[i]) ? saved.ords[i] : [0, 1, 2, 3],
+            })),
+            res: Array.isArray(saved.res) ? saved.res : [],
+            i: Math.max(0, Math.min(Number(saved.i) || 0, saved.ids.length - 1)),
+            qStart: Date.now(),
+            t0: Date.now(),
+            timer: Number(saved.timer) || 0,
+            done: false,
+            flags: saved.flags || {},
+          };
+          go("run");
+        } catch (e) {
+          console.warn(e);
+          toast(t("load_fail"));
+          route();
+        }
+      };
 
       /* ---------- quiz runner (practice, drills, mistakes) ---------- */
       function stopTimer() {
@@ -3286,6 +3524,7 @@ th {
           res = r.res[r.i],
           n = r.items.length;
         return `<div class="topbar"><button class="link" data-act="quit">✕ ${t("quit")}</button><span class="tcount">${shufBtn("shuf")}${t("q_of", { i: r.i + 1, n })}</span></div>
+  <div class="study-actions"><button class="btn sm" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div>
   <div class="progressbar"><i style="width:${(r.i / n) * 100}%"></i></div>
   ${r.timer && !res ? `<div class="tline"><div class="tbar"><i id="tbar" style="width:100%"></i></div><b id="tnum">${r.timer}</b></div>` : ""}
   ${qMeta(q)}<h2 class="qtext">${esc(q.q)}</h2>
@@ -3309,6 +3548,7 @@ th {
           ok = oi === it.q.a;
         r.res[r.i] = { d, oi, ok, ms, to: d < 0 };
         Store.record(it.q, ok, ms);
+        saveRunSnapshot();
         stopTimer();
         view();
         const fb = $("#fb");
@@ -3318,6 +3558,7 @@ th {
         const r = S.run;
         r.i = i;
         r.qStart = Date.now();
+        saveRunSnapshot();
         view();
         window.scrollTo(0, 0);
       };
@@ -3346,6 +3587,7 @@ th {
           id = r.items[r.i].q.id;
         if (r.flags[id]) delete r.flags[id];
         else r.flags[id] = 1;
+        saveRunSnapshot();
         rerender();
       };
       A.shuf = () => {
@@ -3353,6 +3595,7 @@ th {
           o = shufOrder(r.i, r.items.length);
         r.items = reorder(r.items, o);
         r.res = reorder(r.res, o);
+        saveRunSnapshot();
         toast(t("shuffled"));
         rerender();
       };
@@ -3361,6 +3604,7 @@ th {
         if (r && r.res.filter(Boolean).length) finishRun();
         else {
           S.run = null;
+          clearRunSnapshot();
           go("home");
         }
       };
@@ -3371,12 +3615,24 @@ th {
         const done = r.res.filter(Boolean),
           c = done.filter((x) => x.ok).length,
           ms = done.reduce((s, x) => s + x.ms, 0);
+        clearRunSnapshot();
         if (done.length) {
           const f = r.items[0].q.f;
           Store.logSession({ m: r.mode, k: (Bank.topic(f) || {}).cat || "", n: done.length, c, ms });
         }
         view();
       }
+      A.saveq = (el) => {
+        const q =
+          (el.dataset.id && { id: el.dataset.id }) ||
+          S.run?.items[S.run.i]?.q ||
+          S.mock?.items[S.mock.i]?.q ||
+          S.cards?.qs[S.cards.i];
+        if (!q) return;
+        Store.d.saved[q.id] = { value: !isSaved(q.id), t: Date.now() };
+        Store.save();
+        rerender();
+      };
       function resultHTML() {
         const r = S.run,
           done = r.res.filter(Boolean),
@@ -3387,6 +3643,14 @@ th {
         const flagged = r.items
           .map((it, i) => ({ it, res: r.res[i] || { oi: -1, ok: false, to: false } }))
           .filter((x) => r.flags[x.it.q.id]);
+        const byTopic = {};
+        r.items.forEach((it, i) => {
+          const res = r.res[i];
+          if (!res) return;
+          const row = byTopic[it.q.f] || (byTopic[it.q.f] = [0, 0]);
+          row[0]++;
+          row[1] += res.ok ? 1 : 0;
+        });
         const list = (arr) =>
           arr
             .map(
@@ -3394,9 +3658,10 @@ th {
                 `<div class="card">${qMeta(m.it.q)}<p class="qtext sm">${esc(m.it.q.q)}</p>${feedback(m.it, m.res).replace('id="fb"', "")}</div>`,
             )
             .join("");
-        return `<h1>${t("score")}</h1>
+        return `<h1>${t("session_summary")}</h1>
   <div class="scorebox ${pct(c, n) >= CFG.passingScore ? "pass" : ""}"><b>${pct(c, n)}%</b><span>${c} / ${n}</span></div>
   <div class="stats3"><div><b>${fmtDur(ms / 1000)}</b><span>${t("time")}</span></div><div><b>${n ? (ms / n / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_item")}</span></div><div><b>${missed.length}</b><span>${t("missed")}</span></div></div>
+  ${Object.keys(byTopic).length > 1 ? `<section class="card"><h3>${t("by_topic_r")}</h3>${Object.entries(byTopic).map(([k, [total, correct]]) => bar(Bank.label(k), pct(correct, total), `${correct}/${total}`)).join("")}</section>` : ""}
   ${missed.length ? `<button class="btn big soft" data-act="review">${t("review_missed")}</button>${S.showReview ? list(missed) : ""}` : ""}
   ${flagged.length ? `<button class="btn big soft" data-act="reviewflag">${t("rev_flag")} (${flagged.length})</button>${S.showFlag ? list(flagged) : ""}` : ""}
   <div class="row three">${missed.length ? `<button class="btn" data-act="retry">${t("retry_missed")}</button>` : ""}<button class="btn primary" data-act="again">${t("new_session")}</button><a class="btn" href="#/home">${t("back_home")}</a></div>`;
@@ -3417,6 +3682,7 @@ th {
       A.again = () => {
         const m = S.run ? S.run.mode : "practice";
         S.run = null;
+        clearRunSnapshot();
         go(m === "mistakes" ? "progress" : m);
       };
       VIEWS.run = () => {
@@ -3523,7 +3789,7 @@ th {
           q = it.q,
           ans = M.ans.filter((x) => x >= 0).length,
           cur = M.ans[M.i];
-        const bar = `<div class="exam-bar"><div id="clock" class="clock">${fmtDur(mLeft())}</div><span>${t("answered")}: ${ans}/${n}</span><div class="row">${shufBtn("mshuf")}<button class="btn sm" data-act="mpause">${t("pause")}</button><button class="btn sm primary" data-act="msubmit">${t("submit")}</button></div></div>`;
+        const bar = `<div class="exam-bar"><div id="clock" class="clock">${fmtDur(mLeft())}</div><span>${t("answered")}: ${ans}/${n}</span><div class="row">${shufBtn("mshuf")}<button class="btn sm${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button><button class="btn sm" data-act="mpause">${t("pause")}</button><button class="btn sm primary" data-act="msubmit">${t("submit")}</button></div></div>`;
         if (M.paused)
           return `${bar}<div class="card center"><h2>${t("paused")}</h2><button class="btn primary big" data-act="mplay">${t("resume")}</button></div>`;
         const grid = M.items
@@ -3730,7 +3996,8 @@ th {
           route();
           return;
         }
-        S.cards = { qs, i: 0, flip: false, knew: 0, didnt: 0, miss: [], flags: {} };
+        S.cards = { qs, i: 0, flip: false, knew: 0, didnt: 0, hard: 0, miss: [], repeated: {}, flags: {} };
+        saveCardsSnapshot();
         go("cardrun");
       }
       VIEWS.cardrun = () => {
@@ -3740,19 +4007,20 @@ th {
           return "";
         }
         if (C.i >= C.qs.length) {
+          clearRunSnapshot();
           const fl = C.qs.filter((q) => C.flags[q.id]);
-          return `<h1>${t("deck_done")}</h1><div class="stats3"><div><b>${C.knew}</b><span>${t("knew")}</span></div><div><b>${C.didnt}</b><span>${t("didnt")}</span></div><div><b>${C.qs.length}</b><span>${t("cards_n")}</span></div></div>
+          return `<h1>${t("deck_done")}</h1><div class="stats4"><div><b>${C.knew}</b><span>${t("got_it")}</span></div><div><b>${C.hard}</b><span>${t("hard_count")}</span></div><div><b>${C.didnt}</b><span>${t("again")}</span></div><div><b>${C.qs.length}</b><span>${t("cards_n")}</span></div></div>
     ${C.miss.length ? `<button class="btn primary big" data-act="cstudy">${t("study_unknown")}</button>` : ""}${fl.length ? `<button class="btn big soft" data-act="cflagstudy">${t("study_flagged")} (${fl.length})</button>` : ""}<div class="row"><a class="btn" href="#/cards">${t("new_session")}</a><a class="btn" href="#/home">${t("back_home")}</a></div>`;
         }
         const q = C.qs[C.i],
           front = q.cardFront || q.q,
           back = q.cardBack || [q.o[q.a], q.kw ? "Keyword: " + q.kw : ""].filter(Boolean).join(" | ");
-        return `<div class="topbar"><a class="link" href="#/cards">✕ ${t("quit")}</a><span class="tcount">${shufBtn("cshuf")}${C.i + 1} / ${C.qs.length}</span></div><div class="progressbar"><i style="width:${(C.i / C.qs.length) * 100}%"></i></div>
+        return `<div class="topbar"><a class="link" href="#/cards">✕ ${t("quit")}</a><span class="tcount">${shufBtn("cshuf")}${C.i + 1} / ${C.qs.length}</span></div><div class="study-actions"><button class="btn sm" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div><div class="progressbar"><i style="width:${(C.i / C.qs.length) * 100}%"></i></div>
   <div class="flipcard${C.flip ? " flipped" : ""}" data-act="flip" tabindex="0" role="button" aria-label="${t("flip")}">
     <div class="face front">${qMeta(q)}<h2 class="qtext big">${esc(front)}</h2><p class="muted hint">${t("flip_hint")}</p></div>
     <div class="face back"><div class="card-answer">${esc(back)}</div></div>
   </div>
-  ${C.flip ? `<div class="row two"><button class="btn bad" data-act="cmark" data-v="0">✕ ${t("didnt")}</button><button class="btn good" data-act="cmark" data-v="1">✓ ${t("knew")}</button></div>` : `<button class="btn primary big" data-act="flip">${t("flip")}</button>`}
+  ${C.flip ? `<div class="row three"><button class="btn bad" data-act="cmark" data-v="again">↻ ${t("again")}</button><button class="btn" data-act="cmark" data-v="hard">~ ${t("hard")}</button><button class="btn good" data-act="cmark" data-v="1">✓ ${t("got_it")}</button></div>` : `<button class="btn primary big" data-act="flip">${t("flip")}</button>`}
   ${navbar({ back: "cback", skip: "cskip", flag: "cflag", noBack: !C.i, flagged: C.flags[q.id] })}`;
       };
       A.cback = () => {
@@ -3760,6 +4028,7 @@ th {
         if (C.i > 0) {
           C.i--;
           C.flip = false;
+          saveCardsSnapshot();
           view();
           window.scrollTo(0, 0);
         }
@@ -3768,6 +4037,7 @@ th {
         const C = S.cards;
         C.i++;
         C.flip = false;
+        saveCardsSnapshot();
         view();
         window.scrollTo(0, 0);
       };
@@ -3776,6 +4046,7 @@ th {
           id = C.qs[C.i].id;
         if (C.flags[id]) delete C.flags[id];
         else C.flags[id] = 1;
+        saveCardsSnapshot();
         rerender();
       };
       A.cshuf = () => {
@@ -3783,6 +4054,7 @@ th {
           o = shufOrder(C.i, C.qs.length);
         C.qs = reorder(C.qs, o);
         C.flip = false;
+        saveCardsSnapshot();
         toast(t("shuffled"));
         rerender();
       };
@@ -3794,39 +4066,62 @@ th {
           flip: false,
           knew: 0,
           didnt: 0,
+          hard: 0,
           miss: [],
+          repeated: {},
           flags: {},
         };
+        saveCardsSnapshot();
         view();
       };
       A.flip = () => {
         if (S.cards && S.cards.i < S.cards.qs.length) {
           S.cards.flip = !S.cards.flip;
+          saveCardsSnapshot();
           rerender();
         }
       };
       A.cmark = (el) => {
         const C = S.cards,
           q = C.qs[C.i],
-          knew = el.dataset.v === "1";
+          grade = el.dataset.v;
         Store.touch();
-        if (knew) {
+        if (grade === "1") {
           delete Store.d.fc[q.id];
           C.knew++;
+        } else if (grade === "hard") {
+          Store.d.fc[q.id] = 1;
+          C.hard++;
+          C.miss.push(q);
+          if (!C.repeated[q.id]) {
+            C.repeated[q.id] = 1;
+            C.qs.push(q);
+          }
         } else {
           Store.d.fc[q.id] = 1;
           C.didnt++;
           C.miss.push(q);
+          if (!C.repeated[q.id]) {
+            C.repeated[q.id] = 1;
+            C.qs.push(q);
+          }
         }
         Store.save();
         C.i++;
         C.flip = false;
+        saveCardsSnapshot();
         view();
         window.scrollTo(0, 0);
       };
       A.cstudy = () => {
         const C = S.cards;
-        S.cards = { qs: shuffle(C.miss), i: 0, flip: false, knew: 0, didnt: 0, miss: [], flags: {} };
+        S.cards = { qs: shuffle([...new Map(C.miss.map((q) => [q.id, q])).values()]), i: 0, flip: false, knew: 0, didnt: 0, hard: 0, miss: [], repeated: {}, flags: {} };
+        saveCardsSnapshot();
+        view();
+      };
+      A.focus = () => {
+        S.focusMode = !S.focusMode;
+        lsSet("let_study_focus", S.focusMode);
         view();
       };
 
@@ -3848,6 +4143,10 @@ th {
         const d = Store.d,
           sk = Store.streak(),
           mis = Object.keys(d.mis),
+          savedIds = Object.keys(d.saved || {}).filter(isSaved),
+          goalOptions = [5, 10, 20, 30, 50],
+          goal = goalOptions.includes(Number(lsGet(DAILY_GOAL_KEY, 10))) ? Number(lsGet(DAILY_GOAL_KEY, 10)) : 10,
+          todayAnswers = (d.days[dayKey()] || [0, 0])[0],
           rows = Object.entries(d.top).map(([k, [a, c, ms]]) => ({
             k,
             a,
@@ -3899,6 +4198,7 @@ th {
         return `<h1>${t("prog_t")}</h1>
   ${saveCard}
   <div class="stats4"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
+  <section class="card"><div class="row-h"><h3>${t("daily_goal")}</h3><select aria-label="${t("daily_goal")}" data-chg="goal">${goalOptions.map((n) => `<option value="${n}"${sel(goal, n)}>${n}</option>`).join("")}</select></div><p>${t("goal_progress", { done: Math.min(todayAnswers, goal), goal })}</p>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayAnswers, goal), goal)), todayAnswers >= goal ? t("goal_complete") : `${Math.min(todayAnswers, goal)}/${goal}`)}</section>
   <section class="card"><h3>${t("trend")}</h3>${trendSVG()}</section>
   <section class="card"><h3>${t("by_cat")}</h3>${
     Object.keys(cats).length
@@ -3920,6 +4220,10 @@ th {
           .join("")}<button class="btn primary big" data-act="misdrill" data-k="">${t("practice_mis")}</button>`
       : `<p class="muted">${t("none_yet")}</p>`
   }</section>
+  <section class="card"><h3>${t("saved_questions")} <small class="muted">(${savedIds.length})</small></h3>${savedIds.length ? `${savedIds.slice(0, 12).map((id) => {
+    const key = id.slice(0, id.lastIndexOf("."));
+    return `<div class="rowl"><span>${esc(Bank.label(key))}</span><button class="btn sm" data-act="removeSaved" data-id="${esc(id)}">${t("remove_saved")}</button></div>`;
+  }).join("")}${savedIds.length > 12 ? `<p class="muted">+${savedIds.length - 12}</p>` : ""}<button class="btn primary" data-act="saveddrill">${t("practice_saved")}</button>` : `<p class="muted">${t("none_yet")}</p>`}</section>
   <section class="card"><h3>${t("by_topic")}</h3>${
     rows.length
       ? rows
@@ -3940,6 +4244,31 @@ th {
           .join("")
       : `<p class="muted">${t("none_yet")}</p>`
   }</section>`;
+      };
+      A.removeSaved = (el) => {
+        Store.d.saved[el.dataset.id] = { value: false, t: Date.now() };
+        Store.save();
+        rerender();
+      };
+      A.saveddrill = async () => {
+        const ids = Object.keys(Store.d.saved || {}).filter(isSaved);
+        if (!ids.length) {
+          toast(t("none_yet"));
+          return;
+        }
+        if (ids.some((id) => isEngKey(id) && !canEngMajor())) {
+          toast(ENG_LOCK_MSG);
+          return;
+        }
+        loading();
+        try {
+          const questions = await Bank.byIds(ids);
+          beginRun("saved", shuffle(questions), 0);
+        } catch (e) {
+          console.warn(e);
+          toast(t("load_fail"));
+          route();
+        }
       };
       A.drilltopic = (el) => {
         if (isEngKey(el.dataset.k) && !canEngMajor()) {
@@ -4144,6 +4473,7 @@ th {
           v = VIEWS[r] || VIEWS.home;
         $("#app").innerHTML = v();
         document.body.classList.toggle("focus", FOCUS.includes(r));
+        document.body.classList.toggle("study-focus", S.focusMode && (r === "run" || r === "cardrun"));
         if (r === "run") startTimer();
         if (r === "exam") startClock();
       }
@@ -4162,6 +4492,7 @@ th {
         const r = S.run,
           done = r.res.filter(Boolean),
           c = done.filter((x) => x.ok).length;
+        saveRunSnapshot();
         Store.logSession({
           m: r.mode,
           k: (Bank.topic(r.items[0].q.f) || {}).cat || "",
@@ -4188,8 +4519,9 @@ th {
           if (e.key === " " || e.key === "Enter") {
             e.preventDefault();
             A.flip();
-          } else if (S.cards.flip && e.key === "ArrowLeft") A.cmark({ dataset: { v: "0" } });
-          else if (S.cards.flip && e.key === "ArrowRight") A.cmark({ dataset: { v: "1" } });
+          } else if (S.cards.flip && (e.key === "ArrowLeft" || e.key === "1")) A.cmark({ dataset: { v: "again" } });
+          else if (S.cards.flip && (e.key === "ArrowDown" || e.key === "2")) A.cmark({ dataset: { v: "hard" } });
+          else if (S.cards.flip && (e.key === "ArrowRight" || e.key === "3")) A.cmark({ dataset: { v: "1" } });
         }
       });
       document.addEventListener("click", (e) => {
