@@ -2609,10 +2609,12 @@ th {
 
 
 
-.hcard.mid {
-  background: var(--navy);
-  color: var(--yellow);
-}
+   .hcard.mid {
+      background: var(--navy);
+      color: var(--yellow);
+      border: 0;
+      outline: 0;
+    }
 
 
 
@@ -2732,11 +2734,26 @@ th {
 
 
 
-.modetabs {
+    .modetabs {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 10px 14px;
+      margin: 12px 0;
+      box-shadow: var(--sh);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
 
-  margin-top: 0;
+    .modetabs .pill {
+      flex: 1;
+      min-width: 110px;
+      text-align: center;
+    }
 
-}
+
 
 
 
