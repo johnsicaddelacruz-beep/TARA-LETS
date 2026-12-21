@@ -13,6 +13,11 @@ service cloud.firestore {
       allow write: if signedIn() && request.auth.uid == uid;
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
+    // per-student access grants (students read own, admins grant/revoke)
+    match /userAccess/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if isAdmin();
+    }
     // app-wide settings: everyone can read, only admins can change
     match /config/{doc} {
       allow read: if true;
