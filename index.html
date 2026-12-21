@@ -622,8 +622,20 @@ select:focus-visible,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
+.row-h > h3 {
+  margin: 0;
+  white-space: nowrap;
+  flex: none;
+}
+.row-h > select {
+  width: auto;
+  min-width: 76px;
+  margin-top: 0;
+  flex: none;
+}
+
 
 .grid2 {
   display: grid;
@@ -1467,18 +1479,144 @@ details summary {
 
 .chart .line {
   fill: none;
-  stroke: var(--flat-navy);
-  stroke-width: 2;
+  stroke: var(--flat-yellow);
+  stroke-width: 2.5;
 }
 
 .chart .dot {
-  fill: var(--flat-navy);
+  fill: var(--flat-yellow);
+  stroke: var(--flat-surface);
+  stroke-width: 1.5;
 }
 
 .chart .empty {
   fill: var(--flat-muted);
   font-size: 11px;
   text-anchor: middle;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--flat-muted);
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.cat-gauges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .cat-gauges {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cat-gauge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--flat-border);
+  border-radius: 10px;
+  background: var(--flat-bg);
+}
+
+.cat-ring {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(closest-side, var(--flat-surface) 70%, transparent 72%),
+    conic-gradient(var(--gc, var(--flat-yellow)) calc(var(--gp, 0) * 1%), var(--flat-soft) 0);
+}
+
+.cat-ring b {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cat-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.cat-meta b {
+  display: block;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cat-meta small {
+  display: block;
+  color: var(--flat-muted);
+  font-size: 12px;
+}
+
+.cat-target {
+  position: relative;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--flat-border);
+  overflow: visible;
+}
+
+.cat-target > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gc, var(--flat-yellow));
+}
+
+.cat-target::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 75%;
+  width: 2px;
+  background: var(--ok);
+  opacity: 0.85;
+}
+
+.empty-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--flat-border);
+  border-radius: 10px;
+  background: var(--flat-bg);
+}
+
+.empty-state p {
+  margin: 0;
+  color: var(--flat-muted);
+  font-size: 13px;
 }
 
 .chart .dot,
@@ -1575,17 +1713,20 @@ th {
   background: var(--flat-navy);
   color: #fff;
   border: 2px solid var(--flat-yellow);
-  border-radius: 14px;
-  padding: 30px 18px 28px;
-  margin: 0 0 12px;
+  border-radius: 16px;
+  padding: 56px 32px;
+  margin: 0 auto;
+  max-width: 100%;
+  width: 100%;
+  min-height: 360px;
   text-align: center;
   box-shadow: 0 14px 30px rgba(16, 27, 61, 0.3);
 }
 
 .hero h1 {
-  font-size: clamp(26px, 6.6vw, 50px);
-  line-height: 1.08;
-  letter-spacing: -0.04em;
+  font-size: 42px;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
   font-weight: 700;
   margin: 0 0 14px;
   color: inherit;
@@ -1596,11 +1737,11 @@ th {
 }
 
 .hero p {
-  max-width: 560px;
+  max-width: 600px;
   margin: 0 auto;
   color: #dbe3ff;
-  font-size: clamp(15px, 2.6vw, 18px);
-  line-height: 1.4;
+  font-size: 18px;
+  line-height: 1.5;
 }
 
 :root[data-theme="dark"] .hero {
@@ -1611,23 +1752,28 @@ th {
 .home-s1 {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 96px);
-  min-height: calc(100svh - 96px);
-  padding-bottom: 12px;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100dvh - 190px);
+  padding: 8px 0 16px;
+}
+
+.home-s1 .home-search {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto 16px;
 }
 
 .home-s1 .hero {
-  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  margin: 0;
 }
 
 .getstarted {
-  margin-top: 28px;
-  min-height: 52px;
+  margin-top: 26px;
+  min-height: 50px;
   padding: 12px 34px;
   border: 0;
   border-radius: 999px;
@@ -1639,13 +1785,34 @@ th {
   cursor: pointer;
 }
 
+@media (max-width: 600px) {
+  .hero {
+    padding: 44px 20px;
+    min-height: 330px;
+  }
+  .hero h1 {
+    font-size: 32px;
+  }
+  .hero p {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .hero {
+    padding: 28px 18px;
+  }
+  .hero h1 {
+    font-size: 28px;
+  }
+}
+
 .getstarted:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
 
 .home-s2 {
-  display: flex;
+  display: none;
   flex-direction: column;
   justify-content: center;
   min-height: calc(100vh - 96px);
@@ -1654,6 +1821,9 @@ th {
   text-align: center;
 }
 
+.home-s2.open {
+  display: flex;
+}
 .hcards {
   display: grid;
   gap: 12px;
@@ -2145,13 +2315,26 @@ th {
 :root:not([data-theme="dark"]) .getstarted { background: #101B3D; color: var(--flat-yellow); }
 :root:not([data-theme="dark"]) .getstarted:focus-visible { outline-color: #101B3D; }
 
-.journey-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.journey-grid > .card { margin: 0; min-width: 0; }
-.journey-grid > .ready { grid-column: 1 / -1; }
-@media (min-width: 720px) {
-  .journey-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.journey-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
 }
-.journey-grid h3 {
+.journey-grid > .card {
+  margin: 0;
+  min-width: 0;
+  height: 100%;
+}
+.journey-grid > .span2,
+.journey-grid > .ready {
+  grid-column: 1 / -1;
+}
+@media (min-width: 720px) {
+  .journey-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}.journey-grid h3 {
   margin: 0 0 12px;
   padding-left: 10px;
   border-left: 4px solid var(--flat-yellow);
@@ -3558,10 +3741,15 @@ th {
   ${mk ? `<div class="card resume"><div><b>${t("mock_t")}</b><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
   <div class="home-s1">${searchBar()}
   <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button></section>${resumeStudy}</div>
-  <section class="home-s2" id="modes"><h2 class="pagetitle">${t("choose_mode")}</h2><div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}${card("cards", "cards", "cards_t")}</div></section>`;
+   <section class="home-s2" id="modes" hidden><h2 class="pagetitle">${t("choose_mode")}</h2><div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}${card("cards", "cards", "cards_t")}</div></section>`;
       };
-      A.getstarted = () =>
-        $("#modes")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      A.getstarted = () => {
+        const modes = $("#modes");
+        if (!modes) return;
+        modes.hidden = false;
+        modes.classList.add("open");
+        modes.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      };
       VIEWS.practice = () => {
         if (!Bank.topics.length) return noBank();
         const s = S.setup.practice;
@@ -4445,18 +4633,47 @@ th {
       /* ---------- progress, analytics & mistakes bank ---------- */
       const bar = (lab, p, extra) =>
         `<div class="bar"><div class="bl"><span>${esc(lab)}</span><b>${extra || p + "%"}</b></div><div class="bt"><i class="${p >= CFG.passingScore ? "g" : p >= 50 ? "m" : "r"}" style="width:${p}%"></i></div></div>`;
+    
+    
+    
       function trendSVG() {
-        const pts = Store.d.sess.slice(-20).map((s) => pct(s.c, s.n));
+        const seriesMeta = [
+          { id: "GenEd", label: Bank.catName("GenEd"), color: "#FACC15" },
+          { id: "ProfEd", label: Bank.catName("ProfEd"), color: "#38BDF8" },
+          { id: "EngMajor", label: Bank.catName("EngMajor"), color: "#4ADE80" },
+        ];
+        const byCat = seriesMeta.map((m) => ({
+          ...m,
+          pts: Store.d.sess.filter((s) => s.k === m.id).slice(-20).map((s) => pct(s.c, s.n)),
+        }));
+        const hasAny = byCat.some((s) => s.pts.length);
         const W = 320,
-          H = 130,
-          px = 24,
-          x = (i) => (pts.length === 1 ? W / 2 : px + (i * (W - px - 8)) / (pts.length - 1)),
-          y = (v) => 8 + ((100 - v) / 100) * (H - 24);
-        return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("trend")}">${[0, 50, 100].map((v) => `<line x1="${px}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="2" y="${y(v) + 3}" class="axis">${v}</text>`).join("")}
-  <line x1="${px}" x2="${W - 8}" y1="${y(CFG.passingScore)}" y2="${y(CFG.passingScore)}" class="pass"/>
-  ${pts.length ? `<polyline class="line" points="${pts.map((v, i) => x(i) + "," + y(v)).join(" ")}"/>${pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" class="dot"/>`).join("")}` : `<text x="${W / 2}" y="${H / 2}" class="empty">${t("none_yet")}</text>`}</svg>`;
-      }
-      VIEWS.progress = () => {
+          H = 136,
+          px = 26,
+          x = (i, len) => (len === 1 ? W / 2 : px + (i * (W - px - 10)) / (len - 1)),
+          y = (v) => 10 + ((100 - v) / 100) * (H - 28);
+        const lines = byCat
+          .filter((s) => s.pts.length)
+          .map((s) => {
+            const poly =
+              s.pts.length > 1
+                ? `<polyline class="line" style="stroke:${s.color}" points="${s.pts.map((v, i) => x(i, s.pts.length) + "," + y(v)).join(" ")}"/>`
+                : "";
+            const dots = s.pts
+              .map((v, i) => `<circle cx="${x(i, s.pts.length)}" cy="${y(v)}" r="4" class="dot" style="fill:${s.color}"/>`)
+              .join("");
+            return poly + dots;
+          })
+          .join("");
+        const legend = `<div class="chart-legend">${seriesMeta
+          .map((m) => `<span><i style="background:${m.color}"></i>${esc(m.label)}</span>`)
+          .join("")}</div>`;
+        return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("trend")}">${[0, 50, 100]
+          .map((v) => `<line x1="${px}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="2" y="${y(v) + 3}" class="axis">${v}</text>`)
+          .join("")}
+  <line x1="${px}" x2="${W - 10}" y1="${y(CFG.passingScore)}" y2="${y(CFG.passingScore)}" class="pass"/>
+  ${hasAny ? lines : `<text x="${W / 2}" y="${H / 2}" class="empty">${t("none_yet")}</text>`}</svg>${legend}`;
+      }      VIEWS.progress = () => {
         const d = Store.d,
           sk = Store.streak(),
           mis = Object.keys(d.mis),
@@ -4479,19 +4696,45 @@ th {
           x[0] += r.a;
           x[1] += r.c;
         });
-        const weak = rows
-            .filter((r) => r.a >= 5)
-            .sort((a, b) => a.acc - b.acc)
-            .slice(0, 5),
-          byTopic = {};
+        const byTopic = {};
         mis.forEach((id) => {
           const k = id.slice(0, id.lastIndexOf("."));
           byTopic[k] = (byTopic[k] || 0) + 1;
         });
+        const days7 = Array.from({ length: 7 }, (_, i) => {
+          const dt = new Date();
+          dt.setDate(dt.getDate() - (6 - i));
+          const k = dayKey(dt);
+          return (d.days[k] || [0, 0])[0];
+        });
+        const q7 = days7.reduce((s, n) => s + n, 0),
+          fcDue = Object.keys(d.fc || {}).length;
         const canCloud = Cloud.enabled && Cloud.enabled();
         const acc = pct(d.tot[1], d.tot[0]),
           mocks = d.mock.slice(-8),
           readyCard = `<section class="card ready"><h3>${t("ready_t")}</h3><div class="ready-row"><div class="ring" style="--v:${acc}" aria-hidden="true"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p>${mocks.length ? `<p>${t("ready_mock", { b: Math.max(...mocks.map((m) => pct(m.c, m.n))), n: mocks.length })}</p>` : ""}<p class="muted">${t("ready_note")}</p></div></div></section>`;
+        const catMeta = [
+          { id: "GenEd", color: "#FACC15" },
+          { id: "ProfEd", color: "#38BDF8" },
+          { id: "EngMajor", color: "#4ADE80" },
+        ];
+        const catGaugesHTML = `<div class="cat-gauges">${catMeta
+          .map((m) => {
+            const [a, c] = cats[m.id] || [0, 0];
+            const p = pct(c, a);
+            const locked = m.id === "EngMajor" && !canEngMajor();
+            return `<div class="cat-gauge" style="--gp:${a ? p : 0};--gc:${m.color}">
+              <div class="cat-ring" aria-hidden="true"><b>${a ? p + "%" : "—"}</b></div>
+              <div class="cat-meta">
+                <b>${esc(Bank.catName(m.id))}${locked ? " 🔒" : ""}</b>
+                <small>${a ? `${c}/${a} · ${t("pass_mark")} ${CFG.passingScore}%` : locked ? "Locked · ₱50 fee" : t("none_yet")}</small>
+                <div class="cat-target" title="${t("pass_mark")}: ${CFG.passingScore}%"><i style="width:${a ? p : 0}%"></i></div>
+              </div>
+            </div>`;
+          })
+          .join("")}</div>`;
+        const emptyCTA = (msg, href, label) =>
+          `<div class="empty-state"><p>${esc(msg)}</p><a class="btn sm" href="${href}">${esc(label)}</a></div>`;
         const saveCard = Cloud.uid
           ? `<section class="journey-save">
                <div class="journey-save-meta">
@@ -4518,17 +4761,22 @@ th {
         return `<h1 class="pagetitle">${t("prog_t")}</h1>
   ${saveCard}
   <div class="stats4"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
-  <div class="journey-grid">${readyCard}
-  <section class="card"><div class="row-h"><h3>${t("daily_goal")}</h3><select aria-label="${t("daily_goal")}" data-chg="goal">${goalOptions.map((n) => `<option value="${n}"${sel(goal, n)}>${n}</option>`).join("")}</select></div><p>${t("goal_progress", { done: Math.min(todayAnswers, goal), goal })}</p>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayAnswers, goal), goal)), todayAnswers >= goal ? t("goal_complete") : `${Math.min(todayAnswers, goal)}/${goal}`)}</section>
-  <section class="card"><h3>${t("trend")}</h3>${trendSVG()}</section>
-  <section class="card"><h3>${t("by_cat")}</h3>${
-    Object.keys(cats).length
-      ? Object.entries(cats)
-          .map(([k, [a, c]]) => bar(Bank.catName(k), pct(c, a), `${pct(c, a)}% · ${a}`))
+  <div class="journey-grid">
+  ${readyCard.replace('class="card ready"', 'class="card"')}
+  <section class="card"><div class="row-h"><h3>${t("daily_goal")}</h3><select aria-label="${t("daily_goal")}" data-chg="goal">${goalOptions.map((n) => `<option value="${n}"${sel(goal, n)}>${n}</option>`).join("")}</select></div><p>${t("goal_progress", { done: Math.min(todayAnswers, goal), goal })}</p>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayAnswers, goal), goal)), todayAnswers >= goal ? t("goal_complete") : `${Math.min(todayAnswers, goal)}/${goal}`)}<p class="muted">7-day volume: <b>${q7}</b> · Cards to review: <b>${fcDue}</b></p></section>
+  <section class="card span2"><h3>${t("trend")}</h3>${trendSVG()}</section>
+ 
+ 
+  <section class="card span2"><h3>${t("by_cat")}</h3>${catGaugesHTML}</section>
+  <section class="card span2"><h3>${t("by_topic")} &amp; ${t("weak")}</h3>${
+    rows.length
+      ? rows
+          .sort((a, b) => a.acc - b.acc || b.a - a.a)
+          .slice(0, 10)
+          .map((r) => `<div class="rowl"><div>${bar(r.label, r.acc, `${r.acc}% · ${r.avg.toFixed(1)}s · ${r.a}`)}</div>${r.cat && r.a >= 3 && r.acc < CFG.passingScore ? `<button class="btn sm" data-act="drilltopic" data-k="${esc(r.k)}" data-c="${esc(r.cat)}">${t("drill_this")}</button>` : ""}</div>`)
           .join("")
-      : `<p class="muted">${t("none_yet")}</p>`
+      : emptyCTA("Complete a drill or practice set to build topic mastery.", "#/drills", t("drills"))
   }</section>
-  <section class="card"><h3>${t("weak")}</h3>${weak.length ? weak.map((r) => `<div class="rowl"><div>${bar(r.label, r.acc, `${r.acc}% · ${r.a} ${t("attempts")}`)}</div>${r.cat ? `<button class="btn sm" data-act="drilltopic" data-k="${esc(r.k)}" data-c="${esc(r.cat)}">${t("drill_this")}</button>` : ""}</div>`).join("") : `<p class="muted">${t("none_yet")}</p>`}</section>
   <section class="card"><h3>${t("mistakes_bank")} <small class="muted">(${mis.length})</small></h3><p class="muted">${t("mis_desc", { n: CFG.mistakeStreakToClear })}</p>
   ${
     mis.length
@@ -4539,21 +4787,13 @@ th {
               `<div class="rowl"><span>${esc(Bank.label(k))} <b>${n}</b></span><button class="btn sm" data-act="misdrill" data-k="${esc(k)}">${t("practice")}</button></div>`,
           )
           .join("")}<button class="btn primary big" data-act="misdrill" data-k="">${t("practice_mis")}</button>`
-      : `<p class="muted">${t("none_yet")}</p>`
+      : emptyCTA("Missed items automatically queue here for spaced drills.", "#/practice", t("practice"))
   }</section>
   <section class="card"><h3>${t("saved_questions")} <small class="muted">(${savedIds.length})</small></h3>${savedIds.length ? `${savedIds.slice(0, 12).map((id) => {
     const key = id.slice(0, id.lastIndexOf("."));
     return `<div class="rowl"><span>${esc(Bank.label(key))}</span><button class="btn sm" data-act="removeSaved" data-id="${esc(id)}">${t("remove_saved")}</button></div>`;
-  }).join("")}${savedIds.length > 12 ? `<p class="muted">+${savedIds.length - 12}</p>` : ""}<button class="btn primary" data-act="saveddrill">${t("practice_saved")}</button>` : `<p class="muted">${t("none_yet")}</p>`}</section>
-  <section class="card"><h3>${t("by_topic")}</h3>${
-    rows.length
-      ? rows
-          .sort((a, b) => a.acc - b.acc)
-          .map((r) => bar(r.label, r.acc, `${r.acc}% · ${r.avg.toFixed(1)}s · ${r.a}`))
-          .join("")
-      : `<p class="muted">${t("none_yet")}</p>`
-  }</section>
-  <section class="card"><h3>${t("mock_hist")}</h3>${
+  }).join("")}${savedIds.length > 12 ? `<p class="muted">+${savedIds.length - 12}</p>` : ""}<button class="btn primary" data-act="saveddrill">${t("practice_saved")}</button>` : emptyCTA("Bookmark tricky items during study to build a custom deck.", "#/search", t("search_action")) }</section>
+  <section class="card span2"><h3>${t("mock_hist")}</h3>${
     d.mock.length
       ? d.mock
           .slice(-8)
@@ -4563,7 +4803,7 @@ th {
               `<div class="rowl"><span>${new Date(m.t).toLocaleDateString()} · ${esc(Bank.catName(m.k))}</span><b class="${m.p ? "okc" : "badc"}">${pct(m.c, m.n)}% ${m.p ? "✓" : ""}</b></div>`,
           )
           .join("")
-      : `<p class="muted">${t("none_yet")}</p>`
+      : emptyCTA("No timed mock exams finished yet.", "#/mock", t("mock"))
   }</section></div>`;
       };
       A.removeSaved = (el) => {
