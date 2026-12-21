@@ -1042,10 +1042,34 @@ input[type="range"] {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
+  margin: 14px auto 0;
+  padding: 16px 20px;
   border-color: var(--flat-navy);
   background: var(--flat-soft);
-  margin-top: 12px;
+}
+.resume > div:first-child {
+  min-width: 0;
+}
+.resume b {
+  display: block;
+  font-size: 16px;
+}
+.resume .btn {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .resume {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .resume .btn {
+    width: 100%;
+  }
 }
 
 /* ---------- Quiz, options, feedback ---------- */
@@ -2608,7 +2632,7 @@ th {
           search_hint: "Search questions or keywords",
           search_no_results: "No matching questions found.",
           search_first: "Enter a search term to find matching questions.",
-          resume_study: "Resume study session",
+          resume_study: "resume",
           resume_question: "Question {i} of {n}",
           focus_mode: "Focus mode",
           focus_exit: "Exit focus mode",
