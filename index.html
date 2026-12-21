@@ -21,7 +21,7 @@
       name="description"
       content="Free LET board exam reviewer: fast drills, custom sessions, 150-item timed mock exam, flashcards, mistakes bank and progress."
     />
-    <meta name="theme-color" content="#0a1020" />
+    <meta name="theme-color" content="#0a1128" />
     <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -45,25 +45,26 @@
       })();
     </script>
 <style>:root {
-  --flat-navy: #101B3D;
+  --flat-navy: #0F1B3D;
   --flat-yellow: #FACC15;
-  --flat-blue: #2446B8;
-  --flat-blue-dark: #101B3D;
+  --flat-blue: #17275A;
+  --flat-blue-dark: #0F1B3D;
   --flat-green: #15803D;
   --flat-amber: #FACC15;
   --flat-orange: #B45309;
   --flat-cyan: #0E7490;
   --flat-purple: #6D28D9;
-  --flat-bg: #F4F6FB;
+  --flat-bg: #F3F5FA;
   --flat-surface: #FFFFFF;
-  --flat-soft: #EEF2FF;
-  --flat-border: #DCE3F0;
-  --flat-text: #101B3D;
-  --flat-muted: #5B6785;
-  --flat-accent: #2446B8;
-  --flat-focus: rgba(36, 70, 184, 0.16);
-  --flat-shadow: 0 4px 16px rgba(16, 27, 61, 0.06);
-  --flat-shadow-raised: 0 12px 30px rgba(16, 27, 61, 0.12);
+  --flat-soft: #ECEFF7;
+  --flat-border: #D5DBEA;
+  --flat-text: #0F1B3D;
+  --flat-muted: #4F5B7A;
+  --flat-accent: #FACC15;
+  --flat-ring: #0F1B3D;
+  --flat-focus: rgba(250, 204, 21, 0.5);
+  --flat-shadow: 0 2px 10px rgba(15, 27, 61, 0.07);
+  --flat-shadow-raised: 0 12px 30px rgba(15, 27, 61, 0.14);
   /* Compatibility aliases for existing components */
   --bg: var(--flat-bg);
   --card: var(--flat-surface);
@@ -71,7 +72,7 @@
   --mut: var(--flat-muted);
   --line: var(--flat-border);
   --brand: var(--flat-blue);
-  --brand2: #3B66E0;
+  --brand2: #2A3D7E;
   --soft: var(--flat-soft);
   --navy: var(--flat-navy);
   --yellow: var(--flat-yellow);
@@ -80,10 +81,10 @@
   --bad: #B91C1C;
   --badbg: #FDECEC;
   --warn: #B45309;
-  --warnbg: #FEF9C3;
-  --warntx: #101B3D;
-  --pbg: var(--flat-navy);
-  --pfg: var(--flat-yellow);
+  --warnbg: #FEF3C7;
+  --warntx: #0F1B3D;
+  --pbg: var(--flat-yellow);
+  --pfg: #0F1B3D;
   --r: 8px;
   --sh: var(--flat-shadow);
   font-family: Roboto, "Helvetica Neue", Arial, Inter, system-ui, sans-serif;
@@ -93,18 +94,19 @@
 }
 
 :root[data-theme="dark"] {
-  --flat-navy: #16234A;
+  --flat-navy: #182759;
   --flat-yellow: #FACC15;
-  --flat-blue: #6C8CFF;
+  --flat-blue: #FACC15;
   --flat-blue-dark: #FACC15;
-  --flat-bg: #0A1020;
-  --flat-surface: #121B30;
-  --flat-soft: #1B2644;
-  --flat-border: #273454;
-  --flat-text: #EEF2FF;
-  --flat-muted: #9AA7C7;
+  --flat-bg: #0A1128;
+  --flat-surface: #121C3A;
+  --flat-soft: #1A2750;
+  --flat-border: #2A3A68;
+  --flat-text: #F1F4FF;
+  --flat-muted: #A5B1D2;
   --flat-accent: #FACC15;
-  --flat-focus: rgba(108, 140, 255, 0.22);
+  --flat-ring: #FACC15;
+  --flat-focus: rgba(250, 204, 21, 0.28);
   --flat-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
   --flat-shadow-raised: 0 14px 32px rgba(0, 0, 0, 0.34);
   --bg: var(--flat-bg);
@@ -113,7 +115,7 @@
   --mut: var(--flat-muted);
   --line: var(--flat-border);
   --brand: var(--flat-blue);
-  --brand2: #8AA4FF;
+  --brand2: #FDE047;
   --soft: var(--flat-soft);
   --navy: var(--flat-navy);
   --yellow: var(--flat-yellow);
@@ -125,7 +127,7 @@
   --warnbg: #2B240C;
   --warntx: #FACC15;
   --pbg: var(--flat-yellow);
-  --pfg: #101B3D;
+  --pfg: #0F1B3D;
   --sh: var(--flat-shadow);
   color-scheme: dark;
 }
@@ -506,7 +508,7 @@ p {
 }
 
 .button:focus-visible {
-  outline: 3px solid var(--flat-accent);
+  outline: 3px solid var(--flat-ring);
   outline-offset: 2px;
 }
 
@@ -595,7 +597,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 .flipcard:focus-visible {
-  outline: 3px solid var(--flat-accent);
+  outline: 3px solid var(--flat-ring);
   outline-offset: 2px;
 }
 
@@ -837,16 +839,22 @@ input[type="range"] {
   align-items: center;
   gap: 10px;
   width: min(100% - 24px, 740px);
-  margin: -25px auto 28px;
+  margin: 14px auto 12px;
+  opacity: 0.75;
   padding: 8px;
   border: 1px solid var(--flat-border);
   border-radius: 999px;
   background: var(--flat-surface);
-  box-shadow: var(--flat-shadow-raised);
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  background: color-mix(in srgb, var(--flat-surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: none;
+  transition: opacity 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .home-search:focus-within {
+  opacity: 1;
+  background: var(--flat-surface);
   border-color: var(--flat-blue);
   box-shadow: var(--flat-shadow-raised), 0 0 0 3px var(--flat-focus);
 }
@@ -917,7 +925,7 @@ input[type="range"] {
   .home-search {
     width: 100%;
     gap: 6px;
-    margin: -18px auto 22px;
+    margin: 12px auto;
     padding: 6px;
   }
 
@@ -1563,52 +1571,106 @@ th {
 
 /* ---------- Hero & home cards ---------- */
 .hero {
-  background: linear-gradient(140deg, var(--flat-surface), var(--flat-soft));
-  border: 1px solid var(--flat-border);
-  border-radius: 18px;
-  padding: 34px 18px 28px;
-  margin: 14px 0;
+  background: var(--flat-navy);
+  color: #fff;
+  border: 2px solid var(--flat-yellow);
+  border-radius: 14px;
+  padding: 30px 18px 28px;
+  margin: 0 0 12px;
   text-align: center;
-  box-shadow: var(--flat-shadow);
+  box-shadow: 0 14px 30px rgba(16, 27, 61, 0.3);
 }
 
 .hero h1 {
-  font-size: clamp(28px, 7vw, 54px);
+  font-size: clamp(26px, 6.6vw, 50px);
   line-height: 1.08;
   letter-spacing: -0.04em;
   font-weight: 700;
   margin: 0 0 14px;
+  color: inherit;
 }
 
 .hero .y {
-  color: var(--flat-accent);
+  color: var(--flat-yellow);
 }
 
 .hero p {
   max-width: 560px;
   margin: 0 auto;
-  color: var(--flat-muted);
+  color: #dbe3ff;
   font-size: clamp(15px, 2.6vw, 18px);
   line-height: 1.4;
+}
+
+:root[data-theme="dark"] .hero {
+  background: var(--flat-soft);
+  box-shadow: var(--flat-shadow-raised);
+}
+
+.home-s1 {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 96px);
+  min-height: calc(100svh - 96px);
+  padding-bottom: 12px;
+}
+
+.home-s1 .hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+}
+
+.getstarted {
+  margin-top: 28px;
+  min-height: 52px;
+  padding: 12px 34px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--flat-yellow);
+  color: #101B3D;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.getstarted:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.home-s2 {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(100vh - 96px);
+  min-height: calc(100svh - 96px);
+  scroll-margin-top: 12px;
+  text-align: center;
 }
 
 .hcards {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-bottom: 12px;
 }
 
 .hcard {
   display: flex;
-  align-items: stretch;
+  flex-direction: column;
+  text-align: center;
   border-radius: 14px;
   overflow: hidden;
   background: var(--flat-surface);
   color: var(--flat-text);
   text-decoration: none;
   border: 1px solid var(--flat-border);
-  box-shadow: var(--flat-shadow);
+  box-shadow: none;
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
@@ -1620,11 +1682,11 @@ th {
 
 .hcard .hic {
   flex: none;
-  width: 58px;
+  height: 54px;
   display: grid;
   place-items: center;
-  background: var(--flat-navy);
-  color: var(--flat-yellow);
+  background: var(--flat-soft);
+  color: var(--flat-muted);
 }
 
 .hcard .ic {
@@ -1648,30 +1710,6 @@ th {
   line-height: 1.3;
   color: var(--flat-muted);
   margin-top: 2px;
-}
-
-.hcard.mid {
-  background: var(--flat-navy);
-  color: var(--flat-yellow);
-}
-
-.hcard.mid .hic {
-  background: var(--flat-yellow);
-  color: #101B3D;
-  border: 0;
-}
-
-.hcard.mid div span {
-  color: #EEF2FF;
-}
-
-:root[data-theme="dark"] .hcard.mid {
-  background: var(--flat-soft);
-  border-color: var(--flat-yellow);
-}
-
-:root[data-theme="dark"] .hcard.mid div span {
-  color: var(--flat-muted);
 }
 
 /* ---------- Mode tabs & secondary bars ---------- */
@@ -1733,9 +1771,30 @@ th {
 }
 
 .modetabs .pill {
-  flex: 1;
-  min-width: 110px;
+  min-width: 0;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
   text-align: center;
+  text-decoration: none;
+}
+
+.pills.modetabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 14px;
+  padding: 10px;
+}
+
+@media (min-width: 620px) {
+  .pills.modetabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.modetabs + .home-search {
+  width: 100%;
+  margin: 0 auto 18px;
 }
 
 .qtext.big {
@@ -2007,8 +2066,7 @@ th {
   padding: 12px 16px;
   margin: 10px 0 12px;
   background: var(--flat-surface);
-  border: 1px solid var(--flat-border);
-  border-left: 4px solid var(--flat-yellow);
+  border: 1px solid var(--flat-yellow);
   border-radius: 8px;
 }
 .journey-save-meta b { display: block; font-size: 14px; }
@@ -2032,6 +2090,86 @@ th {
   }
 }
 
+
+/* ---------- Page titles, journey actions, mode hover ---------- */
+#app h1.pagetitle,
+#app h2.pagetitle {
+  background: var(--flat-surface);
+  border: 1px solid var(--flat-border);
+  border-radius: 14px;
+  box-shadow: var(--flat-shadow);
+  padding: 16px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.journey-save .journey-save-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.journey-save .journey-save-actions .btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 4px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.hcards .hcard:hover,
+.hcards .hcard:focus-visible {
+  outline: 3px solid var(--flat-yellow);
+  outline-offset: 0;
+  border-color: var(--flat-yellow);
+}
+
+.hcards .hcard:focus-visible {
+  outline-color: var(--flat-ring);
+}
+
+/* ---------- Light hero, journey dashboard ---------- */
+:root:not([data-theme="dark"]) .hero {
+  background: var(--flat-yellow);
+  border-color: var(--flat-navy);
+  color: #101B3D;
+}
+:root:not([data-theme="dark"]) .hero .y { color: #0F1B3D; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+:root:not([data-theme="dark"]) .hero p { color: #101B3D; }
+:root:not([data-theme="dark"]) .getstarted { background: #101B3D; color: var(--flat-yellow); }
+:root:not([data-theme="dark"]) .getstarted:focus-visible { outline-color: #101B3D; }
+
+.journey-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.journey-grid > .card { margin: 0; min-width: 0; }
+.journey-grid > .ready { grid-column: 1 / -1; }
+@media (min-width: 720px) {
+  .journey-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.journey-grid h3 {
+  margin: 0 0 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--flat-yellow);
+  font-size: 18px;
+  font-weight: 800;
+}
+.ready-row { display: flex; align-items: center; gap: 16px; }
+.ready-row p { margin: 4px 0; }
+.ring {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(closest-side, var(--flat-surface) 74%, transparent 76%),
+    conic-gradient(var(--flat-yellow) calc(var(--v) * 1%), var(--flat-soft) 0);
+}
+.ring b { font-size: 24px; }
 </style>
   </head>
   <body>
@@ -2154,6 +2292,14 @@ th {
           all_cats: "All categories",
           all_topics: "All topics",
           search_action: "Search",
+          get_started: "Get Started",
+          ready_t: "Exam readiness",
+          ready_gap: "{n} points below the {p}% passing score",
+          ready_ok: "At or above the {p}% passing score",
+          ready_none: "Answer some questions to see where you stand.",
+          ready_note: "Practice accuracy only, not a prediction of your result.",
+          ready_mock: "Best mock: {b}% from {n} recent attempts",
+          choose_mode: "Choose a mode",
           q_of: "Question {i} of {n}",
           next: "Next",
           finish: "Finish",
@@ -2329,6 +2475,14 @@ th {
           all_cats: "Lahat ng kategorya",
           all_topics: "Lahat ng paksa",
           search_action: "Maghanap",
+          get_started: "Magsimula",
+          ready_t: "Kahandaan sa exam",
+          ready_gap: "{n} puntos pa bago ang {p}% na pasadong marka",
+          ready_ok: "Abot o lampas na sa {p}% na pasadong marka",
+          ready_none: "Sumagot muna ng mga tanong para makita ang lagay mo.",
+          ready_note: "Batay lang sa practice, hindi hula ng resulta mo.",
+          ready_mock: "Pinakamataas na mock: {b}% sa {n} huling subok",
+          choose_mode: "Pumili ng mode",
           q_of: "Tanong {i} sa {n}",
           next: "Susunod",
           finish: "Tapusin",
@@ -3248,6 +3402,12 @@ th {
       };
 
       /* mode switcher shown at the top of each mode's setup screen (keeps Flashcards reachable) */
+      const searchBar = () => `<form class="home-search" data-submit="homeSearch" role="search">
+    <label class="sr-only" for="homeQuestionSearch">${t("search_questions")}</label>
+    <svg class="search-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+    <input id="homeQuestionSearch" type="search" data-chg="searchchange" data-field="query" data-search-query value="${esc(S.search.query)}" placeholder="${t("search_hint")}" autocomplete="off">
+    <button class="btn" type="submit">${t("search_action")}</button>
+  </form>`;
       const modeTabs = (cur) =>
         `<div class="pills modetabs">${[
           ["practice", "practice_t"],
@@ -3256,7 +3416,7 @@ th {
           ["cards", "cards_t"],
         ]
           .map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="#/${r}">${t(k)}</a>`)
-          .join("")}</div>`;
+          .join("")}</div>${cur === "search" ? "" : searchBar()}`;
       /* Back / Skip / Flag bar used in every mode. a = { back, skip, flag, noBack, flagged } (action names) */
       const navbar = (a) =>
         `<div class="navbar"><button class="btn" data-act="${a.back}"${a.noBack ? " disabled" : ""}>← ${t("back")}</button><button class="btn primary" data-act="${a.skip}">${t("skip")}</button><button class="btn${a.flagged ? " on" : ""}" data-act="${a.flag}">🚩 ${t("flag")}</button></div>`;
@@ -3386,25 +3546,22 @@ th {
         const mk = lsGet(MK, null);
         const savedRun = lsGet(RUN_KEY, null);
         const card = (route, icon, title, mid) => {
-          const desc = { drills: "drills_d", practice: "practice_d", mock: "mock_d" }[route];
+          const desc = { drills: "drills_d", practice: "practice_d", mock: "mock_d", cards: "card_desc" }[route];
           return `<a class="hcard${mid ? " mid" : ""}" href="#/${route}"><span class="hic">${ico(icon)}</span><div><b>${t(title)}</b><span>${t(desc, { min: CFG.drill.min, max: CFG.drill.max, n: CFG.mock.items, p: CFG.passingScore })}</span></div></a>`;
         };
         return `${CFG.announcement ? `<div class="notice">${esc(CFG.announcement)}</div>` : ""}
   ${mk ? `<div class="card resume"><div><b>${t("mock_t")}</b><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
   ${savedRun && Array.isArray(savedRun.ids) && savedRun.ids.length ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>` : ""}
-  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p></section>
-  <form class="home-search" data-submit="homeSearch" role="search">
-    <label class="sr-only" for="homeQuestionSearch">${t("search_questions")}</label>
-    <svg class="search-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
-    <input id="homeQuestionSearch" type="search" data-chg="searchchange" data-field="query" data-search-query value="${esc(S.search.query)}" placeholder="${t("search_hint")}" autocomplete="off">
-    <button class="btn primary" type="submit">${t("search_action")}</button>
-  </form>
-  <div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}</div>`;
+  <div class="home-s1">${searchBar()}
+  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button></section></div>
+  <section class="home-s2" id="modes"><h2 class="pagetitle">${t("choose_mode")}</h2><div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}${card("cards", "cards", "cards_t")}</div></section>`;
       };
+      A.getstarted = () =>
+        $("#modes")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
       VIEWS.practice = () => {
         if (!Bank.topics.length) return noBank();
         const s = S.setup.practice;
-        return `${modeTabs("practice")}<h1>${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p>
+        return `${modeTabs("practice")}<h1 class="pagetitle">${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p>
   <section class="card"><h3>${t("category")}</h3>${pills("practice")}</section>
   <section class="card">${topicPicker("practice")}</section>
   <section class="card"><label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
@@ -3414,7 +3571,7 @@ th {
         if (!Bank.topics.length) return noBank();
         const s = S.setup.drills,
           rnd_ = s.mode === "random";
-        return `${modeTabs("drills")}<h1>${t("drills_t")}</h1><p class="muted">${t("drills_d", { min: CFG.drill.min, max: CFG.drill.max })}</p>
+        return `${modeTabs("drills")}<h1 class="pagetitle">${t("drills_t")}</h1><p class="muted">${t("drills_d", { min: CFG.drill.min, max: CFG.drill.max })}</p>
   <section class="card"><h3>${t("category")}</h3>${pills("drills", true)}
   <div class="seg"><label class="${rnd_ ? "on" : ""}"><input type="radio" name="dm" data-chg="set" data-path="drills.mode" value="random"${rnd_ ? " checked" : ""}>${t("random_topics")}</label>
   <label class="${rnd_ ? "" : "on"}"><input type="radio" name="dm" data-chg="set" data-path="drills.mode" value="selected"${rnd_ ? "" : " checked"}>${t("selected_topics")}</label></div></section>
@@ -3428,7 +3585,7 @@ th {
         const s = S.setup.mock,
           list = Bank.byCat(s.cat),
           mk = lsGet(MK, null);
-        return `${modeTabs("mock")}<h1>${t("mock_t")}</h1><p class="muted">${t("mock_rules")}</p>
+        return `${modeTabs("mock")}<h1 class="pagetitle">${t("mock_t")}</h1><p class="muted">${t("mock_rules")}</p>
   ${mk ? `<div class="card resume"><div><b>${t("resume_card")}</b></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
   <section class="card"><h3>${t("category")}</h3>${pills("mock")}
   <div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div>
@@ -3442,7 +3599,7 @@ th {
           savedRun = lsGet(RUN_KEY, null);
         const radio = (v, lab) =>
           `<label class="${s.pool === v ? "on" : ""}"><input type="radio" name="cp" data-chg="set" data-path="cards.pool" value="${v}"${s.pool === v ? " checked" : ""}>${lab}</label>`;
-        return `${modeTabs("cards")}<h1>${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p>
+        return `${modeTabs("cards")}<h1 class="pagetitle">${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p>
   ${savedRun?.kind === "cards" && Array.isArray(savedRun.ids) && savedRun.ids.length ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>` : ""}
   <section class="card"><h3>${t("pool")}</h3><div class="seg">${radio("all", t("pool_all"))}${radio("sel", t("pool_sel"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div>
   ${s.pool === "mis" ? "" : `<h3>${t("category")}</h3>${pills("cards")}`}</section>
@@ -3456,7 +3613,7 @@ th {
           topics = Bank.topics.filter((tp) => (s.cat === "*" || tp.cat === s.cat) && (canEngMajor() || !isEngKey(tp.key)));
         if (s.topic !== "*" && !topics.some((tp) => tp.key === s.topic)) s.topic = "*";
         const categories = Bank.cats().filter((c) => canEngMajor() || c.id !== "EngMajor");
-        return `${modeTabs("search")}<h1>${t("search_questions")}</h1><p class="muted">${t("search_desc")}</p>
+        return `${modeTabs("search")}<h1 class="pagetitle">${t("search_questions")}</h1><p class="muted">${t("search_desc")}</p>
   <form class="card grid2" data-submit="searchrun" role="search">
     <label>${t("category")}<select data-chg="searchchange" data-field="cat"><option value="*"${sel(s.cat, "*")}>${t("all_cats")}</option>${categories.map((c) => `<option value="${esc(c.id)}"${sel(s.cat, c.id)}>${esc(Bank.catName(c.id))}</option>`).join("")}</select></label>
     <label>${t("topics")}<select data-chg="searchchange" data-field="topic"><option value="*"${sel(s.topic, "*")}>${t("all_topics")}</option>${topics.map((tp) => `<option value="${esc(tp.key)}"${sel(s.topic, tp.key)}>${esc(tp.label)}</option>`).join("")}</select></label>
@@ -4110,7 +4267,7 @@ th {
           );
         const tab = (k, lab) =>
           `<button class="pill${f === k ? " on" : ""}" data-act="mfilter" data-v="${k}">${lab}</button>`;
-        return `<h1>${t("mock_t")}</h1><div class="scorebox ${R.pass ? "pass" : "fail"}"><b>${pct(R.c, R.n)}%</b><span>${R.pass ? t("passed") : t("failed")} · ${R.c} / ${R.n} · ${t("pass_mark")} ${CFG.passingScore}%</span></div>
+        return `<h1 class="pagetitle">${t("mock_t")}</h1><div class="scorebox ${R.pass ? "pass" : "fail"}"><b>${pct(R.c, R.n)}%</b><span>${R.pass ? t("passed") : t("failed")} · ${R.c} / ${R.n} · ${t("pass_mark")} ${CFG.passingScore}%</span></div>
   <div class="stats3"><div><b>${fmtDur(R.used)}</b><span>${t("time")}</span></div><div><b>${R.rows.filter((r) => r.oi >= 0 && !r.ok).length}</b><span>${t("missed")}</span></div><div><b>${R.rows.filter((r) => r.oi < 0).length}</b><span>${t("unanswered")}</span></div></div>
   <section class="card"><h3>${t("by_topic_r")}</h3>${Object.entries(R.by)
     .sort((a, b) => pct(a[1][1], a[1][0]) - pct(b[1][1], b[1][0]))
@@ -4328,6 +4485,9 @@ th {
           byTopic[k] = (byTopic[k] || 0) + 1;
         });
         const canCloud = Cloud.enabled && Cloud.enabled();
+        const acc = pct(d.tot[1], d.tot[0]),
+          mocks = d.mock.slice(-8),
+          readyCard = `<section class="card ready"><h3>${t("ready_t")}</h3><div class="ready-row"><div class="ring" style="--v:${acc}" aria-hidden="true"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p>${mocks.length ? `<p>${t("ready_mock", { b: Math.max(...mocks.map((m) => pct(m.c, m.n))), n: mocks.length })}</p>` : ""}<p class="muted">${t("ready_note")}</p></div></div></section>`;
         const saveCard = Cloud.uid
           ? `<section class="journey-save">
                <div class="journey-save-meta">
@@ -4351,9 +4511,10 @@ th {
                  <button class="btn sm bad" data-act="reset">${t("reset")}</button>
                </div>
              </section>`;
-        return `<h1>${t("prog_t")}</h1>
+        return `<h1 class="pagetitle">${t("prog_t")}</h1>
   ${saveCard}
   <div class="stats4"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
+  <div class="journey-grid">${readyCard}
   <section class="card"><div class="row-h"><h3>${t("daily_goal")}</h3><select aria-label="${t("daily_goal")}" data-chg="goal">${goalOptions.map((n) => `<option value="${n}"${sel(goal, n)}>${n}</option>`).join("")}</select></div><p>${t("goal_progress", { done: Math.min(todayAnswers, goal), goal })}</p>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayAnswers, goal), goal)), todayAnswers >= goal ? t("goal_complete") : `${Math.min(todayAnswers, goal)}/${goal}`)}</section>
   <section class="card"><h3>${t("trend")}</h3>${trendSVG()}</section>
   <section class="card"><h3>${t("by_cat")}</h3>${
@@ -4399,7 +4560,7 @@ th {
           )
           .join("")
       : `<p class="muted">${t("none_yet")}</p>`
-  }</section>`;
+  }</section></div>`;
       };
       A.removeSaved = (el) => {
         Store.d.saved[el.dataset.id] = { value: false, t: Date.now() };
@@ -4467,7 +4628,7 @@ th {
         document.documentElement.setAttribute("data-theme", th);
         lsSet("let_theme", th);
         const m = $("meta[name=theme-color]");
-        if (m) m.content = th === "dark" ? "#0a1020" : "#f4f6fb";
+        if (m) m.content = th === "dark" ? "#0a1128" : "#f3f5fa";
       }
       const curTheme = () => document.documentElement.getAttribute("data-theme") || "dark";
       const GOOGLE_G =
