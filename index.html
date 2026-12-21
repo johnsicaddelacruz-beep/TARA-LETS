@@ -4310,6 +4310,51 @@ th {
    
    ===================================================================== */
       boot();
+      <script>
+if (typeof A === "object" && A) {
+  A.payqr = () => {
+    const uid = Cloud?.uid || "";
+    const email = Cloud?.user?.email || "";
+    const subject = encodeURIComponent("TARA-LETS! EngMajor ₱50 Unlock");
+    const body = encodeURIComponent(
+      `Hi Sir JC,\n\nI paid the ₱50 admin fee for EngMajor unlock.\nName/Email: ${email}\nFirebase UID: ${uid || "(sign in first to copy UID)"}\n\nReceipt screenshot attached.`
+    );
+    modal(`
+      <h3>Unlock EngMajor — ₱50 Admin Fee</h3>
+      <p class="muted">1. Sign in with Google · 2. Pay ₱50 via GCash or Bank QR · 3. Email proof to <b>john.sicad.dela.cruz@gmail.com</b> with your UID.</p>
+      <div class="grid2" style="margin:10px 0;">
+        <div class="acct-box" style="text-align:center;">
+          <h4>GCash QR</h4>
+          <img src="assets/qr-gcash.png" alt="GCash QR code" style="max-width:100%;border-radius:8px;">
+        </div>
+        <div class="acct-box" style="text-align:center;">
+          <h4>Bank QR</h4>
+          <img src="assets/qr-bank.png" alt="Bank QR code" style="max-width:100%;border-radius:8px;">
+        </div>
+      </div>
+      <div class="acct-box">
+        <h4>Your Firebase UID</h4>
+        <code style="display:block;word-break:break-all;">${esc(uid || "Sign in with Google first so your UID appears here.")}</code>
+      </div>
+      <div class="row">
+        <a class="btn primary" href="mailto:john.sicad.dela.cruz@gmail.com?subject=${subject}&body=${body}">Email Receipt</a>
+        ${uid ? `<button class="btn" data-act="copyuid">Copy UID</button>` : `<button class="btn primary" data-act="signin">Sign in with Google</button>`}
+      </div>
+      <button class="link" data-act="mclose">${t("close")}</button>
+    `);
+  };
+
+  A.copyuid = async () => {
+    if (!Cloud?.uid) return;
+    try {
+      await navigator.clipboard.writeText(Cloud.uid);
+      toast("UID copied");
+    } catch (_) {
+      toast(Cloud.uid);
+    }
+  };
+}
+</script>
     </script>
   </body>
 </html>
