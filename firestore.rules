@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    // each student's full progress: only that student can read or write it
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+    // small summary used by the admin dashboard
+    match /stats/{uid} {
+      allow write: if signedIn() && request.auth.uid == uid;
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    // app-wide settings: everyone can read, only admins can change
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // admin list: you create these documents by hand in the Firebase console
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

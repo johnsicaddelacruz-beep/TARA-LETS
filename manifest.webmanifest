@@ -1,0 +1,14 @@
+{
+  "name": "TARA-LETS!",
+  "short_name": "TARA-LETS!",
+  "description": "LET board exam reviewer: fast drills, custom sessions, mock exam, flashcards and progress.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#101b3d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
