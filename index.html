@@ -677,6 +677,11 @@ input[type="range"] {
   border-color: var(--flat-yellow);
 }
 
+.pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .seg {
   display: flex;
   gap: 8px;
@@ -1657,6 +1662,45 @@ th {
   position: static;
 }
 
+/* Header Sign In pill + My Journey top save bar */
+#btnAcct.signin-pill {
+  width: auto;
+  border-radius: 999px;
+  padding: 0 12px;
+  height: 36px;
+  gap: 6px;
+  font-size: 13px;
+  background: var(--flat-yellow);
+  color: #101B3D;
+  border-color: transparent;
+}
+#btnAcct.signin-pill svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.acct-cmp td.tag-no { color: var(--bad); font-weight: 700; }
+.acct-cmp td.tag-yes { color: var(--ok); font-weight: 700; }
+.acct-cmp td.tag-fee { color: var(--flat-yellow); font-weight: 700; }
+
+.journey-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin: 10px 0 12px;
+  background: var(--flat-surface);
+  border: 1px solid var(--flat-border);
+  border-left: 4px solid var(--flat-yellow);
+  border-radius: 8px;
+}
+.journey-save-meta b { display: block; font-size: 14px; }
+.journey-save-meta span { font-size: 13px; color: var(--flat-muted); }
+.journey-save-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
 @media (prefers-reduced-motion: reduce) {
 
   *,
@@ -1694,7 +1738,7 @@ th {
               />
             </svg>
           </button>
-          <button id="btnAcct" class="round" type="button" aria-label="Account">👤</button>
+          <button id="btnAcct" class="round" type="button" aria-label="Sign In">Sign In</button>
         </div>
       </div>
     </header>
@@ -1742,13 +1786,13 @@ th {
         ],
 
         // Google sign-in + cloud sync (optional). Paste your Firebase web config here. See FIREBASE_SETUP.md
-firebase: {
-  apiKey: 'AIzaSyD-Gh-r7jb1RC-goIiB16SpFNv_xnQxR1w',
-  authDomain: 'tara-lets-e6887.firebaseapp.com',
-  projectId: 'tara-lets-e6887',
-  appId: '1:334021407997:web:3df7a0b3f7e85e1243fa94',
-  sdkVersion: '10.12.2'
-},
+        firebase: {
+          apiKey: "AIzaSyD-Gh-r7jb1RC-goIiB16SpFNv_xnQxR1w",
+          authDomain: "tara-lets-e6887.firebaseapp.com",
+          projectId: "tara-lets-e6887",
+          appId: "1:334021407997:web:3df7a0b3f7e85e1243fa94",
+          sdkVersion: "10.12.2",
+        },
       };
 
       /* =====================================================================
@@ -1903,7 +1947,8 @@ firebase: {
           shuffled: "Shuffled",
           rev_flag: "Review Flagged Items",
           study_flagged: "Study flagged cards",
-        share_text: "",          copied: "Link copied",
+          share_text: "",
+          copied: "Link copied",
         },
         fil: {
           home: "Home",
@@ -2467,6 +2512,7 @@ firebase: {
       Object.assign(Cloud, {
         user: null,
         admin: false,
+        engMajorUnlocked: false,
         status: "idle",
         fb: null,
         seenRev: 0,
@@ -2529,11 +2575,26 @@ firebase: {
           if (this.fb) await this.fb.Au.signOut(this.fb.auth);
           lsSet("let_signed", false);
         },
+        async refreshAccess() {
+          if (!this.uid || !this.fb) {
+            this.engMajorUnlocked = false;
+            return false;
+          }
+          const { F, db } = this.fb;
+          try {
+            const snap = await F.getDoc(F.doc(db, "userAccess", this.uid));
+            this.engMajorUnlocked = !!(snap.exists() && snap.data().engMajorUnlocked === true);
+          } catch (_) {
+            this.engMajorUnlocked = false;
+          }
+          return this.engMajorUnlocked;
+        },
         async onUser(u) {
           if (!u) {
             this.uid = null;
             this.user = null;
             this.admin = false;
+            this.engMajorUnlocked = false;
             this.seenRev = 0;
             Store.load();
             this.setStatus("idle");
@@ -2550,6 +2611,7 @@ firebase: {
           try {
             await this.pull(guest);
             await this.checkAdmin();
+            await this.refreshAccess();
             await this.pullConfig();
             this.setStatus("ok");
           } catch (e) {
@@ -2764,12 +2826,42 @@ firebase: {
         const m = $("#loadmsg");
         if (m) m.textContent = t("loading_n", { a, b });
       };
-    const noBank = () =>
-      t("no_bank") ? `<div class="card center"><p class="muted">${t("no_bank")}</p></div>` : "";
-      `<div class="card center"><h2>${t("welcome")}</h2><p class="muted">${t("no_bank")}</p></div>`;
+      const noBank = () =>
+        t("no_bank") ? `<div class="card center"><p class="muted">${t("no_bank")}</p></div>` : "";
       const qMeta = (q) =>
         `<div class="chips"><span class="chip sm">${esc(Bank.label(q.f))}</span>${q.sub ? `<span class="chip sm">${esc(q.sub)}</span>` : ""}${q.lv ? `<span class="chip sm lv">${q.lv}</span>` : ""}</div>`;
       const letter = (i) => "ABCD"[i];
+
+      /* ---------- EngMajor access gate helpers ---------- */
+      const canEngMajor = () => !!(Cloud.uid && (Cloud.admin || Cloud.engMajorUnlocked));
+      const isEngKey = (k) => /^EngMajor(?:-|$)/i.test(String(k || ""));
+      const ENG_LOCK_MSG = "EngMajor requires Google sign-in + ₱50 admin approval.";
+      const engLockNotice = () => `
+        <div class="card">
+          <b>English Majorship (EngMajor) is locked</b>
+          <p class="muted">
+            ${
+              Cloud.uid
+                ? `Signed in as <b>${esc(Cloud.user?.email || Cloud.uid)}</b>. After paying the ₱50 admin fee, ask admin to set <code>userAccess/${esc(Cloud.uid)}</code> → <code>engMajorUnlocked: true</code>.`
+                : "Step 1: Sign in with Google. Step 2: Pay the ₱50 admin fee. Step 3: Wait for admin approval in Firestore."
+            }
+          </p>
+          <div class="row">
+            <button class="btn sm primary" data-act="${Cloud.uid ? "sync" : "account"}">${Cloud.uid ? "Recheck access" : "Sign in / Details"}</button>
+          </div>
+        </div>`;
+      const sanitizeSetupCats = () => {
+        if (canEngMajor()) return;
+        const fallback = (Bank.cats().find((c) => c.id !== "EngMajor") || Bank.cats()[0] || {}).id || "*";
+        for (const m of Object.keys(S.setup)) {
+          if (S.setup[m].cat === "EngMajor") {
+            S.setup[m].cat = m === "drills" ? "*" : fallback;
+            S.setup[m].topics = [];
+          }
+        }
+        savePrefs();
+      };
+
       /* mode switcher shown at the top of each mode's setup screen (keeps Flashcards reachable) */
       const modeTabs = (cur) =>
         `<div class="pills modetabs">${[
@@ -2807,6 +2899,11 @@ firebase: {
           toast(t("pick_topic"));
           return null;
         }
+        if (!canEngMajor() && keys.some(isEngKey)) {
+          toast(ENG_LOCK_MSG);
+          route();
+          return null;
+        }
         loading(t("loading_n", { a: 0, b: keys.length }));
         try {
           await Bank.loadMany(keys, setLoad);
@@ -2821,22 +2918,29 @@ firebase: {
 
       /* ---------- setup widgets ---------- */
       function pills(mode, withAll) {
+        sanitizeSetupCats();
         const cur = S.setup[mode].cat,
-          mk = (id, name) =>
-            `<button class="pill${cur === id ? " on" : ""}" data-act="cat" data-mode="${mode}" data-v="${id}">${esc(name)}</button>`;
-        return `<div class="pills">${withAll ? mk("*", t("all_cats")) : ""}${Bank.cats()
-          .map((c) => mk(c.id, Bank.catName(c.id)))
+          unlocked = canEngMajor(),
+          mk = (id, name, disabled) =>
+            `<button class="pill${cur === id ? " on" : ""}" data-act="cat" data-mode="${mode}" data-v="${id}"${disabled ? " disabled title=\"Locked: Sign in + ₱50 admin approval\"" : ""}>${esc(name)}${disabled ? " 🔒" : ""}</button>`;
+        return `<div class="pills">${withAll ? mk("*", t("all_cats"), false) : ""}${Bank.cats()
+          .map((c) => mk(c.id, Bank.catName(c.id), c.id === "EngMajor" && !unlocked))
           .join("")}</div>`;
       }
       function topicPicker(mode) {
-        const s = S.setup[mode],
-          list = Bank.byCat(s.cat);
+        const s = S.setup[mode];
+        if (s.cat === "EngMajor" && !canEngMajor()) return engLockNotice();
+        const list = Bank.byCat(s.cat);
         return `<div class="row-h"><h3>${t("topics")} <small class="muted">(${s.topics.length}/${list.length})</small></h3><div><button class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div>
   <div class="chips pick">${list.map((tp) => `<label class="chip${s.topics.includes(tp.key) ? " on" : ""}"><input type="checkbox" data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"${s.topics.includes(tp.key) ? " checked" : ""}><span>${esc(tp.label)}</span>${tp.n ? `<small>${tp.n}</small>` : ""}</label>`).join("")}</div>`;
       }
       const selectNum = (path, vals, cur, fmt) =>
         `<select data-chg="set" data-path="${path}" data-num>${vals.map((v) => `<option value="${v}"${sel(cur, v)}>${fmt ? fmt(v) : v}</option>`).join("")}</select>`;
       A.cat = (el) => {
+        if (el.dataset.v === "EngMajor" && !canEngMajor()) {
+          toast(ENG_LOCK_MSG);
+          return;
+        }
         const s = S.setup[el.dataset.mode];
         s.cat = el.dataset.v;
         s.topics = [];
@@ -2962,8 +3066,9 @@ firebase: {
           beginRun("practice", qs, 0);
         } else if (mode === "drills") {
           const s = S.setup.drills;
+          const pool = s.cat === "*" && !canEngMajor() ? Bank.topics.filter((x) => !isEngKey(x.key)) : Bank.byCat(s.cat);
           const keys =
-            s.mode === "random" ? shuffle(Bank.byCat(s.cat).map((x) => x.key)).slice(0, CFG.randomTopics) : s.topics;
+            s.mode === "random" ? shuffle(pool.map((x) => x.key)).slice(0, CFG.randomTopics) : s.topics;
           const pools = await gather(keys);
           if (!pools) return;
           const n = Math.min(CFG.drill.max, Math.max(CFG.drill.min, s.n)),
@@ -3190,8 +3295,12 @@ firebase: {
         lsSet(MK, rest);
       }
       async function startMock() {
-        const cat = S.setup.mock.cat,
-          pools = await gather(Bank.byCat(cat).map((x) => x.key));
+        const cat = S.setup.mock.cat;
+        if (cat === "EngMajor" && !canEngMajor()) {
+          toast(ENG_LOCK_MSG);
+          return;
+        }
+        const pools = await gather(Bank.byCat(cat).map((x) => x.key));
         if (!pools) return;
         const want = CFG.mock.items,
           total = pools.reduce((s, a) => s + a.length, 0);
@@ -3456,6 +3565,10 @@ firebase: {
           loading();
           qs = await Bank.byIds(Object.keys(Store.d.mis)).catch(() => []);
         } else {
+          if (s.cat === "EngMajor" && !canEngMajor()) {
+            toast(ENG_LOCK_MSG);
+            return;
+          }
           const keys =
               s.pool === "sel" ? s.topics : shuffle(Bank.byCat(s.cat).map((x) => x.key)).slice(0, CFG.randomTopics),
             pools = await gather(keys);
@@ -3614,8 +3727,32 @@ firebase: {
           const k = id.slice(0, id.lastIndexOf("."));
           byTopic[k] = (byTopic[k] || 0) + 1;
         });
-        const syncLine = Cloud.uid ? `${t("synced")}` : t("guest_note");
+        const canCloud = Cloud.enabled && Cloud.enabled();
+        const saveCard = Cloud.uid
+          ? `<section class="journey-save">
+               <div class="journey-save-meta">
+                 <b>Cloud Save Active · ${esc(Cloud.user?.email || "")}</b>
+                 <span>${esc({ ok: t("synced"), syncing: t("syncing"), err: t("sync_err"), off: t("offline") }[Cloud.status] || t("synced"))} · EngMajor: ${canEngMajor() ? "Unlocked" : "Locked (₱50 admin fee)"}</span>
+               </div>
+               <div class="journey-save-actions">
+                 <button class="btn sm primary" data-act="sync">${t("sync_now")}</button>
+                 <button class="btn sm" data-act="export">${t("export_data")}</button>
+                 <button class="btn sm bad" data-act="reset">${t("reset")}</button>
+               </div>
+             </section>`
+          : `<section class="journey-save">
+               <div class="journey-save-meta">
+                 <b>${t("guest_note")}</b>
+                 <span>Export a JSON backup anytime, or sign in with Google to sync across devices (EngMajor- unlock: ₱50 admin fee).</span>
+               </div>
+               <div class="journey-save-actions">
+                 ${canCloud ? `<button class="btn sm primary" data-act="signin">${t("signin")}</button>` : ""}
+                 <button class="btn sm" data-act="export">${t("export_data")}</button>
+                 <button class="btn sm bad" data-act="reset">${t("reset")}</button>
+               </div>
+             </section>`;
         return `<h1>${t("prog_t")}</h1>
+  ${saveCard}
   <div class="stats4"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
   <section class="card"><h3>${t("trend")}</h3>${trendSVG()}</section>
   <section class="card"><h3>${t("by_cat")}</h3>${
@@ -3657,10 +3794,13 @@ firebase: {
           )
           .join("")
       : `<p class="muted">${t("none_yet")}</p>`
-  }</section>
-  <section class="card"><p class="muted">${syncLine}</p><div class="row"><button class="btn sm" data-act="export">${t("export_data")}</button><button class="btn sm bad" data-act="reset">${t("reset")}</button></div></section>`;
+  }</section>`;
       };
       A.drilltopic = (el) => {
+        if (isEngKey(el.dataset.k) && !canEngMajor()) {
+          toast(ENG_LOCK_MSG);
+          return;
+        }
         Object.assign(S.setup.drills, { cat: el.dataset.c, mode: "selected", topics: [el.dataset.k] });
         savePrefs();
         go("drills");
@@ -3700,8 +3840,6 @@ firebase: {
         if (m) m.content = th === "dark" ? "#0a1020" : "#f4f6fb";
       }
       const curTheme = () => document.documentElement.getAttribute("data-theme") || "dark";
-      const ACCT_ICON =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>';
       const GOOGLE_G =
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#101B3D" d="M21.35 11.1h-9.17v2.98h5.27c-.23 1.2-1.4 3.52-5.27 3.52-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.43l2.53-2.44C17.6 3.12 15.57 2.2 12.18 2.2 6.92 2.2 2.67 6.45 2.67 11.73s4.25 9.53 9.51 9.53c5.49 0 9.13-3.86 9.13-9.3 0-.62-.07-1.1-.16-1.56z"/></svg>';
 
@@ -3713,12 +3851,17 @@ firebase: {
     <a href="#/progress" class="nv${rt === "progress" ? " on" : ""}">${ico("progress")}<span>${t("journey")}</span></a>`;
         $("#btnLang").textContent = lang === "fil" ? "FIL" : "EN";
         const u = Cloud.user;
-        $("#btnAcct").innerHTML = u
-          ? u.photo
+        const acct = $("#btnAcct");
+        if (u) {
+          acct.classList.remove("signin-pill");
+          acct.innerHTML = u.photo
             ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">`
-            : esc((u.name || u.email || "?")[0].toUpperCase())
-          : ACCT_ICON;
-        $("#btnAcct").setAttribute("aria-label", t("account"));
+            : esc((u.name || u.email || "?")[0].toUpperCase());
+        } else {
+          acct.classList.add("signin-pill");
+          acct.innerHTML = `${GOOGLE_G}<span>Sign In</span>`;
+        }
+        acct.setAttribute("aria-label", u ? t("account") : "Sign In");
         const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone,
           standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
         $("#btnInstall").hidden = standalone || !(deferredInstall || isIos);
@@ -3771,12 +3914,16 @@ firebase: {
       <table class="acct-cmp">
         <thead><tr><th>Feature</th><th>Local</th><th>Google</th></tr></thead>
         <tbody>
-          <tr><td>Device sync</td><td>1 device</td><td>Cross-device</td></tr>
-          <tr><td>Clear cache safe</td><td>No</td><td>Yes</td></tr>
-          <tr><td>EngMajor- access</td><td>Locked</td><td>If approved</td></tr>
-          <tr><td>Admin tools</td><td>No</td><td>Admins only</td></tr>
+          <tr><td>Cross-device sync</td><td class="tag-no">✕ 1 device</td><td class="tag-yes">✓ Auto + manual</td></tr>
+          <tr><td>Cache/reset safety</td><td class="tag-no">✕ Can wipe</td><td class="tag-yes">✓ Cloud backup</td></tr>
+          <tr><td>Mistakes &amp; streaks</td><td class="tag-yes">✓ Local only</td><td class="tag-yes">✓ Merged &amp; synced</td></tr>
+          <tr><td><code>EngMajor-</code> access</td><td class="tag-no">✕ Locked</td><td class="tag-fee">₱50 admin fee*</td></tr>
+          <tr><td>Admin dashboard</td><td class="tag-no">✕</td><td class="tag-yes">✓ Admins only</td></tr>
         </tbody>
       </table>
+      <p class="muted" style="font-size:12px;margin-top:8px;">
+        *Unlocking <code>EngMajor-</code> requires Google sign-in and a one-time <b>₱50 admin fee</b> for manual UID approval (<code>userAccess</code>).
+      </p>
     </div>`;
 
         if (u) {
@@ -3784,13 +3931,13 @@ firebase: {
             ? `<img class="acct-ava" src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">`
             : `<div class="acct-ava">${esc((u.name || u.email || "?")[0].toUpperCase())}</div>`;
           modal(`<h3>${t("account")}</h3>
-    <div class="acct-head">${ava}<div><b>${esc(u.name || "Reviewer")}</b><div class="muted">${esc(u.email || "")}</div><div class="muted">${esc(st || t("synced"))}</div></div></div>
+    <div class="acct-head">${ava}<div><b>${esc(u.name || "Reviewer")}</b><div class="muted">${esc(u.email || "")}</div><div class="muted">${esc(st || t("synced"))} · EngMajor: ${canEngMajor() ? "Unlocked" : "Locked"}</div></div></div>
     <div class="acct-box">
       <h4>Included with your sign-in</h4>
       <ul class="acct-list">
         <li>Cloud backup of drills, flashcards, mistakes bank &amp; mock scores</li>
         <li>Guest progress merged automatically on first sign-in</li>
-        <li>Access check for <code>EngMajor-</code> topics via <code>userAccess</code></li>
+        <li>Access check for <code>EngMajor-</code> topics via <code>userAccess/${esc(Cloud.uid || "")}</code></li>
       </ul>
     </div>
     ${cmpTable}
@@ -3812,7 +3959,7 @@ firebase: {
       <ul class="acct-list">
         <li>Multi-device progress, streaks, and mock exam history</li>
         <li>Automatic merge of your current guest answers</li>
-        <li>Account-linked <code>EngMajor-</code> unlock status</li>
+        <li><code>EngMajor-</code> unlock via Google UID after ₱50 admin approval</li>
       </ul>
     </div>
     ${cmpTable}
@@ -3829,13 +3976,16 @@ firebase: {
       A.sync = async () => {
         closeModal();
         toast(t("syncing"));
+        await Cloud.refreshAccess();
         await Cloud.push(true);
         toast(Cloud.status === "ok" ? t("synced") : t("sync_err"));
+        refreshChrome();
       };
       function refreshChrome() {
+        sanitizeSetupCats();
         chrome();
         const r = curRoute();
-        if (["home", "progress", "admin"].includes(r)) view();
+        if (["home", "progress", "admin", "practice", "drills", "mock", "cards"].includes(r)) view();
       }
 
       /* ---------- router ---------- */
@@ -3854,6 +4004,7 @@ firebase: {
         if (r !== "exam") clearInterval(clockTimer);
         if (r !== "run" && S.run && !S.run.done && S.run.res.filter(Boolean).length) finishRunSilently();
         if (r !== "run" && S.run && S.run.done) S.run = null;
+        sanitizeSetupCats();
         chrome();
         view();
         window.scrollTo(0, 0);
@@ -3921,7 +4072,7 @@ firebase: {
 
         Store.load();
         await Bank.init();
-        const first = (Bank.cats()[0] || {}).id || "*",
+        const first = (Bank.cats().find((c) => c.id !== "EngMajor") || Bank.cats()[0] || {}).id || "*",
           saved = lsGet("let_prefs", {});
         for (const m of Object.keys(S.setup)) {
           Object.assign(S.setup[m], saved[m] || {});
@@ -3930,6 +4081,7 @@ firebase: {
           if (c === "*" && m !== "drills") S.setup[m].cat = first;
         }
         if (!S.setup.drills.cat) S.setup.drills.cat = "*";
+        sanitizeSetupCats();
         $("#btnLang").onclick = A.lang;
         $("#btnTheme").onclick = A.theme;
         $("#btnAcct").onclick = A.account;
