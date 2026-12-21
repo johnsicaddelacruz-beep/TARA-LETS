@@ -1646,6 +1646,59 @@ th {
   color: var(--flat-muted);
 }
 
+.acct-access {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid var(--flat-border);
+  border-left: 5px solid var(--flat-yellow);
+  border-radius: 8px;
+  background: var(--flat-bg);
+}
+
+.acct-access.unlocked {
+  border-left-color: var(--ok);
+}
+
+.acct-access-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.acct-access-head h4 {
+  margin: 0;
+}
+
+.acct-access-status {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.acct-access-status.locked {
+  color: var(--bad);
+}
+
+.acct-access-status.unlocked {
+  color: var(--ok);
+}
+
+.acct-access p {
+  margin: 8px 0 12px;
+}
+
+.acct-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.acct-actions .btn {
+  width: 100%;
+  min-width: 0;
+}
+
 .payqr-head,
 .payqr-approval {
   text-align: center;
@@ -3985,7 +4038,8 @@ th {
       A.mclose = closeModal;
       A.account = () => {
         const u = Cloud.user,
-          st = { ok: t("synced"), syncing: t("syncing"), err: t("sync_err"), off: t("offline") }[Cloud.status] || "";
+          st = { ok: t("synced"), syncing: t("syncing"), err: t("sync_err"), off: t("offline") }[Cloud.status] || "",
+          hasEngAccess = canEngMajor();
         const cmpTable = `
     <div class="acct-box">
       <h4>Local Save vs. Google Sign-In</h4>
@@ -3995,13 +4049,10 @@ th {
           <tr><td>Cross-device sync</td><td class="tag-no">✕ 1 device</td><td class="tag-yes">✓ Auto + manual</td></tr>
           <tr><td>Cache/reset safety</td><td class="tag-no">✕ Can wipe</td><td class="tag-yes">✓ Cloud backup</td></tr>
           <tr><td>Mistakes &amp; streaks</td><td class="tag-yes">✓ Local only</td><td class="tag-yes">✓ Merged &amp; synced</td></tr>
-          <tr><td><code>EngMajor-</code> access</td><td class="tag-no">✕ Locked</td><td class="tag-fee">₱50 admin fee*</td></tr>
+          <tr><td><code>EngMajor-</code> access</td><td class="tag-no">✕ Locked</td><td class="tag-fee">₱50 admin fee</td></tr>
           <tr><td>Admin dashboard</td><td class="tag-no">✕</td><td class="tag-yes">✓ Admins only</td></tr>
         </tbody>
       </table>
-      <p class="muted" style="font-size:12px;margin-top:8px;">
-        *Unlocking <code>EngMajor-</code> requires Google sign-in and a one-time <b>₱50 admin fee</b> for manual UID approval (<code>userAccess</code>).
-      </p>
     </div>`;
 
         if (u) {
@@ -4009,7 +4060,12 @@ th {
             ? `<img class="acct-ava" src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">`
             : `<div class="acct-ava">${esc((u.name || u.email || "?")[0].toUpperCase())}</div>`;
           modal(`<h3>${t("account")}</h3>
-    <div class="acct-head">${ava}<div><b>${esc(u.name || "Reviewer")}</b><div class="muted">${esc(u.email || "")}</div><div class="muted">${esc(st || t("synced"))} · EngMajor: ${canEngMajor() ? "Unlocked" : "Locked"}</div></div></div>
+    <div class="acct-head">${ava}<div><b>${esc(u.name || "Reviewer")}</b><div class="muted">${esc(u.email || "")}</div><div class="muted">${esc(st || t("synced"))}</div></div></div>
+    <section class="acct-access ${hasEngAccess ? "unlocked" : "locked"}">
+      <div class="acct-access-head"><h4>English Majorship access</h4><span class="acct-access-status ${hasEngAccess ? "unlocked" : "locked"}">${hasEngAccess ? "Unlocked" : "Locked · ₱50 fee"}</span></div>
+      <p class="muted">${hasEngAccess ? "This Google account has access to English Majorship topics." : "To unlock, pay the one-time ₱50 fee and email your receipt with your Firebase UID for manual approval (usually 8–12 hours)."}</p>
+      ${hasEngAccess ? "" : `<button class="btn primary" data-act="payqr">View payment steps and QR codes</button>`}
+    </section>
     <div class="acct-box">
       <h4>Included with your sign-in</h4>
       <ul class="acct-list">
@@ -4019,7 +4075,7 @@ th {
       </ul>
     </div>
     ${cmpTable}
-    <div class="row"><button class="btn" data-act="sync">${t("sync_now")}</button><button class="btn sm" data-act="payqr">View GCash &amp; Bank QR (₱50)</button>${Cloud.admin ? `<a class="btn" href="#/admin" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>
+    <div class="acct-actions"><button class="btn primary" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn" href="#/admin" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>
     <button class="link" data-act="mclose">${t("close")}</button>`);
           return;
         }
@@ -4385,20 +4441,15 @@ th {
       if (typeof A === "object" && A) {
         A.payqr = () => {
           const uid = Cloud?.uid || "";
-          const email = Cloud?.user?.email || "";
-          const subject = encodeURIComponent("TARA-LETS! EngMajor ₱50 Unlock");
-          const body = encodeURIComponent(
-            `Hi Sir JC,\n\nI paid the ₱50 admin fee for EngMajor unlock.\nName/Email: ${email}\nFirebase UID: ${uid || "(sign in first to copy UID)"}\n\nNote: I understand manual approval takes 8–12 hours.\nReceipt screenshot attached.`,
-          );
           modal(`
             <header class="payqr-head">
               <h2>Unlock EngMajor</h2>
               <p class="muted">One-time ₱50 admin fee to unlock English Majorship. You can continue using other topics for free.</p>
             </header>
             <ol class="payqr-steps">
-              <li><span class="payqr-step">1</span><span>Sign in with Google to get your Firebase UID.</span></li>
+              <li><span class="payqr-step">1</span><span>${uid ? "Your Firebase UID is ready below." : "Sign in with Google to get your Firebase UID."}</span></li>
               <li><span class="payqr-step">2</span><span>Pay ₱50 using either QR code below.</span></li>
-              <li><span class="payqr-step">3</span><span>Email your receipt and UID to <b>john.sicad.dela.cruz@gmail.com</b>.</span></li>
+              <li><span class="payqr-step">3</span><span>Open the prepared Gmail message, attach your payment screenshot, and send it to <b>john.sicad.dela.cruz@gmail.com</b>.</span></li>
             </ol>
             <p class="payqr-approval muted"><b>Approval time:</b> Please allow 8–12 hours for manual UID approval.</p>
             <div class="payqr-qrgrid">
@@ -4416,11 +4467,31 @@ th {
               <code style="display:block;word-break:break-all;">${esc(uid || "Sign in with Google first so your UID appears here.")}</code>
             </div>
             <div class="row">
-              <a class="btn primary" href="mailto:john.sicad.dela.cruz@gmail.com?subject=${subject}&body=${body}">Email Receipt</a>
-              ${uid ? `<button class="btn" data-act="copyuid">Copy UID</button>` : `<button class="btn primary" data-act="signin">Sign in with Google</button>`}
+              ${uid ? `<button class="btn primary" data-act="emailreceipt">Open Gmail to send receipt</button>` : `<button class="btn primary" data-act="signin">Sign in with Google first</button>`}
+              ${uid ? `<button class="btn" data-act="copyuid">Copy UID</button>` : ""}
             </div>
             <button class="link" data-act="mclose">${t("close")}</button>
           `);
+        };
+
+        A.emailreceipt = () => {
+          const uid = Cloud?.uid || "";
+          if (!uid) {
+            toast("Sign in with Google first so your Firebase UID can be included.");
+            return;
+          }
+          const email = Cloud?.user?.email || "",
+            params = new URLSearchParams({
+              view: "cm",
+              fs: "1",
+              to: "john.sicad.dela.cruz@gmail.com",
+              su: `EngMajor unlock payment receipt — ${uid}`,
+              body: `Hi Sir JC,\n\nI paid the one-time ₱50 admin fee to unlock English Majorship.\nFirebase UID: ${uid}\nGoogle account email: ${email}\n\nI will attach my payment receipt screenshot before sending. Please approve my access when possible.\n\nThank you.`,
+            }),
+            gmail = `https://mail.google.com/mail/?${params.toString()}`,
+            popup = window.open(gmail, "_blank", "popup,width=720,height=800");
+          if (popup) popup.opener = null;
+          else toast("Allow pop-ups to open Gmail and finish your receipt email.");
         };
 
         A.copyuid = async () => {
