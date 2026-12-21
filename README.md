@@ -30,6 +30,8 @@ Put one TSV per topic in `data/`, named `Category-Topic.tsv` (for example `GenEd
 | `Correct Answer` | **Yes*** | `A`, `B`, `C` or `D`. |
 | `Rationale: Option A` to `Rationale: Option D` | Recommended | Why each choice is right or wrong. |
 | `Subject` (or `Topic`) | No | Small tag shown on the question. |
+| `Flashcard Front` | No | Optional front-of-card text. Defaults to `Question`. |
+| `Flashcard Back` | No | Optional back-of-card text. Defaults to the correct option plus `Keyword`; flashcards do not show rationales. |
 
 \*If empty, the single rationale starting with **Correct**, **Tama** or **Tumpak** is used. Save as UTF-8. Choices such as "All of the above" keep their order. Editing a question's wording resets its mistake and flashcard history.
 

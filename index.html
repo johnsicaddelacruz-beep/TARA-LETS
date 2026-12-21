@@ -1586,6 +1586,14 @@ th {
   margin: 0 0 10px;
 }
 
+.card-answer {
+  text-align: center;
+  font-size: clamp(17px, 3.4vw, 24px);
+  line-height: 1.4;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Account modal polish ---------- */
 .acct-head {
   display: flex;
@@ -1951,7 +1959,7 @@ th {
           mock_t: "Mock exam",
           mock_d: "{n} items, timed, {p}% to pass.",
           cards_t: "Flashcards",
-          cards_d: "Flip to see the answer and rationale.",
+          cards_d: "Flip to see the correct answer and keyword.",
           prog_t: "My Journey",
           prog_d: "Scores, weak topics, streak and your mistakes bank.",
           bank: "{q} questions · {t} topics",
@@ -2100,7 +2108,7 @@ th {
           mock_t: "Mock exam",
           mock_d: "{n} aytem, may oras, {p}% para pumasa.",
           cards_t: "Flashcards",
-          cards_d: "I-flip para makita ang sagot at rationale.",
+          cards_d: "I-flip para makita ang tamang sagot at keyword.",
           prog_t: "Aking Paglalakbay",
           prog_d: "Iskor, mahihinang paksa, streak, at ang iyong mistakes bank.",
           bank: "{q} tanong · {t} paksa",
@@ -2488,6 +2496,8 @@ th {
           lv: find(/^(cognitive|level)/),
           sub: find(/^(subject|topic)$/),
           ans: find(/^correct answer$/, /^answer$/, /^correct$/),
+          cardFront: find(/^flashcard front$/),
+          cardBack: find(/^flashcard back$/),
           o: L.map((l) => find(new RegExp("^option\\s*" + l + "\\b"))),
           r: L.map((l) => find(new RegExp("^rationale.*\\b" + l + "\\b"))),
         };
@@ -2521,6 +2531,9 @@ th {
             continue;
           }
           if (ra.some((x) => !x)) out.warnings.push("Row " + n + ": missing rationale");
+          const kw = g(ix.kw),
+            cardFront = g(ix.cardFront) || q,
+            cardBack = g(ix.cardBack) || [o[a], kw ? "Keyword: " + kw : ""].filter(Boolean).join(" | ");
           let id = f + "." + h32(q.toLowerCase().replace(/\s+/g, " "));
           if (seen.has(id)) {
             out.warnings.push("Row " + n + ": duplicate question");
@@ -2532,7 +2545,9 @@ th {
             f,
             n,
             q,
-            kw: g(ix.kw),
+            kw,
+            cardFront,
+            cardBack,
             lv: lvl(g(ix.lv)),
             sub: g(ix.sub),
             o,
@@ -3718,7 +3733,6 @@ th {
         S.cards = { qs, i: 0, flip: false, knew: 0, didnt: 0, miss: [], flags: {} };
         go("cardrun");
       }
-      const stripVerdict = (s) => String(s || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]*\s*/i, "");
       VIEWS.cardrun = () => {
         const C = S.cards;
         if (!C) {
@@ -3731,12 +3745,12 @@ th {
     ${C.miss.length ? `<button class="btn primary big" data-act="cstudy">${t("study_unknown")}</button>` : ""}${fl.length ? `<button class="btn big soft" data-act="cflagstudy">${t("study_flagged")} (${fl.length})</button>` : ""}<div class="row"><a class="btn" href="#/cards">${t("new_session")}</a><a class="btn" href="#/home">${t("back_home")}</a></div>`;
         }
         const q = C.qs[C.i],
-          ans = q.o[q.a],
-          rat = stripVerdict(q.r[q.a]);
+          front = q.cardFront || q.q,
+          back = q.cardBack || [q.o[q.a], q.kw ? "Keyword: " + q.kw : ""].filter(Boolean).join(" | ");
         return `<div class="topbar"><a class="link" href="#/cards">✕ ${t("quit")}</a><span class="tcount">${shufBtn("cshuf")}${C.i + 1} / ${C.qs.length}</span></div><div class="progressbar"><i style="width:${(C.i / C.qs.length) * 100}%"></i></div>
   <div class="flipcard${C.flip ? " flipped" : ""}" data-act="flip" tabindex="0" role="button" aria-label="${t("flip")}">
-    <div class="face front">${qMeta(q)}<h2 class="qtext big">${esc(q.q)}</h2><p class="muted hint">${t("flip_hint")}</p></div>
-    <div class="face back"><h2 class="qtext big">${esc(ans)}</h2><p class="rtext">${rat ? esc(rat) : `<i>${t("no_rat")}</i>`}</p>${q.kw && q.kw.toLowerCase() !== ans.toLowerCase() ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(q.kw)}</div>` : ""}</div>
+    <div class="face front">${qMeta(q)}<h2 class="qtext big">${esc(front)}</h2><p class="muted hint">${t("flip_hint")}</p></div>
+    <div class="face back"><div class="card-answer">${esc(back)}</div></div>
   </div>
   ${C.flip ? `<div class="row two"><button class="btn bad" data-act="cmark" data-v="0">✕ ${t("didnt")}</button><button class="btn good" data-act="cmark" data-v="1">✓ ${t("knew")}</button></div>` : `<button class="btn primary big" data-act="flip">${t("flip")}</button>`}
   ${navbar({ back: "cback", skip: "cskip", flag: "cflag", noBack: !C.i, flagged: C.flags[q.id] })}`;
