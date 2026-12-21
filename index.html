@@ -3699,7 +3699,12 @@ firebase: {
         const m = $("meta[name=theme-color]");
         if (m) m.content = th === "dark" ? "#0a1020" : "#f4f6fb";
       }
-    const curTheme = () => document.documentElement.getAttribute("data-theme") || "dark";
+      const curTheme = () => document.documentElement.getAttribute("data-theme") || "dark";
+      const ACCT_ICON =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>';
+      const GOOGLE_G =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#101B3D" d="M21.35 11.1h-9.17v2.98h5.27c-.23 1.2-1.4 3.52-5.27 3.52-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.43l2.53-2.44C17.6 3.12 15.57 2.2 12.18 2.2 6.92 2.2 2.67 6.45 2.67 11.73s4.25 9.53 9.51 9.53c5.49 0 9.13-3.86 9.13-9.3 0-.62-.07-1.1-.16-1.56z"/></svg>';
+
       function chrome() {
         const rt = curRoute();
         $("#nav").innerHTML =
@@ -3712,7 +3717,7 @@ firebase: {
           ? u.photo
             ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">`
             : esc((u.name || u.email || "?")[0].toUpperCase())
-          : "👤";
+          : ACCT_ICON;
         $("#btnAcct").setAttribute("aria-label", t("account"));
         const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone,
           standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -3757,10 +3762,6 @@ firebase: {
         if (e.target === el) closeModal();
       };
       A.mclose = closeModal;
-      A.account = () => {
-      const GOOGLE_G =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#101B3D" d="M21.35 11.1h-9.17v2.98h5.27c-.23 1.2-1.4 3.52-5.27 3.52-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.43l2.53-2.44C17.6 3.12 15.57 2.2 12.18 2.2 6.92 2.2 2.67 6.45 2.67 11.73s4.25 9.53 9.51 9.53c5.49 0 9.13-3.86 9.13-9.3 0-.62-.07-1.1-.16-1.56z"/></svg>';
-
       A.account = () => {
         const u = Cloud.user,
           st = { ok: t("synced"), syncing: t("syncing"), err: t("sync_err"), off: t("offline") }[Cloud.status] || "";
@@ -4151,6 +4152,5 @@ firebase: {
    ===================================================================== */
       boot();
     </script>
-
   </body>
 </html>
