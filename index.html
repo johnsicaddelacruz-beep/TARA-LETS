@@ -2849,10 +2849,6 @@ th {
           <b>English Majorship (EngMajor) is locked</b>
           <p class="muted">
             ${
-                        <div class="row">
-            <button class="btn sm primary" data-act="${Cloud.uid ? "sync" : "account"}">${Cloud.uid ? "Recheck access" : "Sign in / Details"}</button>
-            <button class="btn sm" data-act="payqr">View GCash &amp; Bank QR (₱50)</button>
-          </div>
               Cloud.uid
                 ? `Signed in as <b>${esc(Cloud.user?.email || Cloud.uid)}</b>. After paying the ₱50 admin fee, ask admin to set <code>userAccess/${esc(Cloud.uid)}</code> → <code>engMajorUnlocked: true</code>.`
                 : "Step 1: Sign in with Google. Step 2: Pay the ₱50 admin fee. Step 3: Wait for admin approval in Firestore."
@@ -2860,6 +2856,7 @@ th {
           </p>
           <div class="row">
             <button class="btn sm primary" data-act="${Cloud.uid ? "sync" : "account"}">${Cloud.uid ? "Recheck access" : "Sign in / Details"}</button>
+            <button class="btn sm" data-act="payqr">View GCash &amp; Bank QR (₱50)</button>
           </div>
         </div>`;
       const sanitizeSetupCats = () => {
@@ -2934,7 +2931,7 @@ th {
         const cur = S.setup[mode].cat,
           unlocked = canEngMajor(),
           mk = (id, name, disabled) =>
-            `<button class="pill${cur === id ? " on" : ""}" data-act="cat" data-mode="${mode}" data-v="${id}"${disabled ? " disabled title=\"Locked: Sign in + ₱50 admin approval\"" : ""}>${esc(name)}${disabled ? " 🔒" : ""}</button>`;
+            `<button class="pill${cur === id ? " on" : ""}" data-act="cat" data-mode="${mode}" data-v="${id}"${disabled ? ' disabled title="Locked: Sign in + ₱50 admin approval"' : ""}>${esc(name)}${disabled ? " 🔒" : ""}</button>`;
         return `<div class="pills">${withAll ? mk("*", t("all_cats"), false) : ""}${Bank.cats()
           .map((c) => mk(c.id, Bank.catName(c.id), c.id === "EngMajor" && !unlocked))
           .join("")}</div>`;
@@ -2942,7 +2939,6 @@ th {
       function topicPicker(mode) {
         const s = S.setup[mode];
         if (s.cat === "EngMajor" && !canEngMajor()) return engLockNotice();
-        
         const list = Bank.byCat(s.cat);
         return `<div class="row-h"><h3>${t("topics")} <small class="muted">(${s.topics.length}/${list.length})</small></h3><div><button class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div>
   <div class="chips pick">${list.map((tp) => `<label class="chip${s.topics.includes(tp.key) ? " on" : ""}"><input type="checkbox" data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"${s.topics.includes(tp.key) ? " checked" : ""}><span>${esc(tp.label)}</span>${tp.n ? `<small>${tp.n}</small>` : ""}</label>`).join("")}</div>`;
@@ -3955,7 +3951,6 @@ th {
     </div>
     ${cmpTable}
     <div class="row"><button class="btn" data-act="sync">${t("sync_now")}</button><button class="btn sm" data-act="payqr">View GCash &amp; Bank QR (₱50)</button>${Cloud.admin ? `<a class="btn" href="#/admin" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>
-    <div class="row"><button class="btn" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn" href="#/admin" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>
     <button class="link" data-act="mclose">${t("close")}</button>`);
           return;
         }
@@ -4315,97 +4310,53 @@ th {
 
       /* =====================================================================
    SECTION 7: START
-   
    ===================================================================== */
       boot();
-if (typeof A === "object" && A) {
-  A.payqr = () => {
-    const uid = Cloud?.uid || "";
-    const email = Cloud?.user?.email || "";
-    const subject = encodeURIComponent("TARA-LETS! EngMajor ₱50 Unlock");
-    const body = encodeURIComponent(
-      `Hi Sir JC,\n\nI paid the ₱50 admin fee for EngMajor unlock.\nName/Email: ${email}\nFirebase UID: ${uid || "(sign in first to copy UID)"}\n\nReceipt screenshot attached.`
-    );
-    modal(`
-      <h3>Unlock EngMajor — ₱50 Admin Fee</h3>
-      <p class="muted">1. Sign in with Google · 2. Pay ₱50 via GCash or Bank QR · 3. Email proof to <b>john.sicad.dela.cruz@gmail.com</b> with your UID.</p>
-      <div class="grid2" style="margin:10px 0;">
-        <div class="acct-box" style="text-align:center;">
-          <h4>GCash QR</h4>
-          <img src="assets/qr-gcash.png" alt="GCash QR code" style="max-width:100%;border-radius:8px;">
-        </div>
-        <div class="acct-box" style="text-align:center;">
-          <h4>Bank QR</h4>
-          <img src="assets/qr-bank.png" alt="Bank QR code" style="max-width:100%;border-radius:8px;">
-        </div>
-      </div>
-      <div class="acct-box">
-        <h4>Your Firebase UID</h4>
-        <code style="display:block;word-break:break-all;">${esc(uid || "Sign in with Google first so your UID appears here.")}</code>
-      </div>
-      <div class="row">
-        <a class="btn primary" href="mailto:john.sicad.dela.cruz@gmail.com?subject=${subject}&body=${body}">Email Receipt</a>
-        ${uid ? `<button class="btn" data-act="copyuid">Copy UID</button>` : `<button class="btn primary" data-act="signin">Sign in with Google</button>`}
-      </div>
-      <button class="link" data-act="mclose">${t("close")}</button>
-    `);
-  };
 
-  A.copyuid = async () => {
-    if (!Cloud?.uid) return;
-    try {
-      await navigator.clipboard.writeText(Cloud.uid);
-      toast("UID copied");
-    } catch (_) {
-      toast(Cloud.uid);
-    }
-  };
-}
       if (typeof A === "object" && A) {
-  A.payqr = () => {
-    const uid = Cloud?.uid || "";
-    const email = Cloud?.user?.email || "";
-    const subject = encodeURIComponent("TARA-LETS! EngMajor ₱50 Unlock");
-    const body = encodeURIComponent(
-      `Hi Sir JC,\n\nI paid the ₱50 admin fee for EngMajor unlock.\nName/Email: ${email}\nFirebase UID: ${uid || "(sign in first to copy UID)"}\n\nNote: I understand manual approval takes 8–12 hours.\nReceipt screenshot attached.`
-    );
-    modal(`
-      <h3>Unlock EngMajor — ₱50 Admin Fee</h3>
-      <p class="muted">You can still log in and use other topics for free. To unlock <b>English Majorship</b>: 1. Sign in with Google · 2. Pay ₱50 via GCash or Bank QR · 3. Email proof to <b>john.sicad.dela.cruz@gmail.com</b> with your UID.</p>
-      <p class="muted"><b>Approval time:</b> Please wait <b>8–12 hours</b> for admin approval—unlocking is a manual process to add your access.</p>
-      <div class="grid2" style="margin:10px 0;">
-        <div class="acct-box" style="text-align:center;">
-          <h4>GCash QR</h4>
-          <img src="asset/qr-gcash.png.jpg" alt="GCash QR code" style="max-width:100%;border-radius:8px;">
-        </div>
-        <div class="acct-box" style="text-align:center;">
-          <h4>Bank QR</h4>
-          <img src="asset/qr-bank.png.jpg" alt="Bank QR code" style="max-width:100%;border-radius:8px;">
-        </div>
-      </div>
-      <div class="acct-box">
-        <h4>Your Firebase UID</h4>
-        <code style="display:block;word-break:break-all;">${esc(uid || "Sign in with Google first so your UID appears here.")}</code>
-      </div>
-      <div class="row">
-        <a class="btn primary" href="mailto:john.sicad.dela.cruz@gmail.com?subject=${subject}&body=${body}">Email Receipt</a>
-        ${uid ? `<button class="btn" data-act="copyuid">Copy UID</button>` : `<button class="btn primary" data-act="signin">Sign in with Google</button>`}
-      </div>
-      <button class="link" data-act="mclose">${t("close")}</button>
-    `);
-  };
+        A.payqr = () => {
+          const uid = Cloud?.uid || "";
+          const email = Cloud?.user?.email || "";
+          const subject = encodeURIComponent("TARA-LETS! EngMajor ₱50 Unlock");
+          const body = encodeURIComponent(
+            `Hi Sir JC,\n\nI paid the ₱50 admin fee for EngMajor unlock.\nName/Email: ${email}\nFirebase UID: ${uid || "(sign in first to copy UID)"}\n\nNote: I understand manual approval takes 8–12 hours.\nReceipt screenshot attached.`,
+          );
+          modal(`
+            <h3>Unlock EngMajor — ₱50 Admin Fee</h3>
+            <p class="muted">You can still log in and use other topics for free. To unlock <b>English Majorship</b>: 1. Sign in with Google · 2. Pay ₱50 via GCash or Bank QR · 3. Email proof to <b>john.sicad.dela.cruz@gmail.com</b> with your UID.</p>
+            <p class="muted"><b>Approval time:</b> Please wait <b>8–12 hours</b> for admin approval—unlocking is a manual process to add your access.</p>
+            <div class="grid2" style="margin:10px 0;">
+              <div class="acct-box" style="text-align:center;">
+                <h4>GCash QR</h4>
+                <img src="asset/qr-gcash.png.jpg" alt="GCash QR code" style="max-width:100%;border-radius:8px;">
+              </div>
+              <div class="acct-box" style="text-align:center;">
+                <h4>Bank QR</h4>
+                <img src="asset/qr-bank.png.jpg" alt="Bank QR code" style="max-width:100%;border-radius:8px;">
+              </div>
+            </div>
+            <div class="acct-box">
+              <h4>Your Firebase UID</h4>
+              <code style="display:block;word-break:break-all;">${esc(uid || "Sign in with Google first so your UID appears here.")}</code>
+            </div>
+            <div class="row">
+              <a class="btn primary" href="mailto:john.sicad.dela.cruz@gmail.com?subject=${subject}&body=${body}">Email Receipt</a>
+              ${uid ? `<button class="btn" data-act="copyuid">Copy UID</button>` : `<button class="btn primary" data-act="signin">Sign in with Google</button>`}
+            </div>
+            <button class="link" data-act="mclose">${t("close")}</button>
+          `);
+        };
 
-  A.copyuid = async () => {
-    if (!Cloud?.uid) return;
-    try {
-      await navigator.clipboard.writeText(Cloud.uid);
-      toast("UID copied");
-    } catch (_) {
-      toast(Cloud.uid);
-    }
-  };
-}
-
+        A.copyuid = async () => {
+          if (!Cloud?.uid) return;
+          try {
+            await navigator.clipboard.writeText(Cloud.uid);
+            toast("UID copied");
+          } catch (_) {
+            toast(Cloud.uid);
+          }
+        };
+      }
     </script>
   </body>
 </html>
