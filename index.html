@@ -1298,6 +1298,17 @@ details summary {
   fill: var(--flat-navy);
 }
 
+.chart .empty {
+  fill: var(--flat-muted);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.chart .dot,
+.chart .line {
+  vector-effect: non-scaling-stroke;
+}
+
 .tablewrap {
   overflow-x: auto;
   border: 1px solid var(--flat-border);
@@ -1633,6 +1644,70 @@ th {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--flat-muted);
+}
+
+.payqr-head,
+.payqr-approval {
+  text-align: center;
+}
+
+.payqr-head h2 {
+  margin: 0 0 8px;
+}
+
+.payqr-head p {
+  max-width: 46rem;
+  margin: 0 auto 14px;
+}
+
+.payqr-steps {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+}
+
+.payqr-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--flat-bg);
+  border: 1px solid var(--flat-border);
+  border-radius: 8px;
+}
+
+.payqr-step {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--flat-yellow);
+  color: var(--flat-navy);
+  font-weight: 800;
+}
+
+.payqr-qrgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+}
+
+.payqr-qr {
+  margin: 0;
+  text-align: center;
+}
+
+.payqr-qr img {
+  display: block;
+  max-width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  margin: 8px auto 0;
+  border-radius: 8px;
 }
 
 .acct-list {
@@ -3014,8 +3089,7 @@ th {
         return `${modeTabs("practice")}<h1>${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p>
   <section class="card"><h3>${t("category")}</h3>${pills("practice")}</section>
   <section class="card">${topicPicker("practice")}</section>
-  <section class="card grid2"><label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label>
-  <label>${t("order")}<select data-chg="set" data-path="practice.order"><option value="random"${sel(s.order, "random")}>${t("random")}</option><option value="order"${sel(s.order, "order")}>${t("in_order")}</option></select></label></section>
+  <section class="card"><label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
   <button class="btn primary big" data-act="start" data-mode="practice">${t("start")}</button>`;
       };
       VIEWS.drills = () => {
@@ -3028,8 +3102,7 @@ th {
   <label class="${rnd_ ? "" : "on"}"><input type="radio" name="dm" data-chg="set" data-path="drills.mode" value="selected"${rnd_ ? "" : " checked"}>${t("selected_topics")}</label></div></section>
   ${rnd_ ? "" : `<section class="card">${topicPicker("drills")}</section>`}
   <section class="card"><label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label>
-  <label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label>
-  <label class="check"><input type="checkbox" data-chg="set" data-path="drills.shuffle"${s.shuffle !== false ? " checked" : ""}> ${t("shuffle")}</label></section>
+  <label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label></section>
   <button class="btn primary big" data-act="start" data-mode="drills">${t("start")}</button>`;
       };
       VIEWS.mock = () => {
@@ -3041,8 +3114,7 @@ th {
   ${mk ? `<div class="card resume"><div><b>${t("resume_card")}</b></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
   <section class="card"><h3>${t("category")}</h3>${pills("mock")}
   <div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div>
-  <p class="muted">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p>
-  <label class="check"><input type="checkbox" data-chg="set" data-path="mock.shuffle"${s.shuffle !== false ? " checked" : ""}> ${t("shuffle")}</label></section>
+  <p class="muted">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p></section>
   <button class="btn primary big" data-act="start" data-mode="mock">${t("start_exam")}</button>`;
       };
       VIEWS.cards = () => {
@@ -3056,8 +3128,7 @@ th {
   ${s.pool === "mis" ? "" : `<h3>${t("category")}</h3>${pills("cards")}`}</section>
   ${s.pool === "sel" ? `<section class="card">${topicPicker("cards")}</section>` : ""}
   <section class="card grid2"><label>${t("cards_n")}${selectNum("cards.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label>
-  <div><label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label>
-  <label class="check"><input type="checkbox" data-chg="set" data-path="cards.shuffle"${s.shuffle ? " checked" : ""}> ${t("shuffle")}</label></div></section>
+  <label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label></section>
   <button class="btn primary big" data-act="start" data-mode="cards">${t("start")}</button>`;
       };
 
@@ -3068,9 +3139,7 @@ th {
           const s = S.setup.practice,
             pools = await gather(s.topics);
           if (!pools) return;
-          let qs = pools.flat();
-          qs = s.order === "random" ? shuffle(qs) : qs;
-          qs = qs.slice(0, s.n);
+          const qs = shuffle(pools.flat()).slice(0, s.n);
           if (qs.length < s.n) toast(t("only_have", { n: qs.length }));
           beginRun("practice", qs, 0);
         } else if (mode === "drills") {
@@ -3081,7 +3150,7 @@ th {
           const pools = await gather(keys);
           if (!pools) return;
           const n = Math.min(CFG.drill.max, Math.max(CFG.drill.min, s.n)),
-            qs = (s.shuffle === false ? pools.flat() : shuffle(pools.flat())).slice(0, n);
+            qs = shuffle(pools.flat()).slice(0, n);
           if (qs.length < n) toast(t("only_have", { n: qs.length }));
           beginRun("drills", qs, s.timer);
         } else if (mode === "mock") startMock();
@@ -3335,7 +3404,7 @@ th {
             take.push(...shuffle(pools.flat().filter((q) => !ids.has(q.id))).slice(0, want - take.length));
           }
         }
-        const items = (S.setup.mock.shuffle === false ? take : shuffle(take)).map(makeItem),
+        const items = shuffle(take).map(makeItem),
           limit = CFG.mock.minutes * 60;
         S.mock = {
           id: Date.now().toString(36),
@@ -3586,7 +3655,7 @@ th {
         }
         qs = qs.filter((q) => q.lv === "LOTS");
         if (s.unknown) qs = qs.filter((q) => Store.d.fc[q.id]);
-        if (s.shuffle) qs = shuffle(qs);
+        qs = shuffle(qs);
         qs = qs.slice(0, s.n);
         if (!qs.length) {
           toast(t("none_yet"));
@@ -3699,15 +3768,14 @@ th {
         `<div class="bar"><div class="bl"><span>${esc(lab)}</span><b>${extra || p + "%"}</b></div><div class="bt"><i class="${p >= CFG.passingScore ? "g" : p >= 50 ? "m" : "r"}" style="width:${p}%"></i></div></div>`;
       function trendSVG() {
         const pts = Store.d.sess.slice(-20).map((s) => pct(s.c, s.n));
-        if (pts.length < 2) return `<p class="muted">${t("none_yet")}</p>`;
         const W = 320,
           H = 130,
           px = 24,
-          x = (i) => px + (i * (W - px - 8)) / (pts.length - 1),
+          x = (i) => (pts.length === 1 ? W / 2 : px + (i * (W - px - 8)) / (pts.length - 1)),
           y = (v) => 8 + ((100 - v) / 100) * (H - 24);
         return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("trend")}">${[0, 50, 100].map((v) => `<line x1="${px}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="2" y="${y(v) + 3}" class="axis">${v}</text>`).join("")}
   <line x1="${px}" x2="${W - 8}" y1="${y(CFG.passingScore)}" y2="${y(CFG.passingScore)}" class="pass"/>
-  <polyline class="line" points="${pts.map((v, i) => x(i) + "," + y(v)).join(" ")}"/>${pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" class="dot"/>`).join("")}</svg>`;
+  ${pts.length ? `<polyline class="line" points="${pts.map((v, i) => x(i) + "," + y(v)).join(" ")}"/>${pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" class="dot"/>`).join("")}` : `<text x="${W / 2}" y="${H / 2}" class="empty">${t("none_yet")}</text>`}</svg>`;
       }
       VIEWS.progress = () => {
         const d = Store.d,
@@ -4323,20 +4391,27 @@ th {
             `Hi Sir JC,\n\nI paid the ₱50 admin fee for EngMajor unlock.\nName/Email: ${email}\nFirebase UID: ${uid || "(sign in first to copy UID)"}\n\nNote: I understand manual approval takes 8–12 hours.\nReceipt screenshot attached.`,
           );
           modal(`
-            <h3>Unlock EngMajor — ₱50 Admin Fee</h3>
-            <p class="muted">You can still log in and use other topics for free. To unlock <b>English Majorship</b>: 1. Sign in with Google · 2. Pay ₱50 via GCash or Bank QR · 3. Email proof to <b>john.sicad.dela.cruz@gmail.com</b> with your UID.</p>
-            <p class="muted"><b>Approval time:</b> Please wait <b>8–12 hours</b> for admin approval—unlocking is a manual process to add your access.</p>
-            <div class="grid2" style="margin:10px 0;">
-              <div class="acct-box" style="text-align:center;">
+            <header class="payqr-head">
+              <h2>Unlock EngMajor</h2>
+              <p class="muted">One-time ₱50 admin fee to unlock English Majorship. You can continue using other topics for free.</p>
+            </header>
+            <ol class="payqr-steps">
+              <li><span class="payqr-step">1</span><span>Sign in with Google to get your Firebase UID.</span></li>
+              <li><span class="payqr-step">2</span><span>Pay ₱50 using either QR code below.</span></li>
+              <li><span class="payqr-step">3</span><span>Email your receipt and UID to <b>john.sicad.dela.cruz@gmail.com</b>.</span></li>
+            </ol>
+            <p class="payqr-approval muted"><b>Approval time:</b> Please allow 8–12 hours for manual UID approval.</p>
+            <div class="payqr-qrgrid">
+              <div class="acct-box payqr-qr">
                 <h4>GCash QR</h4>
-                <img src="assets/qr-gcash.png.jpg" alt="GCash QR code" style="max-width:100%;border-radius:8px;">
+                <img src="assets/qr-gcash.png.jpg" alt="GCash QR code" loading="lazy" decoding="async">
               </div>
-              <div class="acct-box" style="text-align:center;">
+              <div class="acct-box payqr-qr">
                 <h4>Bank QR</h4>
-                <img src="assets/qr-bank.png.jpg" alt="Bank QR code" style="max-width:100%;border-radius:8px;">
+                <img src="assets/qr-bank.png.jpg" alt="Bank QR code" loading="lazy" decoding="async">
               </div>
             </div>
-            <div class="acct-box">
+            <div class="acct-box payqr-uid">
               <h4>Your Firebase UID</h4>
               <code style="display:block;word-break:break-all;">${esc(uid || "Sign in with Google first so your UID appears here.")}</code>
             </div>
