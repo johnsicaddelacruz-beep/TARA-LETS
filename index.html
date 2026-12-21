@@ -44,8 +44,7 @@
         }
       })();
     </script>
-<style>
-:root {
+<style>:root {
   --flat-navy: #101B3D;
   --flat-yellow: #FACC15;
   --flat-blue: #2446B8;
@@ -1468,7 +1467,6 @@ th {
 .hcard.mid {
   background: var(--flat-navy);
   color: var(--flat-yellow);
-
 }
 
 .hcard.mid .hic {
@@ -1572,6 +1570,93 @@ th {
   margin: 0 0 10px;
 }
 
+/* ---------- Account modal polish ---------- */
+.acct-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.acct-ava {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--flat-border);
+  background: var(--flat-soft);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  flex: none;
+}
+
+.acct-gbtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--flat-border);
+  background: var(--flat-yellow);
+  color: #101B3D;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 10px 0 14px;
+}
+
+.acct-gbtn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.acct-box {
+  border: 1px solid var(--flat-border);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--flat-bg);
+  margin: 10px 0;
+}
+
+.acct-box h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--flat-muted);
+}
+
+.acct-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  display: grid;
+  gap: 4px;
+}
+
+.acct-cmp {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.acct-cmp th,
+.acct-cmp td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--flat-border);
+  text-align: left;
+}
+
+.acct-cmp th {
+  background: var(--flat-soft);
+  position: static;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   *,
@@ -1588,6 +1673,7 @@ th {
     display: none;
   }
 }
+
 </style>
   </head>
   <body>
@@ -3672,14 +3758,63 @@ firebase: {
       };
       A.mclose = closeModal;
       A.account = () => {
+      const GOOGLE_G =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#101B3D" d="M21.35 11.1h-9.17v2.98h5.27c-.23 1.2-1.4 3.52-5.27 3.52-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.43l2.53-2.44C17.6 3.12 15.57 2.2 12.18 2.2 6.92 2.2 2.67 6.45 2.67 11.73s4.25 9.53 9.51 9.53c5.49 0 9.13-3.86 9.13-9.3 0-.62-.07-1.1-.16-1.56z"/></svg>';
+
+      A.account = () => {
         const u = Cloud.user,
           st = { ok: t("synced"), syncing: t("syncing"), err: t("sync_err"), off: t("offline") }[Cloud.status] || "";
-        modal(`<h3>${t("account")}</h3>${
-          u
-            ? `<p><b>${esc(u.name)}</b><br><span class="muted">${esc(u.email)}</span></p><p class="muted">${st}</p>
-    <div class="row"><button class="btn" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn" href="#/admin" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>`
-            : `<p class="muted">${t("guest_note")}</p>${Cloud.enabled && Cloud.enabled() ? `<button class="btn primary big" data-act="signin">${t("signin")}</button>` : `<p class="muted">${t("cloud_off")}</p>`}`
+        const cmpTable = `
+    <div class="acct-box">
+      <h4>Local Save vs. Google Sign-In</h4>
+      <table class="acct-cmp">
+        <thead><tr><th>Feature</th><th>Local</th><th>Google</th></tr></thead>
+        <tbody>
+          <tr><td>Device sync</td><td>1 device</td><td>Cross-device</td></tr>
+          <tr><td>Clear cache safe</td><td>No</td><td>Yes</td></tr>
+          <tr><td>EngMajor- access</td><td>Locked</td><td>If approved</td></tr>
+          <tr><td>Admin tools</td><td>No</td><td>Admins only</td></tr>
+        </tbody>
+      </table>
+    </div>`;
+
+        if (u) {
+          const ava = u.photo
+            ? `<img class="acct-ava" src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">`
+            : `<div class="acct-ava">${esc((u.name || u.email || "?")[0].toUpperCase())}</div>`;
+          modal(`<h3>${t("account")}</h3>
+    <div class="acct-head">${ava}<div><b>${esc(u.name || "Reviewer")}</b><div class="muted">${esc(u.email || "")}</div><div class="muted">${esc(st || t("synced"))}</div></div></div>
+    <div class="acct-box">
+      <h4>Included with your sign-in</h4>
+      <ul class="acct-list">
+        <li>Cloud backup of drills, flashcards, mistakes bank &amp; mock scores</li>
+        <li>Guest progress merged automatically on first sign-in</li>
+        <li>Access check for <code>EngMajor-</code> topics via <code>userAccess</code></li>
+      </ul>
+    </div>
+    ${cmpTable}
+    <div class="row"><button class="btn" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn" href="#/admin" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>
+    <button class="link" data-act="mclose">${t("close")}</button>`);
+          return;
         }
+
+        const canCloud = Cloud.enabled && Cloud.enabled();
+        modal(`<h3>${t("account")}</h3>
+    <p class="muted">${t("guest_note")}</p>
+    ${
+      canCloud
+        ? `<button type="button" class="acct-gbtn" data-act="signin">${GOOGLE_G}<span>${t("signin")}</span></button>`
+        : `<p class="muted">${t("cloud_off")}</p>`
+    }
+    <div class="acct-box">
+      <h4>What's inside when you sign in</h4>
+      <ul class="acct-list">
+        <li>Multi-device progress, streaks, and mock exam history</li>
+        <li>Automatic merge of your current guest answers</li>
+        <li>Account-linked <code>EngMajor-</code> unlock status</li>
+      </ul>
+    </div>
+    ${cmpTable}
     <button class="link" data-act="mclose">${t("close")}</button>`);
       };
       A.signin = () => {
@@ -4016,5 +4151,6 @@ firebase: {
    ===================================================================== */
       boot();
     </script>
+
   </body>
 </html>
