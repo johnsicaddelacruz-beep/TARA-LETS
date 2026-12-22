@@ -1327,9 +1327,97 @@ input[type="range"] {
   border-top-color: var(--flat-blue);
 }
 
-.home-utility-row .home-utility-card--qotd {
+.home-utility-row .home-utility-card--qotd,
+.qotd-card {
+  position: relative;
+  overflow: hidden;
   border-top: 3px solid var(--flat-yellow);
+  border-radius: 16px;
 }
+
+.qotd-card .home-utility-head {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--flat-border);
+}
+
+.qotd-card .qtext,
+.qotd-card > b {
+  display: block;
+  margin: 0 0 14px;
+  font-size: clamp(17px, 2.4vw, 20px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+
+.qotd-opts {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.qotd-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--flat-border);
+  background: var(--flat-bg);
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.qotd-opt b {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  background: var(--flat-soft);
+  color: var(--flat-text);
+}
+
+.qotd-opt.is-correct {
+  border-color: var(--ok);
+  background: var(--okbg);
+}
+
+.qotd-opt.is-correct b {
+  background: var(--ok);
+  color: #fff;
+}
+
+.qotd-answer-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--flat-border);
+  border-left: 4px solid var(--ok);
+  background: var(--flat-soft);
+}
+
+.qotd-answer-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ok);
+  margin-bottom: 4px;
+}
+
+.qotd-answer-box p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--flat-muted);
+}
+
 
 .home-utility-row .btn {
   width: 100%;
@@ -2441,10 +2529,11 @@ th {
 
 .exam-modal-headline {
   margin: 0;
-  font-size: clamp(28px, 6vw, 40px);
-  font-weight: 900;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-size: clamp(19px, 3.8vw, 28px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
   color: var(--flat-yellow);
 }
 
@@ -2453,16 +2542,42 @@ th {
 }
 
 .exam-modal-subtitle {
-  margin: 6px 0 0;
-  font-size: 13.5px;
-  font-weight: 700;
+  margin: 10px 0 0;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
   letter-spacing: 0.01em;
   color: #dbe3ff;
+}
+
+.exam-modal-date {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(250, 204, 21, 0.16);
+  color: var(--flat-yellow);
+  border: 1px solid rgba(250, 204, 21, 0.45);
 }
 
 :root:not([data-theme="dark"]) .exam-modal-subtitle {
   color: #101B3D;
 }
+
+:root:not([data-theme="dark"]) .exam-modal-date {
+  background: #101B3D;
+  color: var(--flat-yellow);
+  border-color: #101B3D;
+}
+
 
 .exam-modal-actions--autofit {
   display: flex;
@@ -2473,11 +2588,14 @@ th {
 }
 
 .exam-modal-actions--autofit .btn {
+  position: relative;
+  z-index: 1;
   flex: 1 1 0;
   width: auto;
   min-width: 0;
   white-space: nowrap;
 }
+
 
 @media (max-width: 639px) {
   .exam-modal-actions--autofit {
@@ -6407,8 +6525,8 @@ th {
                 ? "Today is exam day!"
                 : `You only have ${days} day(s) left`;
             const subtitle = days < 0
-              ? `since ${esc(exam)} (past date)`
-              : `until your scheduled LET Exam - ${esc(exam)}`;
+              ? `since <span class="exam-modal-date">${esc(exam)}</span> (past date)`
+              : `until your scheduled LET Exam <span class="exam-modal-date">${esc(exam)}</span>`;
 
             modal(`
   <div class="exam-modal${days < 0 ? " is-past" : ""}">
@@ -6423,10 +6541,11 @@ th {
     <p class="exam-modal-sub">${days < 0 ? "Your saved PRC schedule is behind you. Set your next exam date in My Journey so your countdown stays accurate." : days === 0 ? "Stay calm, trust your drills, and pace every stem." : "Keep your daily streak alive—short, timed blocks beat last-minute cramming."}</p>
     <div class="exam-modal-actions exam-modal-actions--autofit">
       <button class="btn" data-act="mclose">${t("close")}</button>
-      <a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "View in My Journey"}</a>
+      <a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "Update it"}</a>
     </div>
   </div>
 `);
+
 
 
           });
