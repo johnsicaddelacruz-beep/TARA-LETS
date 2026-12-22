@@ -2407,6 +2407,68 @@ th {
   }
 }
 
+/* ---------- Exam modal hero-hierarchy & autofit actions ---------- */
+.exam-modal-hero {
+  text-align: center;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+}
+
+:root:not([data-theme="dark"]) .exam-modal-hero {
+  background: rgba(16, 27, 61, 0.08);
+  border-color: rgba(16, 27, 61, 0.25);
+}
+
+.exam-modal-headline {
+  margin: 0;
+  font-size: clamp(28px, 6vw, 40px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--flat-yellow);
+}
+
+:root:not([data-theme="dark"]) .exam-modal-headline {
+  color: #101B3D;
+}
+
+.exam-modal-subtitle {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #dbe3ff;
+}
+
+:root:not([data-theme="dark"]) .exam-modal-subtitle {
+  color: #101B3D;
+}
+
+.exam-modal-actions--autofit {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.exam-modal-actions--autofit .btn {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .exam-modal-actions--autofit {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
+
 @media (min-width: 620px) {
   .pills.modetabs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -6321,21 +6383,33 @@ th {
           pastExamModalShown = true;
           queueMicrotask(() => {
             if ($("#modal")) return;
+            const headline = days < 0
+              ? `${Math.abs(days)} day(s)`
+              : days === 0
+                ? "Today is exam day!"
+                : `You only have ${days} day(s) left`;
+            const subtitle = days < 0
+              ? `since ${esc(exam)} (past date)`
+              : `until ${esc(exam)}`;
+
             modal(`
   <div class="exam-modal${days < 0 ? " is-past" : ""}">
-    <div class="exam-modal-bar"></div>
     <div class="exam-modal-top">
       <h3 class="exam-modal-title">${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>
       <span class="exam-cd-badge">${days < 0 ? "Past date" : days === 0 ? "Today" : "Upcoming"}</span>
     </div>
-    <div class="exam-modal-status">${left}</div>
+    <div class="exam-modal-hero">
+      <p class="exam-modal-headline">${headline}</p>
+      <p class="exam-modal-subtitle">${subtitle}</p>
+    </div>
     <p class="exam-modal-sub">${days < 0 ? "Your saved PRC schedule is behind you. Set your next exam date in My Journey so your countdown stays accurate." : days === 0 ? "Stay calm, trust your drills, and pace every stem." : "Keep your daily streak alive—short, timed blocks beat last-minute cramming."}</p>
-    <div class="exam-modal-actions">
+    <div class="exam-modal-actions exam-modal-actions--autofit">
       <button class="btn" data-act="mclose">${t("close")}</button>
       <a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "View in My Journey"}</a>
     </div>
   </div>
 `);
+
 
           });
         }
