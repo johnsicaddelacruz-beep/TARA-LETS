@@ -2259,6 +2259,75 @@ th {
   padding: 10px;
 }
 
+ .exam-cd-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.exam-modal {
+  position: relative;
+  padding-top: 6px;
+}
+
+.exam-modal-bar {
+  position: absolute;
+  top: -20px;
+  left: -20px;
+  right: -20px;
+  height: 4px;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(90deg, #facc15, #f59e0b);
+}
+
+.exam-modal.is-past .exam-modal-bar {
+  background: linear-gradient(90deg, #f97316, #ef4444);
+}
+
+.exam-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.exam-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--flat-text);
+}
+
+.exam-modal-sub {
+  margin: 10px 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--flat-muted);
+}
+
+.exam-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.exam-modal-actions .btn.primary {
+  background: #facc15;
+  color: #0b1224;
+  border-color: #facc15;
+  font-weight: 800;
+}
+
+.exam-modal-actions .btn.primary:hover {
+  background: #fde047;
+  border-color: #fde047;
+} 
+
 @media (min-width: 620px) {
   .pills.modetabs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -6059,7 +6128,22 @@ th {
           pastExamModalShown = true;
           queueMicrotask(() => {
             if ($("#modal")) return;
-            modal(`<h3>${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>${left}<div class="row" style="margin-top:12px"><a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "View in My Journey"}</a><button class="btn" data-act="mclose">${t("close")}</button></div>`);
+            modal(`<h3>${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>${left}<div class="row" style="margin-top:12px"><a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "View in My Journey"}modal(`
+  <div class="exam-modal${days < 0 ? " is-past" : ""}">
+    <div class="exam-modal-bar"></div>
+    <div class="exam-modal-top">
+      <h3 class="exam-modal-title">${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>
+      <span class="exam-cd-badge">${days < 0 ? "Past date" : days === 0 ? "Today" : "Upcoming"}</span>
+    </div>
+    ${left}
+    <p class="exam-modal-sub">${days < 0 ? "Your saved PRC schedule is behind you. Set your next exam date in My Journey so your countdown stays accurate." : days === 0 ? "Stay calm, trust your drills, and pace every stem." : "Keep your daily streak alive—short, timed blocks beat last-minute cramming."}</p>
+    <div class="exam-modal-actions">
+      <button class="btn" data-act="mclose">${t("close")}</button>
+      <a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "View in My Journey"}</a>
+    </div>
+  </div>
+`);
+</a><button class="btn" data-act="mclose">${t("close")}</button></div>`);
           });
         }
 
