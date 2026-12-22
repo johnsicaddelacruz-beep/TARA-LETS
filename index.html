@@ -6656,8 +6656,15 @@ th {
         `;
       }
 
+      let lastDecoratedRoute = null;
+
       function decorate(r) {
         const app = $("#app"), add = (el, h) => el && el.insertAdjacentHTML("beforeend", h);
+        if (lastDecoratedRoute && lastDecoratedRoute !== r && r !== "home") {
+          XT.qotd = null;
+        }
+        lastDecoratedRoute = r;
+
         app.style.setProperty("--qs", lsGet("let_qs", 1));
         const exam = lsGet("let_examdate", ""),
           days = exam ? Math.ceil((new Date(exam + "T00:00:00") - new Date().setHours(0, 0, 0, 0)) / 864e5) : null,
@@ -6901,11 +6908,13 @@ th {
       });
 
       window.addEventListener("hashchange", () => {
+        XT.qotd = null;
         document.querySelectorAll(".qotd-card details[open]").forEach((det) => {
           det.open = false;
           det.closest(".qotd-card")?.querySelectorAll(".qotd-opt.is-correct").forEach((li) => li.classList.remove("is-correct"));
         });
       });
+
 
       document.addEventListener("change", (e) => {
         const el = e.target.closest("[data-chg]");
