@@ -1115,6 +1115,28 @@ input[type="range"] {
   }
 }
 
+.resume-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+.resume-row .resume {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 1rem;
+}
+.resume-row .btn {
+  width: 100%;
+  white-space: normal;
+}
+.opt.cut {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
 /* ---------- Quiz, options, feedback ---------- */
 .topbar {
   display: flex;
@@ -2726,7 +2748,10 @@ th {
           your_answer: "Your answer",
           correct_answer: "Correct answer",
           keyword: "Keyword",
-          all_rat: "All rationales",
+          hint: "Hint",
+          show_hint: "Show hint",
+          hide_hint: "Hide hint",
+          hint_cut: "One wrong choice is crossed out.",
           no_rat: "No rationale provided.",
           score: "Score",
           passed: "Passed",
@@ -2910,7 +2935,10 @@ th {
           your_answer: "Sagot mo",
           correct_answer: "Tamang sagot",
           keyword: "Keyword",
-          all_rat: "Lahat ng rationale",
+          hint: "Pahiwatig",
+          show_hint: "Ipakita ang pahiwatig",
+          hide_hint: "Itago ang pahiwatig",
+          hint_cut: "May isang maling sagot na tinanggal.",
           no_rat: "Walang rationale.",
           score: "Iskor",
           passed: "Pasado",
@@ -3310,11 +3338,12 @@ th {
         const L = ["a", "b", "c", "d"];
         const ix = {
           q: find(/^question/),
-          kw: find(/^(keyword|clue|formula)/),
+          kw: find(/^(keyword|formula)/),
           lv: find(/^(cognitive|level)/),
           sub: find(/^(subject|topic)$/),
           ans: find(/^correct answer$/, /^answer$/, /^correct$/),
           cardFront: find(/^flashcard front$/),
+          hint: find(/^(hint|clue)/),
           cardBack: find(/^flashcard back$/),
           o: L.map((l) => find(new RegExp("^option\\s*" + l + "\\b"))),
           r: L.map((l) => find(new RegExp("^rationale.*\\b" + l + "\\b"))),
@@ -3348,10 +3377,10 @@ th {
             out.errors.push("Row " + n + ": missing or invalid correct answer");
             continue;
           }
-          if (ra.some((x) => !x)) out.warnings.push("Row " + n + ": missing rationale");
+          if (!ra[a]) out.warnings.push("Row " + n + ": missing rationale");
           const kw = g(ix.kw),
             cardFront = g(ix.cardFront) || q,
-            cardBack = g(ix.cardBack) || [o[a], kw ? "Keyword: " + kw : ""].filter(Boolean).join(" | ");
+            cardBack = g(ix.cardBack) || [o[a], (ra[a] || kw).replace(/^\s*correct\s*[.:!-]\s*/i, "")].filter(Boolean).join(" — ");
           let id = f + "." + h32(q.toLowerCase().replace(/\s+/g, " "));
           if (seen.has(id)) {
             out.warnings.push("Row " + n + ": duplicate question");
@@ -3364,6 +3393,7 @@ th {
             n,
             q,
             kw,
+            hint: g(ix.hint),
             cardFront,
             cardBack,
             lv: lvl(g(ix.lv)),
@@ -3411,7 +3441,7 @@ th {
               key,
               file: f.file,
               cat: cat.id,
-              label: (i > 0 ? key.slice(i + 1) : key).replace(/[-_]+/g, " ").trim(),
+              label: (i > 0 ? key.slice(i + 1) : key).replace(/\s*-?\s*sheet\s*\d+$/i, "").replace(/[-_]+/g, " ").trim(),
               n: f.items || 0,
             };
           });
@@ -4103,18 +4133,14 @@ th {
       /* ---------- views: home & setup ---------- */
       VIEWS.home = () => {
         const mk = lsGet(MK, null);
-        const savedRun = lsGet(RUN_KEY, null);
         const card = (route, icon, title, mid) => {
           const desc = { drills: "drills_d", practice: "practice_d", mock: "mock_d", cards: "card_desc" }[route];
           return `<a class="hcard${mid ? " mid" : ""}" href="#/${route}"><span class="hic">${ico(icon)}</span><div><b>${t(title)}</b><span>${t(desc, { min: CFG.drill.min, max: CFG.drill.max, n: CFG.mock.items, p: CFG.passingScore })}</span></div></a>`;
         };
-        const resumeStudy =
-          savedRun && Array.isArray(savedRun.ids) && savedRun.ids.length
-            ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>`
-            : "";
+   
         return `${CFG.announcement ? `<div class="notice">${esc(CFG.announcement)}</div>` : ""}
-  ${mk ? `<div class="card resume"><div><b>${t("mock_t")}</b><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
-  <div class="home-s1">${searchBar()}  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><div class="hero-cta-row"><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button><div class="hero-live-count" data-live-q-count><span class="hero-live-dot" aria-hidden="true"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).length })}</span></div></div></section>${resumeStudy}</div>
+  <div class="home-s1">${searchBar()}  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><div class="hero-cta-row"><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button><div class="hero-live-count" data-live-q-count><span class="hero-live-dot" aria-hidden="true"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).length })}</span></div></div></section>${mk ? `<div class="card resume"><div><b>${t("mock_t")}</b><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
+</div>
    <section class="home-s2" id="modes" hidden><h2 class="pagetitle">${t("choose_mode")}</h2><div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}${card("cards", "cards", "cards_t")}</div></section>`;
       };
       A.getstarted = () => {
@@ -4392,22 +4418,28 @@ th {
       }
       function feedback(it, res) {
         const q = it.q,
-          rat = (i) => (q.r[i] ? esc(q.r[i]) : `<i class="muted">${t("no_rat")}</i>`);
-        const box = (cls, head, i) =>
-          `<div class="rat ${cls}"><b>${head}: ${letter(it.ord.indexOf(i))}. ${esc(q.o[i])}</b><p>${rat(i)}</p></div>`;
+          norm = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(),
+          // Only the correct answer is explained. Drop filler ("Correct.") and option letters, which shuffling makes wrong.
+          why = (q.r[q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").replace(/\s*Matches [A-D]\./gi, ""),
+          clue = q.kw.startsWith(q.o[q.a] + " — ") ? q.kw.slice(q.o[q.a].length + 3) : q.kw,
+          newClue = norm(clue) && !norm(why).includes(norm(clue));
+        const box = (cls, head, i, body = "") =>
+          `<div class="rat ${cls}"><b>${head}: ${letter(it.ord.indexOf(i))}. ${esc(q.o[i])}</b>${body}</div>`;
         const status = res.to ? t("times_up") : res.ok ? t("correct") : res.oi < 0 ? t("unanswered") : t("incorrect");
         return `<div id="fb" class="fb ${res.ok ? "good" : "bad"}"><h3>${status}</h3>
-  ${!res.ok && res.oi >= 0 ? box("bad", t("your_answer"), res.oi) : ""}${box("ok", t("correct_answer"), q.a)}
-  ${q.kw ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(q.kw)}</div>` : ""}
-  <div class="note-box"><label class="sr-only" for="qnote_${esc(q.id)}">Note / tag</label><input id="qnote_${esc(q.id)}" type="text" data-chg="savenote" data-id="${esc(q.id)}" value="${esc(Store.d.notes?.[q.id] || "")}" placeholder="Quick note or tag (e.g. formula, exception, trap)"></div>
-  <details><summary>${t("all_rat")}</summary>${it.ord.map((oi, di) => `<div class="rat"><b>${letter(di)}. ${esc(q.o[oi])}</b><p>${rat(oi)}</p></div>`).join("")}</details></div>`;
+  ${!res.ok && res.oi >= 0 ? box("bad", t("your_answer"), res.oi) : ""}${box("ok", t("correct_answer"), q.a, `<p>${why ? esc(why) : `<i class="muted">${t("no_rat")}</i>`}</p>`)}
+  ${newClue ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(clue)}</div>` : ""}
+  <div class="note-box"><label class="sr-only" for="qnote_${esc(q.id)}">Note / tag</label><input id="qnote_${esc(q.id)}" type="text" data-chg="savenote" data-id="${esc(q.id)}" value="${esc(Store.d.notes?.[q.id] || "")}" placeholder="Quick note or tag (e.g. formula, exception, trap)"></div></div>`;
       }
       function quizHTML() {
         const r = S.run,
           it = r.items[r.i],
           q = it.q,
           res = r.res[r.i],
-          n = r.items.length;
+          n = r.items.length,
+          canHint = !res && (r.mode === "practice" || r.mode === "drills"),
+          hinted = canHint && !!it.hinted,
+          cut = hinted && !q.hint ? it.cut : -1;
         return `<div class="topbar"><button class="link" data-act="quit">✕ ${t("quit")}</button><span class="life-hud" title="5/5 lives">♥ ${r.lives ?? 5}/5</span><span class="tcount">${shufBtn("shuf")}${t("q_of", { i: r.i + 1, n })}</span></div>
   <div class="study-actions"><button class="btn sm" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div>
   <div class="progressbar"><i style="width:${(r.i / n) * 100}%"></i></div>
@@ -4416,9 +4448,10 @@ th {
   <div class="opts">${it.ord
     .map((oi, di) => {
       const cls = res ? (oi === q.a ? " ok" : res.oi === oi ? " bad" : "") : "";
-      return `<button class="opt${cls}" data-act="pick" data-d="${di}"${res ? " disabled" : ""}><b>${letter(di)}</b><span>${esc(q.o[oi])}</span></button>`;
+      return `<button class="opt${cls}${oi === cut ? " cut" : ""}" data-act="pick" data-d="${di}"${res || oi === cut ? " disabled" : ""}><b>${letter(di)}</b><span>${esc(q.o[oi])}</span></button>`;
     })
     .join("")}</div>
+  ${canHint ? `<button class="btn sm" data-act="hint" aria-pressed="${hinted}">💡 ${t(hinted ? "hide_hint" : "show_hint")}</button>` + (hinted ? `<div class="kw" role="status"><b>${t("hint")}:</b> ${q.hint ? esc(q.hint) : t("hint_cut")}</div>` : "") : ""}
   ${res ? feedback(it, res) : ""}
   ${navbar({ back: "qback", skip: "qskip", flag: "qflag", noBack: !r.i, flagged: r.flags[q.id] })}
   ${res ? `<button class="btn primary big" data-act="next">${r.i < n - 1 ? t("next") : t("finish")}</button>` : ""}`;
@@ -4438,6 +4471,15 @@ th {
       };
       A.continuerun = () => closeModal();
 
+      A.hint = () => {
+        const r = S.run;
+        if (!r || r.done || r.res[r.i]) return;
+        const it = r.items[r.i];
+        it.hinted = !it.hinted;
+        // No Hint in the TSV: cross out one wrong choice instead.
+        it.cut ??= shuffle([0, 1, 2, 3].filter((i) => i !== it.q.a))[0];
+        view();
+      };
       A.pick = (el) => {
         const r = S.run;
         if (!r || r.done || r.res[r.i]) return;
@@ -4928,7 +4970,7 @@ th {
         }
         const q = C.qs[C.i],
           front = q.cardFront || q.q,
-          back = q.cardBack || [q.o[q.a], q.kw ? "Keyword: " + q.kw : ""].filter(Boolean).join(" | ");
+          back = q.cardBack || q.o[q.a];
         return `<div class="topbar"><a class="link" href="#/cards">✕ ${t("quit")}</a><span class="tcount">${shufBtn("cshuf")}${C.i + 1} / ${C.qs.length}</span></div><div class="study-actions"><button class="btn sm" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div><div class="progressbar"><i style="width:${(C.i / C.qs.length) * 100}%"></i></div>
   <div class="flipcard${C.flip ? " flipped" : ""}" data-act="flip" tabindex="0" role="button" aria-label="${t("flip")}">
     <div class="face front">${qMeta(q)}<h2 class="qtext big">${esc(front)}</h2><p class="muted hint">${t("flip_hint")}</p></div>
