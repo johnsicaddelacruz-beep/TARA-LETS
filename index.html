@@ -6063,10 +6063,10 @@ th {
           });
         }
 
-
         const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
         if (goal) goal.insertAdjacentHTML("afterend", `<section class="card"><h3>LET exam date</h3><div class="row" style="margin:6px 0"><input type="date" data-chg="examdate" min="2025-01-01" max="2035-12-31" value="${esc(exam)}" aria-label="LET exam date" style="flex:1;margin-top:0">${exam ? `<button type="button" class="btn sm" data-act="clearexamdate">Clear</button>` : ""}</div><div data-exam-countdown>${left}</div></section>`);
         startExamCountdown();
+
 
         if (r === "practice" || r === "drills") {
           const s = lsGet(RUN_KEY, null);
