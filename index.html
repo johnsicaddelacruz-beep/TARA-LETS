@@ -4664,7 +4664,8 @@ th {
         };
    
         return `${CFG.announcement ? `<div class="notice">${esc(CFG.announcement)}</div>` : ""}
-  <div class="home-s1">${searchBar()}  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><div class="hero-cta-row"><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button><div class="hero-live-count" data-live-q-count><span class="hero-live-dot" aria-hidden="true"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).length })}</span></div</div></section><div class="home-utility-row${mk ? " has-mock" : ""}" data-home-utility>${mk ? `<div class="card resume home-utility-card--mock"><div><div class="home-utility-head"><h3>${t("mock_t")}</h3><span class="home-utility-tag">In progress</span></div>
+  <div class="home-s1">${searchBar()}  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><div class="hero-cta-row"><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button><div class="hero-live-count" data-live-q-count><span class="hero-live-dot" aria-hidden="true"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).length })}</span></div></div>
+</section><div class="home-utility-row${mk ? " has-mock" : ""}" data-home-utility>${mk ? `<div class="card resume home-utility-card--mock"><div><div class="home-utility-head"><h3>${t("mock_t")}</h3><span class="home-utility-tag">In progress</span></div>
 <p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}</div>
 </div>
    <section class="home-s2" id="modes" hidden><h2 class="pagetitle">${t("choose_mode")}</h2><div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}${card("cards", "cards", "cards_t")}</div></section>`;
@@ -6128,7 +6129,7 @@ th {
           pastExamModalShown = true;
           queueMicrotask(() => {
             if ($("#modal")) return;
-            modal(`<h3>${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>${left}<div class="row" style="margin-top:12px"><a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "View in My Journey"}modal(`
+            modal(`
   <div class="exam-modal${days < 0 ? " is-past" : ""}">
     <div class="exam-modal-bar"></div>
     <div class="exam-modal-top">
@@ -6143,29 +6144,9 @@ th {
     </div>
   </div>
 `);
-</a><button class="btn" data-act="mclose">${t("close")}</button></div>`);
           });
         }
 
-
-        
-        
-        if (r === "practice" || r === "drills") {
-          const s = lsGet(RUN_KEY, null);
-          if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("beforeend", `<div class="mode-resume-link"><button class="btn primary sm" data-act="resumerun">↻ Resume your unfinished session</button></div>`);
-        }
-        if (r === "home" && Bank.topics.length) {
-          const util = $("[data-home-utility]");
-          if (util) util.classList.toggle("has-mock", !!lsGet(MK, null));
-          add(util || $(".home-s1"), `<div class="card home-utility-card--qotd"><div><div class="home-utility-head"><h3>Question of the day</h3><span class="home-utility-tag">Daily</span></div>${XT.qotd || `<p class="muted">One fresh non-major item per day.</p>`}</div>${XT.qotd ? "" : `<button class="btn" data-act="qotd">Show today’s question</button>`}</div>`);
-        }
-        if (exam && days !== null && !pastExamModalShown && !$("#modal")) {
-          pastExamModalShown = true;
-          queueMicrotask(() => {
-            if ($("#modal")) return;
-            modal(`<h3>${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>${left}<div class="row" style="margin-top:12px"><a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "View in My Journey"}</a><button class="btn" data-act="mclose">${t("close")}</button></div>`);
-          });
-        }
         const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
         if (goal) goal.insertAdjacentHTML("afterend", `<section class="card"><h3>LET exam date</h3><div class="row" style="margin:6px 0"><input type="date" data-chg="examdate" min="2025-01-01" max="2035-12-31" value="${esc(exam)}" aria-label="LET exam date" style="flex:1;margin-top:0">${exam ? `<button type="button" class="btn sm" data-act="clearexamdate">Clear</button>` : ""}</div><div data-exam-countdown>${left}</div></section>`);
         startExamCountdown();
@@ -6183,6 +6164,7 @@ th {
         }
         if (r === "admin" && Cloud.admin) add(app, adTools());
       }
+
       A.qsize = (el) => { lsSet("let_qs", Math.min(1.5, Math.max(0.9, lsGet("let_qs", 1) + Number(el.dataset.v)))); view(); };
 A.examdate = (el) => {
   const v = el.value;
