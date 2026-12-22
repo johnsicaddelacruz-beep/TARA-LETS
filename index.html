@@ -2378,6 +2378,99 @@ th {
     conic-gradient(var(--flat-yellow) calc(var(--v) * 1%), var(--flat-soft) 0);
 }
 .ring b { font-size: 24px; }
+
+/* ---------- Added LET Reviewer features ---------- */
+.hm-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+.hm-cell {
+  height: 16px;
+  border-radius: 4px;
+  background: var(--flat-soft);
+  border: 1px solid var(--flat-border);
+}
+.hm-cell.l1 { background: rgba(250, 204, 21, 0.35); border-color: var(--flat-yellow); }
+.hm-cell.l2 { background: rgba(250, 204, 21, 0.7); border-color: var(--flat-yellow); }
+.hm-cell.l3 { background: var(--flat-yellow); border-color: var(--flat-navy); }
+.hm-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--flat-muted);
+  margin-top: 3px;
+}
+.mode-streaks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.life-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--bad);
+}
+.pace-flag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--warnbg);
+  color: var(--warntx);
+}
+.note-box {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.note-box input[type="text"] {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--flat-border);
+  border-radius: 8px;
+  background: var(--flat-surface);
+  color: var(--flat-text);
+  font: inherit;
+  font-size: 13px;
+}
+.offline-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.offline-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--flat-border);
+  border-radius: 8px;
+  font-size: 12px;
+  background: var(--flat-bg);
+}
+.offline-item.cached {
+  border-color: var(--ok);
+}
+.share-card-preview {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--flat-border);
+  margin: 10px 0;
+  display: block;
+}
+
 </style>
   </head>
   <body>
@@ -2930,13 +3023,20 @@ th {
             yv = typeof y === "object" && y !== null ? y : { value: !!y, t: 0 };
           r.saved[k] = xv.t > yv.t ? xv : yv;
         }
+        r.fcMeta = { ...(a.fcMeta || {}), ...(b.fcMeta || {}) };
+        r.notes = { ...(a.notes || {}), ...(b.notes || {}) };
+        const msA = a.modeStreak || {}, msB = b.modeStreak || {};
+        for (const k of new Set([...Object.keys(msA), ...Object.keys(msB)])) {
+          const x = msA[k] || { cur: 0, best: 0 }, y = msB[k] || { cur: 0, best: 0 };
+          r.modeStreak[k] = { cur: Math.max(x.cur || 0, y.cur || 0), best: Math.max(x.best || 0, y.best || 0) };
+        }
         r.rev = Math.max(a.rev || 0, b.rev || 0);
         return r;
       }
       const Store = {
         d: null,
         key: (uid) => "let_progress_v1_" + (uid === undefined ? Cloud.uid || "guest" : uid || "guest"),
-        blank: () => ({ v: 1, rev: 0, upd: 0, tot: [0, 0, 0], top: {}, sess: [], days: {}, mis: {}, fc: {}, saved: {}, mock: [] }),
+        blank: () => ({ v: 1, rev: 0, upd: 0, tot: [0, 0, 0], top: {}, sess: [], days: {}, mis: {}, fc: {}, fcMeta: {}, saved: {}, notes: {}, modeStreak: {}, mock: [] }),
         peek(uid) {
           const d = lsGet(this.key(uid), null);
           return d && d.tot ? d : null;
@@ -2988,6 +3088,16 @@ th {
             }
           } else d.mis[q.id] = 0;
           this.save();
+        },
+        recordModeStreak(mode, ok) {
+          const d = this.d;
+          d.modeStreak = d.modeStreak || {};
+          const m = d.modeStreak[mode] || { cur: 0, best: 0 };
+          m.cur = ok ? (m.cur || 0) + 1 : 0;
+          m.best = Math.max(m.best || 0, m.cur);
+          d.modeStreak[mode] = m;
+          this.save();
+          return m;
         },
         logSession(s) {
           const d = this.d;
@@ -3147,6 +3257,8 @@ th {
             fixed: o.some((x) => FIXED.test(x)),
           });
         }
+        out.dupRows = out.warnings.filter((w) => /duplicate/i.test(w));
+        out.noRatRows = out.warnings.filter((w) => /missing rationale/i.test(w));
         return out;
       }
       const makeItem = (q) => ({ q, ord: q.fixed ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]) });
@@ -3510,8 +3622,8 @@ th {
       const DAILY_GOAL_KEY = "let_daily_goal";
       const S = {
         setup: {
-          practice: { cat: "*", topics: [], n: 20, order: "random" },
-          drills: { cat: "*", mode: "random", topics: [], n: 10, timer: 0, shuffle: true },
+          practice: { cat: "*", topics: [], n: 20, order: "random", lv: "ALL" },
+          drills: { cat: "*", mode: "random", topics: [], n: 10, timer: 0, shuffle: true, lv: "ALL" },
           mock: { cat: "*", shuffle: true },
           cards: { pool: "all", cat: "*", topics: [], n: 20, unknown: false, shuffle: true },
         },
@@ -3577,6 +3689,102 @@ th {
       const qMeta = (q) =>
         `<div class="chips"><span class="chip sm">${esc(Bank.label(q.f))}</span>${q.sub ? `<span class="chip sm">${esc(q.sub)}</span>` : ""}${q.lv ? `<span class="chip sm lv">${q.lv}</span>` : ""}</div>`;
       const letter = (i) => "ABCD"[i];
+
+
+      const LEITNER_DAYS = { 1: 0, 2: 2, 3: 6 };
+      function fcBox(id) {
+        const meta = Store.d.fcMeta?.[id];
+        if (meta && meta.box) return Number(meta.box) || 1;
+        return Store.d.fc?.[id] ? 1 : 3;
+      }
+      function fcDue(id) {
+        const meta = Store.d.fcMeta?.[id];
+        if (!meta) return !!Store.d.fc?.[id];
+        return (Number(meta.due) || 0) <= Date.now();
+      }
+      function setFcGrade(id, grade) {
+        Store.d.fcMeta = Store.d.fcMeta || {};
+        const prev = fcBox(id);
+        let box = 1;
+        if (grade === "1") {
+          box = Math.min(3, prev + 1);
+          delete Store.d.fc[id];
+        } else if (grade === "hard") {
+          box = Math.max(1, prev);
+          Store.d.fc[id] = 1;
+        } else {
+          box = 1;
+          Store.d.fc[id] = 1;
+        }
+        const due = Date.now() + (LEITNER_DAYS[box] || 0) * 864e5;
+        Store.d.fcMeta[id] = { box, due };
+      }
+      function realReadinessScore(d) {
+        const totA = d.tot[0] || 0;
+        if (!totA) return 0;
+        const rawAcc = d.tot[1] / totA;
+        const sess = d.sess || [];
+        let wSum = 0, wAcc = 0;
+        sess.forEach((s, idx) => {
+          if (!s.n) return;
+          const w = 0.5 + (idx / Math.max(1, sess.length)) * 1.5;
+          wSum += w;
+          wAcc += (s.c / s.n) * w;
+        });
+        const recentAcc = wSum ? wAcc / wSum : rawAcc;
+        const mocks = d.mock || [];
+        const mockBonus = mocks.length
+          ? ((mocks.filter((m) => m.p).length / mocks.length) - 0.5) * 12
+          : 0;
+        const timeoutPenalty = Math.min(10, (d.timeouts || 0) * 0.5);
+        const score = (recentAcc * 0.65 + rawAcc * 0.35) * 100 + mockBonus - timeoutPenalty;
+        return Math.max(0, Math.min(100, Math.round(score)));
+      }
+      function generateScoreCardDataUrl({ title, pctScore, detail, streak, readiness }) {
+        const cv = document.createElement("canvas");
+        cv.width = 960;
+        cv.height = 500;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#0F1B3D";
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.strokeStyle = "#FACC15";
+        ctx.lineWidth = 8;
+        ctx.strokeRect(20, 20, cv.width - 40, cv.height - 40);
+        ctx.fillStyle = "#FACC15";
+        ctx.font = "800 32px Arial, sans-serif";
+        ctx.fillText("TARA-LETS! — LET REVIEWER", 60, 92);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "700 44px Arial, sans-serif";
+        ctx.fillText(String(title || "Study Milestone").slice(0, 36), 60, 175);
+        ctx.fillStyle = "#FACC15";
+        ctx.font = "900 108px Arial, sans-serif";
+        ctx.fillText(String(pctScore) + "%", 60, 315);
+        ctx.fillStyle = "#DBE3FF";
+        ctx.font = "600 26px Arial, sans-serif";
+        ctx.fillText(String(detail || ""), 290, 275);
+        ctx.fillText(`Streak: ${streak}d  ·  Readiness: ${readiness}%`, 290, 322);
+        ctx.fillStyle = "#A5B1D2";
+        ctx.font = "500 20px Arial, sans-serif";
+        ctx.fillText("Practice summary only — not a PRC board exam prediction.", 60, 435);
+        return cv.toDataURL("image/png");
+      }
+      async function getCachedTopicKeys() {
+        const cached = new Set(Object.keys(Bank.cache || {}));
+        if ("caches" in window) {
+          try {
+            const names = await caches.keys();
+            for (const name of names) {
+              const cache = await caches.open(name);
+              const keys = await cache.keys();
+              for (const req of keys) {
+                const match = Bank.topics.find((tp) => req.url.includes(encodeURIComponent(tp.file)) || req.url.endsWith("/" + tp.file));
+                if (match) cached.add(match.key);
+              }
+            }
+          } catch (_) {}
+        }
+        return cached;
+      }
 
       /* ---------- EngMajor access gate helpers ---------- */
       const canEngMajor = () => !!(Cloud.uid && (Cloud.admin || Cloud.engMajorUnlocked));
@@ -3670,6 +3878,16 @@ th {
       }
 
       /* ---------- setup widgets ---------- */
+      const lvPills = (mode) => {
+        const cur = S.setup[mode].lv || "ALL";
+        return `<div class="pills">${["ALL", "LOTS", "HOTS"].map((v) => `<button type="button" class="pill${cur === v ? " on" : ""}" data-act="lvfilter" data-mode="${mode}" data-v="${v}">${v === "ALL" ? "All levels" : v}</button>`).join("")}</div>`;
+      };
+      A.lvfilter = (el) => {
+        S.setup[el.dataset.mode].lv = el.dataset.v;
+        savePrefs();
+        rerender();
+      };
+
       function pills(mode, withAll) {
         sanitizeSetupCats();
         const cur = S.setup[mode].cat,
@@ -3780,7 +3998,7 @@ th {
         return `${modeTabs("practice")}<h1 class="pagetitle">${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p>
   <section class="card"><h3>${t("category")}</h3>${pills("practice")}</section>
   <section class="card">${topicPicker("practice")}</section>
-  <section class="card"><label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
+  <section class="card"><h3>Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
   <button class="btn primary big" data-act="start" data-mode="practice">${t("start")}</button>`;
       };
       VIEWS.drills = () => {
@@ -3792,7 +4010,7 @@ th {
   <div class="seg"><label class="${rnd_ ? "on" : ""}"><input type="radio" name="dm" data-chg="set" data-path="drills.mode" value="random"${rnd_ ? " checked" : ""}>${t("random_topics")}</label>
   <label class="${rnd_ ? "" : "on"}"><input type="radio" name="dm" data-chg="set" data-path="drills.mode" value="selected"${rnd_ ? "" : " checked"}>${t("selected_topics")}</label></div></section>
   ${rnd_ ? "" : `<section class="card">${topicPicker("drills")}</section>`}
-  <section class="card"><label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label>
+  <section class="card"><h3>Cognitive level</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label>
   <label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label></section>
   <button class="btn primary big" data-act="start" data-mode="drills">${t("start")}</button>`;
       };
@@ -3885,7 +4103,8 @@ th {
           const s = S.setup.practice,
             pools = await gather(s.topics);
           if (!pools) return;
-          const qs = shuffle(pools.flat()).slice(0, s.n);
+          const lvPool = s.lv && s.lv !== 'ALL' ? pools.flat().filter((q) => q.lv === s.lv) : pools.flat();
+          const qs = shuffle(lvPool).slice(0, s.n);
           if (qs.length < s.n) toast(t("only_have", { n: qs.length }));
           beginRun("practice", qs, 0);
         } else if (mode === "drills") {
@@ -3896,7 +4115,8 @@ th {
           const pools = await gather(keys);
           if (!pools) return;
           const n = Math.min(CFG.drill.max, Math.max(CFG.drill.min, s.n)),
-            qs = shuffle(pools.flat()).slice(0, n);
+            lvPool = s.lv && s.lv !== 'ALL' ? pools.flat().filter((q) => q.lv === s.lv) : pools.flat(),
+            qs = shuffle(lvPool).slice(0, n);
           if (qs.length < n) toast(t("only_have", { n: qs.length }));
           beginRun("drills", qs, s.timer);
         } else if (mode === "mock") startMock();
@@ -3918,6 +4138,9 @@ th {
           timer,
           done: false,
           flags: {},
+          lives: 5,
+          wrongStreak: 0,
+          lifePromptShown: false,
         };
         saveRunSnapshot();
         S.showReview = false;
@@ -4044,6 +4267,7 @@ th {
         return `<div id="fb" class="fb ${res.ok ? "good" : "bad"}"><h3>${status}</h3>
   ${!res.ok && res.oi >= 0 ? box("bad", t("your_answer"), res.oi) : ""}${box("ok", t("correct_answer"), q.a)}
   ${q.kw ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(q.kw)}</div>` : ""}
+  <div class="note-box"><label class="sr-only" for="qnote_${esc(q.id)}">Note / tag</label><input id="qnote_${esc(q.id)}" type="text" data-chg="savenote" data-id="${esc(q.id)}" value="${esc(Store.d.notes?.[q.id] || "")}" placeholder="Quick note or tag (e.g. formula, exception, trap)"></div>
   <details><summary>${t("all_rat")}</summary>${it.ord.map((oi, di) => `<div class="rat"><b>${letter(di)}. ${esc(q.o[oi])}</b><p>${rat(oi)}</p></div>`).join("")}</details></div>`;
       }
       function quizHTML() {
@@ -4052,7 +4276,7 @@ th {
           q = it.q,
           res = r.res[r.i],
           n = r.items.length;
-        return `<div class="topbar"><button class="link" data-act="quit">✕ ${t("quit")}</button><span class="tcount">${shufBtn("shuf")}${t("q_of", { i: r.i + 1, n })}</span></div>
+        return `<div class="topbar"><button class="link" data-act="quit">✕ ${t("quit")}</button><span class="life-hud" title="5/5 lives">♥ ${r.lives ?? 5}/5</span><span class="tcount">${shufBtn("shuf")}${t("q_of", { i: r.i + 1, n })}</span></div>
   <div class="study-actions"><button class="btn sm" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div>
   <div class="progressbar"><i style="width:${(r.i / n) * 100}%"></i></div>
   ${r.timer && !res ? `<div class="tline"><div class="tbar"><i id="tbar" style="width:100%"></i></div><b id="tnum">${r.timer}</b></div>` : ""}
@@ -4067,6 +4291,21 @@ th {
   ${navbar({ back: "qback", skip: "qskip", flag: "qflag", noBack: !r.i, flagged: r.flags[q.id] })}
   ${res ? `<button class="btn primary big" data-act="next">${r.i < n - 1 ? t("next") : t("finish")}</button>` : ""}`;
       }
+      A.savenote = (el) => {
+        Store.d.notes = Store.d.notes || {};
+        const v = el.value.trim();
+        if (v) Store.d.notes[el.dataset.id] = v;
+        else delete Store.d.notes[el.dataset.id];
+        Store.save();
+      };
+      A.restartrun = () => {
+        closeModal();
+        const r = S.run;
+        if (!r) return;
+        beginRun(r.mode, shuffle(r.items.map((x) => x.q)), r.timer);
+      };
+      A.continuerun = () => closeModal();
+
       A.pick = (el) => {
         const r = S.run;
         if (!r || r.done || r.res[r.i]) return;
@@ -4076,7 +4315,21 @@ th {
           oi = d >= 0 ? it.ord[d] : -1,
           ok = oi === it.q.a;
         r.res[r.i] = { d, oi, ok, ms, to: d < 0 };
+        if (d < 0) Store.d.timeouts = (Store.d.timeouts || 0) + 1;
         Store.record(it.q, ok, ms);
+        Store.recordModeStreak(r.mode, ok);
+        if (ok) {
+          r.wrongStreak = 0;
+        } else {
+          r.wrongStreak = (r.wrongStreak || 0) + 1;
+          r.lives = Math.max(0, (r.lives ?? 5) - 1);
+          if (r.wrongStreak >= 5 && r.lives === 0 && !r.lifePromptShown) {
+            r.lifePromptShown = true;
+            setTimeout(() => {
+              modal(`<h3>5/5 Lives Lost</h3><p class="muted">You answered 5 questions wrong in a row and lost all 5/5 lives. Would you like to restart this session?</p><div class="row"><button class="btn primary" data-act="restartrun">Restart session</button><button class="btn" data-act="continuerun">Continue anyway</button></div>`);
+            }, 120);
+          }
+        }
         saveRunSnapshot();
         stopTimer();
         view();
@@ -4491,7 +4744,7 @@ th {
     .join("")}</section>
   <div class="pills">${tab("all", t("all"))}${tab("wrong", t("missed"))}${tab("flag", t("flagged"))}${tab("blank", t("unanswered"))}</div>
   ${rows.map((r) => `<div class="card">${qMeta(r.q)}<p class="qtext sm">${esc(r.q.q)}</p>${feedback(r.it, { oi: r.oi, ok: r.ok, to: false }).replace('id="fb"', "")}</div>`).join("") || `<p class="muted">${t("none_yet")}</p>`}
-  <div class="row"><a class="btn primary" href="#/mock">${t("new_session")}</a><a class="btn" href="#/progress">${t("progress")}</a></div>`;
+  <div class="row"><button type="button" class="btn" data-act="sharecard" data-title="Mock Exam" data-pct="${pct(R.c, R.n)}" data-detail="${R.c}/${R.n} · ${R.pass ? t("passed") : t("failed")}">Share score card</button><a class="btn primary" href="#/mock">${t("new_session")}</a><a class="btn" href="#/progress">${t("progress")}</a></div>`;
       };
       A.mfilter = (el) => {
         S.filter = el.dataset.v;
@@ -4518,7 +4771,7 @@ th {
         }
         qs = qs.filter((q) => q.lv === "LOTS");
         if (s.unknown) qs = qs.filter((q) => Store.d.fc[q.id]);
-        qs = shuffle(qs);
+        qs = shuffle(qs).sort((a, b) => (fcDue(b.id) ? 1 : 0) - (fcDue(a.id) ? 1 : 0) || fcBox(a.id) - fcBox(b.id));
         qs = qs.slice(0, s.n);
         if (!qs.length) {
           toast(t("none_yet"));
@@ -4615,11 +4868,10 @@ th {
           q = C.qs[C.i],
           grade = el.dataset.v;
         Store.touch();
+        setFcGrade(q.id, grade);
         if (grade === "1") {
-          delete Store.d.fc[q.id];
           C.knew++;
         } else if (grade === "hard") {
-          Store.d.fc[q.id] = 1;
           C.hard++;
           C.miss.push(q);
           if (!C.repeated[q.id]) {
@@ -4627,7 +4879,6 @@ th {
             C.qs.push(q);
           }
         } else {
-          Store.d.fc[q.id] = 1;
           C.didnt++;
           C.miss.push(q);
           if (!C.repeated[q.id]) {
@@ -4734,9 +4985,10 @@ th {
         const q7 = days7.reduce((s, n) => s + n, 0),
           fcDue = Object.keys(d.fc || {}).length;
         const canCloud = Cloud.enabled && Cloud.enabled();
-        const acc = pct(d.tot[1], d.tot[0]),
+        const acc = realReadinessScore(d),
+          rawAcc = pct(d.tot[1], d.tot[0]),
           mocks = d.mock.slice(-8),
-          readyCard = `<section class="card ready"><h3>${t("ready_t")}</h3><div class="ready-row"><div class="ring" style="--v:${acc}" aria-hidden="true"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p>${mocks.length ? `<p>${t("ready_mock", { b: Math.max(...mocks.map((m) => pct(m.c, m.n))), n: mocks.length })}</p>` : ""}<p class="muted">${t("ready_note")}</p></div></div></section>`;
+          readyCard = `<section class="card ready"><h3>${t("ready_t")}</h3><div class="ready-row"><div class="ring" style="--v:${acc}" aria-hidden="true"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p><p class="muted">Raw accuracy: ${rawAcc}% · Weighted readiness (recent sessions, mock pass rate, timeouts)</p>${mocks.length ? `<p>${t("ready_mock", { b: Math.max(...mocks.map((m) => pct(m.c, m.n))), n: mocks.length })}</p>` : ""}<p class="muted">${t("ready_note")}</p></div></div></section>`;
         const catMeta = [
           { id: "GenEd", color: "#FACC15" },
           { id: "ProfEd", color: "#38BDF8" },
@@ -4787,18 +5039,24 @@ th {
   <div class="stats4"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
   <div class="journey-grid">
   ${readyCard.replace('class="card ready"', 'class="card"')}
-  <section class="card"><div class="row-h"><h3>${t("daily_goal")}</h3><select aria-label="${t("daily_goal")}" data-chg="goal">${goalOptions.map((n) => `<option value="${n}"${sel(goal, n)}>${n}</option>`).join("")}</select></div><p>${t("goal_progress", { done: Math.min(todayAnswers, goal), goal })}</p>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayAnswers, goal), goal)), todayAnswers >= goal ? t("goal_complete") : `${Math.min(todayAnswers, goal)}/${goal}`)}<p class="muted">7-day volume: <b>${q7}</b> · Cards to review: <b>${fcDue}</b></p></section>
+  <section class="card"><div class="row-h"><h3>${t("daily_goal")}</h3><select aria-label="${t("daily_goal")}" data-chg="goal">${goalOptions.map((n) => `<option value="${n}"${sel(goal, n)}>${n}</option>`).join("")}</select></div><p>${t("goal_progress", { done: Math.min(todayAnswers, goal), goal })}</p>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayAnswers, goal), goal)), todayAnswers >= goal ? t("goal_complete") : `${Math.min(todayAnswers, goal)}/${goal}`)}<div class="hm-strip" aria-label="7-day activity">${days7.map((cnt) => { const lvlC = cnt >= 25 ? "l3" : cnt >= 10 ? "l2" : cnt > 0 ? "l1" : ""; return `<span class="hm-cell ${lvlC}" title="${cnt} questions"></span>`; }).join("")}</div><div class="hm-labels"><span>6d ago</span><span>Today</span></div><div class="mode-streaks">${["practice","drills","mock","cards"].map((m) => `<span class="chip sm">${m}: ${(d.modeStreak?.[m]?.cur || 0)}d</span>`).join("")}</div><p class="muted">7-day volume: <b>${q7}</b> · Cards to review: <b>${fcDue}</b></p></section>
   <section class="card span2"><h3>${t("trend")}</h3>${trendSVG()}</section>
  
  
   <section class="card span2"><h3>${t("by_cat")}</h3>${catGaugesHTML}</section>
-  <section class="card span2"><h3>${t("by_topic")} &amp; ${t("weak")}</h3>${
+  <section class="card span2"><div class="row-h"><h3>${t("by_topic")} &amp; ${t("weak")}</h3><button type="button" class="btn sm primary" data-act="weakest20">Weakest 20 drill</button></div>${
     rows.length
-      ? rows
-          .sort((a, b) => a.acc - b.acc || b.a - a.a)
-          .slice(0, 10)
-          .map((r) => `<div class="rowl"><div>${bar(r.label, r.acc, `${r.acc}% · ${r.avg.toFixed(1)}s · ${r.a}`)}</div>${r.cat && r.a >= 3 && r.acc < CFG.passingScore ? `<button class="btn sm" data-act="drilltopic" data-k="${esc(r.k)}" data-c="${esc(r.cat)}">${t("drill_this")}</button>` : ""}</div>`)
-          .join("")
+      ? (() => {
+          const avgAll = rows.reduce((s, x) => s + x.avg, 0) / rows.length;
+          return rows
+            .sort((a, b) => a.acc - b.acc || b.a - a.a)
+            .slice(0, 10)
+            .map((r) => {
+              const flag = r.avg > avgAll * 1.45 && r.a >= 3 ? `<span class="pace-flag">${r.acc >= CFG.passingScore ? "Slow overthinking" : "Slow / stuck"}</span>` : (r.acc < 50 && r.avg < Math.max(4, avgAll * 0.5) && r.a >= 3 ? `<span class="pace-flag">Fast guess</span>` : "");
+              return `<div class="rowl"><div>${bar(r.label + (flag ? " " : ""), r.acc, `${r.acc}% · ${r.avg.toFixed(1)}s · ${r.a}`)}${flag}</div>${r.cat && r.a >= 3 && r.acc < CFG.passingScore ? `<button class="btn sm" data-act="drilltopic" data-k="${esc(r.k)}" data-c="${esc(r.cat)}">${t("drill_this")}</button>` : ""}</div>`;
+            })
+            .join("");
+        })()
       : emptyCTA("Complete a drill or practice set to build topic mastery.", "#/drills", t("drills"))
   }</section>
   <section class="card"><h3>${t("mistakes_bank")} <small class="muted">(${mis.length})</small></h3><p class="muted">${t("mis_desc", { n: CFG.mistakeStreakToClear })}</p>
@@ -4815,8 +5073,9 @@ th {
   }</section>
   <section class="card"><h3>${t("saved_questions")} <small class="muted">(${savedIds.length})</small></h3>${savedIds.length ? `${savedIds.slice(0, 12).map((id) => {
     const key = id.slice(0, id.lastIndexOf("."));
-    return `<div class="rowl"><span>${esc(Bank.label(key))}</span><button class="btn sm" data-act="removeSaved" data-id="${esc(id)}">${t("remove_saved")}</button></div>`;
-  }).join("")}${savedIds.length > 12 ? `<p class="muted">+${savedIds.length - 12}</p>` : ""}<button class="btn primary" data-act="saveddrill">${t("practice_saved")}</button>` : emptyCTA("Bookmark tricky items during study to build a custom deck.", "#/search", t("search_action")) }</section>
+    const note = d.notes?.[id] || "";
+    return `<div class="rowl"><div><span>${esc(Bank.label(key))}</span>${note ? `<div class="muted" style="font-size:12px">${esc(note)}</div>` : ""}</div><button class="btn sm" data-act="removeSaved" data-id="${esc(id)}">${t("remove_saved")}</button></div>`;
+  }).join("")}${savedIds.length > 12 ? `<p class="muted">+${savedIds.length - 12}</p>` : ""}<div class="row"><button class="btn primary" data-act="saveddrill">${t("practice_saved")}</button><button type="button" class="btn sm" data-act="exportnotes">Export cheat sheet (.md)</button></div>` : emptyCTA("Bookmark tricky items during study to build a custom deck.", "#/search", t("search_action")) }</section>
   <section class="card span2"><h3>${t("mock_hist")}</h3>${
     d.mock.length
       ? d.mock
@@ -4828,7 +5087,8 @@ th {
           )
           .join("")
       : emptyCTA("No timed mock exams finished yet.", "#/mock", t("mock"))
-  }</section></div>`;
+  }</section>
+  <section class="card span2"><div class="row-h"><h3>Offline bank status</h3><button type="button" class="btn sm primary" data-act="cacheoffline">Download remaining topics for offline</button></div><div id="offlineStatus" class="offline-list">${Bank.topics.slice(0, 18).map((tp) => `<div class="offline-item${Bank.cache[tp.key] ? " cached" : ""}"><span>${esc(tp.label)}</span><b>${Bank.cache[tp.key] ? "Cached" : "Online"}</b></div>`).join("")}</div></section></div>`;
       };
       A.removeSaved = (el) => {
         Store.d.saved[el.dataset.id] = { value: false, t: Date.now() };
@@ -4877,6 +5137,56 @@ th {
         }
         beginRun("mistakes", qs, 0);
       };
+
+      A.weakest20 = async () => {
+        const rows = Object.entries(Store.d.top || {})
+          .map(([k, [a, c]]) => ({ k, a, acc: pct(c, a) }))
+          .filter((r) => r.a >= 2 && r.acc < CFG.passingScore)
+          .sort((a, b) => a.acc - b.acc);
+        const keys = rows.map((r) => r.k).filter((k) => Bank.topic(k) && (canEngMajor() || !isEngKey(k)));
+        const misIds = Object.keys(Store.d.mis || {}).filter((id) => canEngMajor() || !isEngKey(id));
+        const pools = keys.length ? await gather(keys.slice(0, 6)) : [];
+        const misQs = misIds.length ? await Bank.byIds(misIds.slice(0, 15)).catch(() => []) : [];
+        const pool = [...misQs, ...(pools || []).flat()];
+        if (!pool.length) {
+          toast("No weak topics or mistakes queued yet.");
+          return;
+        }
+        const unique = [...new Map(pool.map((q) => [q.id, q])).values()];
+        beginRun("drills", shuffle(unique).slice(0, 20), 0);
+      };
+      A.exportnotes = () => {
+        const ids = Object.keys(Store.d.saved || {}).filter(isSaved);
+        const lines = ["# TARA-LETS! Cheat Sheet", ""];
+        ids.forEach((id) => {
+          const k = id.slice(0, id.lastIndexOf("."));
+          lines.push(`- **${Bank.label(k)}** (${id}): ${Store.d.notes?.[id] || "_No note_"}`);
+        });
+        dloadText("tara-lets-cheatsheet-" + dayKey() + ".md", lines.join("\n"), "text/markdown");
+      };
+      A.sharecard = (el) => {
+        const sk = Store.streak();
+        const url = generateScoreCardDataUrl({
+          title: el.dataset.title || "TARA-LETS! Summary",
+          pctScore: el.dataset.pct || 0,
+          detail: el.dataset.detail || "",
+          streak: sk.cur,
+          readiness: realReadinessScore(Store.d),
+        });
+        modal(`<h3>Score Card</h3><img class="share-card-preview" src="${url}" alt="Score summary card"><div class="row"><a class="btn primary" href="${url}" download="tara-lets-score-${dayKey()}.png">Download PNG</a><button class="btn" data-act="mclose">${t("close")}</button></div>`);
+      };
+      A.cacheoffline = async () => {
+        const missing = Bank.topics.filter((tp) => !Bank.cache[tp.key] && (canEngMajor() || !isEngKey(tp.key)));
+        if (!missing.length) {
+          toast("All available topics are already cached.");
+          return;
+        }
+        toast(`Downloading ${missing.length} topics…`);
+        await Bank.loadMany(missing.map((tp) => tp.key));
+        toast("Offline topics cached.");
+        rerender();
+      };
+
       A.export = () => {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([JSON.stringify(Store.d, null, 1)], { type: "application/json" }));
@@ -5107,6 +5417,13 @@ th {
           } else if (S.cards.flip && (e.key === "ArrowLeft" || e.key === "1")) A.cmark({ dataset: { v: "again" } });
           else if (S.cards.flip && (e.key === "ArrowDown" || e.key === "2")) A.cmark({ dataset: { v: "hard" } });
           else if (S.cards.flip && (e.key === "ArrowRight" || e.key === "3")) A.cmark({ dataset: { v: "1" } });
+        } else if (r === "exam" && S.mock && !S.mock.paused) {
+          const k = e.key.toLowerCase(),
+            i = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "abcd".indexOf(k);
+          if (i >= 0 && i < 4) A.mpick({ dataset: { d: i } });
+          else if (k === "f") A.mflag();
+          else if (e.key === "[") A.mprev();
+          else if (e.key === "]") A.mnext();
         }
       });
       document.addEventListener("click", (e) => {
@@ -5170,7 +5487,16 @@ th {
    Only visible to accounts listed in the Firebase "admins" collection.
    ===================================================================== */
       /* LET Reviewer - admin dashboard (needs a Firebase admin account; see FIREBASE_SETUP.md) */
-      const AD = { rows: null, tab: "overview", q: "", health: null, busy: false };
+      const AD = {
+        rows: null,
+        access: {},
+        tab: "overview",
+        q: "",
+        uidInput: "",
+        accessFilter: "all",
+        health: null,
+        busy: false,
+      };
       const csvCell = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
       const dloadText = (name, text, type) => {
         const a = document.createElement("a");
@@ -5185,30 +5511,49 @@ th {
           return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only. Sign in with an admin account (see FIREBASE_SETUP.md).</p></div>`;
         const tab = (k, l) =>
           `<button class="pill${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`;
-        const body = { overview: adOverview, students: adStudents, content: adContent, settings: adSettings }[AD.tab]();
-        return `<h1>Admin dashboard</h1><div class="pills">${tab("overview", "Overview")}${tab("students", "Students")}${tab("content", "Content check")}${tab("settings", "Settings")}</div>${body}`;
+        const body = {
+          overview: adOverview,
+          students: adStudents,
+          access: adAccess,
+          content: adContent,
+          settings: adSettings,
+        }[AD.tab]();
+        return `<h1>Admin dashboard</h1><div class="pills">${tab("overview", "Overview")}${tab("students", "Students")}${tab("access", "EngMajor access")}${tab("content", "Content check")}${tab("settings", "Settings")}</div>${body}`;
       };
       A.adtab = (el) => {
         AD.tab = el.dataset.v;
         rerender();
       };
+
       async function adLoad() {
         if (AD.busy) return;
         AD.busy = true;
         rerender();
         try {
-          const { F, db } = Cloud.fb,
-            snap = await F.getDocs(F.query(F.collection(db, "stats"), F.limit(2000)));
-          AD.rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const { F, db } = Cloud.fb;
+          const [statsSnap, accessSnap] = await Promise.all([
+            F.getDocs(F.query(F.collection(db, "stats"), F.limit(2000))),
+            F.getDocs(F.query(F.collection(db, "userAccess"), F.limit(2000))).catch(() => null),
+          ]);
+          AD.rows = statsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const map = {};
+          if (accessSnap) {
+            accessSnap.docs.forEach((d) => {
+              map[d.id] = d.data() || {};
+            });
+          }
+          AD.access = map;
         } catch (e) {
-          toast("Could not load students: " + (e.code || e.message));
+          toast("Could not load admin data: " + (e.code || e.message));
         }
         AD.busy = false;
         rerender();
       }
       A.adload = adLoad;
+
       const needLoad = () =>
-        `<div class="card center"><p class="muted">${AD.busy ? "Loading…" : "Student data is loaded on demand (one read per student)."}</p><button class="btn primary" data-act="adload"${AD.busy ? " disabled" : ""}>Load / refresh student data</button></div>`;
+        `<div class="card center"><p class="muted">${AD.busy ? "Loading…" : "Student & access data is loaded on demand."}</p><button class="btn primary" data-act="adload"${AD.busy ? " disabled" : ""}>Load / refresh admin data</button></div>`;
+
       function adOverview() {
         const R = AD.rows;
         if (!R) return needLoad();
@@ -5218,6 +5563,7 @@ th {
           c = R.reduce((s, r) => s + (r.c || 0), 0);
         const mN = R.reduce((s, r) => s + (r.mockN || 0), 0),
           mP = R.reduce((s, r) => s + (r.mockPass || 0), 0),
+          unlockedCount = Object.values(AD.access || {}).filter((x) => x && x.engMajorUnlocked === true).length,
           top = {};
         R.forEach((r) =>
           Object.entries(r.top || {}).forEach(([k, [x, y]]) => {
@@ -5232,27 +5578,156 @@ th {
           .sort((x, y) => x[1] - y[1])
           .slice(0, 12);
         return `<div class="stats4"><div><b>${R.length}</b><span>Students</span></div><div><b>${active}</b><span>Active (7 days)</span></div><div><b>${pct(c, a)}%</b><span>Avg accuracy</span></div><div><b>${mN ? pct(mP, mN) + "%" : "—"}</b><span>Mock pass rate (${mN})</span></div></div>
+  <section class="card"><h3>EngMajor unlocks</h3><p class="muted">Approved accounts in <code>userAccess</code>: <b>${unlockedCount}</b></p></section>
   <section class="card"><h3>Weakest topics across all students</h3>${weak.length ? weak.map(([k, p, n]) => bar(Bank.label(k), p, `${p}% · ${n}`)).join("") : '<p class="muted">Not enough data yet.</p>'}</section>
   <button class="btn" data-act="adload">Refresh</button>`;
       }
+
       function adStudents() {
         const R = AD.rows;
         if (!R) return needLoad();
         const q = AD.q.toLowerCase(),
-          rows = R.filter((r) => !q || (r.name + " " + r.email).toLowerCase().includes(q)).sort(
+          rows = R.filter((r) => !q || (r.name + " " + r.email + " " + r.id).toLowerCase().includes(q)).sort(
             (x, y) => (y.last || 0) - (x.last || 0),
           );
-        return `<div class="row"><input type="search" placeholder="Search name or email" value="${esc(AD.q)}" data-chg="adsearch"><button class="btn" data-act="adcsv">Export CSV</button></div>
-  <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Last active</th><th>Answered</th><th>Accuracy</th><th>Mock best</th><th>Streak</th></tr></thead><tbody>
+        return `<div class="row"><input type="search" placeholder="Search name, email, or UID" value="${esc(AD.q)}" data-chg="adsearch"><button class="btn" data-act="adcsv">Export CSV</button></div>
+  <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>EngMajor</th><th>Last active</th><th>Answered</th><th>Accuracy</th><th>Mock best</th><th>Streak</th></tr></thead><tbody>
   ${rows
     .slice(0, 300)
-    .map(
-      (r) =>
-        `<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${r.last ? new Date(r.last).toLocaleDateString() : ""}</td><td>${r.a || 0}</td><td>${pct(r.c, r.a)}%</td><td>${r.mockN ? r.mockBest + "%" : "—"}</td><td>${r.streak || 0}</td></tr>`,
-    )
+    .map((r) => {
+      const ok = !!AD.access?.[r.id]?.engMajorUnlocked;
+      return `<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td class="${ok ? "okc" : "muted"}">${ok ? "Unlocked" : "Locked"}</td><td>${r.last ? new Date(r.last).toLocaleDateString() : ""}</td><td>${r.a || 0}</td><td>${pct(r.c, r.a)}%</td><td>${r.mockN ? r.mockBest + "%" : "—"}</td><td>${r.streak || 0}</td></tr>`;
+    })
     .join("")}</tbody></table></div>
   <p class="muted">${rows.length} student(s)${rows.length > 300 ? " (first 300 shown, use search or CSV)" : ""}</p>`;
       }
+
+      async function setEngMajorAccess(uid, unlocked, note = "") {
+        uid = String(uid || "").trim();
+        if (!uid) {
+          toast("Enter a valid Firebase UID.");
+          return;
+        }
+        if (AD.busy) return;
+        AD.busy = true;
+        rerender();
+        try {
+          const { F, db } = Cloud.fb;
+          const payload = {
+            engMajorUnlocked: !!unlocked,
+            updatedAt: Date.now(),
+            updatedBy: Cloud.uid || "",
+          };
+          if (note) payload.note = note;
+          await F.setDoc(F.doc(db, "userAccess", uid), payload, { merge: true });
+          AD.access[uid] = Object.assign({}, AD.access[uid] || {}, payload);
+          if (uid === Cloud.uid) {
+            Cloud.engMajorUnlocked = !!unlocked;
+            refreshChrome();
+          }
+          toast(unlocked ? `Unlocked EngMajor for ${uid}` : `Locked EngMajor for ${uid}`);
+        } catch (e) {
+          toast("Access update failed: " + (e.code || e.message));
+        }
+        AD.busy = false;
+        rerender();
+      }
+
+      function adAccess() {
+        const R = AD.rows || [];
+        const byId = new Map(R.map((r) => [r.id, r]));
+        const allIds = [...new Set([...R.map((r) => r.id), ...Object.keys(AD.access || {})])];
+        const q = AD.q.trim().toLowerCase();
+        const filtered = allIds
+          .filter((uid) => {
+            const st = byId.get(uid) || {};
+            const ac = AD.access?.[uid] || {};
+            const isOk = ac.engMajorUnlocked === true;
+            if (AD.accessFilter === "unlocked" && !isOk) return false;
+            if (AD.accessFilter === "locked" && isOk) return false;
+            if (!q) return true;
+            return `${uid} ${st.name || ""} ${st.email || ""}`.toLowerCase().includes(q);
+          })
+          .sort((a, b) => ((byId.get(b)?.last || AD.access?.[b]?.updatedAt || 0) - (byId.get(a)?.last || AD.access?.[a]?.updatedAt || 0)));
+
+        return `<section class="card">
+          <h3>Manual UID Approval (₱50 EngMajor Fee)</h3>
+          <p class="muted">Grant or revoke <code>userAccess/{uid}.engMajorUnlocked</code> directly.</p>
+          <div class="row">
+            <input type="search" placeholder="Paste Firebase UID to grant access" value="${esc(AD.uidInput)}" data-chg="aduidinput" style="flex:1;min-width:220px;">
+            <button class="btn primary" data-act="adgrantmanual"${AD.busy ? " disabled" : ""}>Unlock UID</button>
+            <button class="btn" data-act="adload"${AD.busy ? " disabled" : ""}>Refresh</button>
+          </div>
+        </section>
+        <div class="row">
+          <input type="search" placeholder="Filter by UID, name, or email" value="${esc(AD.q)}" data-chg="adsearch" style="flex:1;min-width:200px;">
+          <div class="pills">
+            ${["all", "unlocked", "locked"].map((k) => `<button class="pill${AD.accessFilter === k ? " on" : ""}" data-act="adaccfilter" data-v="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}
+          </div>
+          <button class="btn" data-act="adaccesscsv">Export CSV</button>
+        </div>
+        <div class="tablewrap"><table><thead><tr><th>User</th><th>UID</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          ${
+            filtered.length
+              ? filtered
+                  .slice(0, 300)
+                  .map((uid) => {
+                    const st = byId.get(uid) || {};
+                    const ok = AD.access?.[uid]?.engMajorUnlocked === true;
+                    return `<tr>
+                      <td><b>${esc(st.name || "—")}</b><br><span class="muted">${esc(st.email || "")}</span></td>
+                      <td><code>${esc(uid)}</code></td>
+                      <td class="${ok ? "okc" : "badc"}"><b>${ok ? "Unlocked" : "Locked"}</b></td>
+                      <td><button class="btn sm ${ok ? "bad" : "primary"}" data-act="adtoggleacc" data-uid="${esc(uid)}" data-val="${ok ? "0" : "1"}"${AD.busy ? " disabled" : ""}>${ok ? "Revoke" : "Unlock"}</button></td>
+                    </tr>`;
+                  })
+                  .join("")
+              : `<tr><td colspan="4" class="muted">No matching accounts. Load admin data or paste a UID above.</td></tr>`
+          }
+        </tbody></table></div>`;
+      }
+
+      A.aduidinput = (el) => {
+        AD.uidInput = el.value;
+      };
+      A.adgrantmanual = async () => {
+        const uid = AD.uidInput.trim();
+        await setEngMajorAccess(uid, true, "Manual admin unlock");
+        if (AD.access?.[uid]?.engMajorUnlocked) AD.uidInput = "";
+      };
+      A.adaccfilter = (el) => {
+        AD.accessFilter = el.dataset.v;
+        rerender();
+      };
+      A.adtoggleacc = async (el) => {
+        await setEngMajorAccess(el.dataset.uid, el.dataset.val === "1");
+      };
+      A.adaccesscsv = () => {
+        const byId = new Map((AD.rows || []).map((r) => [r.id, r]));
+        const ids = [...new Set([...(AD.rows || []).map((r) => r.id), ...Object.keys(AD.access || {})])];
+        const head = ["UID", "Name", "Email", "EngMajor Unlocked", "Updated At"];
+        dloadText(
+          "engmajor-access-" + dayKey() + ".csv",
+          [
+            head,
+            ...ids.map((uid) => {
+              const st = byId.get(uid) || {};
+              const ac = AD.access?.[uid] || {};
+              return [
+                uid,
+                st.name || "",
+                st.email || "",
+                ac.engMajorUnlocked === true ? "true" : "false",
+                ac.updatedAt ? new Date(ac.updatedAt).toISOString() : "",
+              ];
+            }),
+          ]
+            .map((r) => r.map(csvCell).join(","))
+            .join("\n"),
+          "text/csv",
+        );
+      };
+
       A.adsearch = (el) => {
         AD.q = el.value;
         rerender();
@@ -5261,6 +5736,7 @@ th {
         const head = [
           "Name",
           "Email",
+          "EngMajor Unlocked",
           "Last active",
           "Answered",
           "Correct",
@@ -5273,9 +5749,10 @@ th {
           "students-" + dayKey() + ".csv",
           [
             head,
-            ...AD.rows.map((r) => [
+            ...(AD.rows || []).map((r) => [
               r.name,
               r.email,
+              AD.access?.[r.id]?.engMajorUnlocked === true ? "true" : "false",
               r.last ? new Date(r.last).toISOString() : "",
               r.a || 0,
               r.c || 0,
@@ -5311,7 +5788,7 @@ th {
               n: res.qs.length,
               e: res.errors.length,
               w: res.warnings.length,
-              eg: res.errors.slice(0, 3).join("; "),
+              eg: [...res.errors.slice(0, 2), ...(res.dupRows || []).slice(0, 2), ...(res.noRatRows || []).slice(0, 2)].join("; "),
             });
           } catch (e) {
             rows.push({ f: tp.file, n: 0, e: 1, w: 0, eg: "Could not load file" });
@@ -5369,6 +5846,7 @@ th {
           toast("Could not save: " + (e.code || e.message));
         }
       };
+
 
       /* =====================================================================
    SECTION 7: START
