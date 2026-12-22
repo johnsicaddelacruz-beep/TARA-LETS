@@ -2618,6 +2618,8 @@ th {
 .exam-bar .row { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .topic-head { flex-basis: 100%; width: 100%; margin: 8px 0 0; }
 .card.mode-head .pagetitle { border: 0; background: none; box-shadow: none; padding: 0; text-align: left; }
+#app .qtext, #app .opt { font-size: calc(16px * var(--qs, 1)); }
+#modal textarea, #modal input { width: 100%; margin: 8px 0; }
 </style>
   </head>
   <body>
@@ -3714,6 +3716,7 @@ th {
             top = {};
           for (const k in d.top) top[k] = [d.top[k][0], d.top[k][1]];
           return {
+            miss: Object.fromEntries(Object.entries(lsGet("let_wrong", {})).sort((a, b) => b[1] - a[1]).slice(0, 20)),
             name: this.user.name,
             email: this.user.email,
             last: Date.now(),
@@ -3977,7 +3980,7 @@ th {
                 ? `Signed in as <b>${esc(Cloud.user?.email || Cloud.uid)}</b>. After paying the ₱50 admin fee, ask admin to set <code>userAccess/${esc(Cloud.uid)}</code> → <code>engMajorUnlocked: true</code>.`
                 : "Step 1: Sign in with Google. Step 2: Pay the ₱50 admin fee. Step 3: Wait for admin approval in Firestore."
             }
-          </p>
+           <button class="btn primary" data-act="reqaccess">Request unlock</button></p>
           <div class="row">
             <button class="btn sm primary" data-act="${Cloud.uid ? "sync" : "account"}">${Cloud.uid ? "Recheck access" : "Sign in / Details"}</button>
             <button class="btn sm" data-act="payqr">View GCash &amp; Bank QR (₱50)</button>
@@ -4169,7 +4172,7 @@ th {
       VIEWS.practice = () => {
         if (!Bank.topics.length) return noBank();
         const s = S.setup.practice;
-        return `${modeTabs("practice")}<h1 class="pagetitle">${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p>
+        return `${modeTabs("practice")}<section class="card mode-head"><h1 class="pagetitle">${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p></section>
   <section class="card"><h3>${t("category")}</h3>${pills("practice")}</section>
   <section class="card">${topicPicker("practice")}</section>
   <section class="card"><h3>Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
@@ -4193,7 +4196,7 @@ th {
         const s = S.setup.mock,
           list = Bank.byCat(s.cat),
           mk = lsGet(MK, null);
-        return `${modeTabs("mock")}<h1 class="pagetitle">${t("mock_t")}</h1><p class="muted">${t("mock_rules")}</p>
+        return `${modeTabs("mock")}<section class="card mode-head"><h1 class="pagetitle">${t("mock_t")}</h1><p class="muted">${t("mock_rules")}</p></section>
   ${mk ? `<div class="card resume"><div><b>${t("resume_card")}</b></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
   <section class="card"><h3>${t("category")}</h3>${pills("mock")}
   <div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div>
@@ -4207,7 +4210,7 @@ th {
           savedRun = lsGet(RUN_KEY, null);
         const radio = (v, lab) =>
           `<label class="${s.pool === v ? "on" : ""}"><input type="radio" name="cp" data-chg="set" data-path="cards.pool" value="${v}"${s.pool === v ? " checked" : ""}>${lab}</label>`;
-        return `${modeTabs("cards")}<h1 class="pagetitle">${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p>
+        return `${modeTabs("cards")}<section class="card mode-head"><h1 class="pagetitle">${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p></section>
   ${savedRun?.kind === "cards" && Array.isArray(savedRun.ids) && savedRun.ids.length ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>` : ""}
   <section class="card"><h3>${t("pool")}</h3><div class="seg">${radio("all", t("pool_all"))}${radio("sel", t("pool_sel"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div>
   ${s.pool === "mis" ? "" : `<h3>${t("category")}</h3>${pills("cards")}`}</section>
@@ -4221,7 +4224,7 @@ th {
           topics = Bank.topics.filter((tp) => (s.cat === "*" || tp.cat === s.cat) && (canEngMajor() || !isEngKey(tp.key)));
         if (s.topic !== "*" && !topics.some((tp) => tp.key === s.topic)) s.topic = "*";
         const categories = Bank.cats().filter((c) => canEngMajor() || c.id !== "EngMajor");
-        return `${modeTabs("search")}<h1 class="pagetitle">${t("search_questions")}</h1><p class="muted">${t("search_desc")}</p>
+        return `${modeTabs("search")}<section class="card mode-head"><h1 class="pagetitle">${t("search_questions")}</h1><p class="muted">${t("search_desc")}</p></section>
   <form class="card grid2" data-submit="searchrun" role="search">
     <label>${t("category")}<select data-chg="searchchange" data-field="cat"><option value="*"${sel(s.cat, "*")}>${t("all_cats")}</option>${categories.map((c) => `<option value="${esc(c.id)}"${sel(s.cat, c.id)}>${esc(Bank.catName(c.id))}</option>`).join("")}</select></label>
     <label>${t("topics")}<select data-chg="searchchange" data-field="topic"><option value="*"${sel(s.topic, "*")}>${t("all_topics")}</option>${topics.map((tp) => `<option value="${esc(tp.key)}"${sel(s.topic, tp.key)}>${esc(tp.label)}</option>`).join("")}</select></label>
@@ -5561,6 +5564,7 @@ th {
         document.body.classList.toggle("study-focus", S.focusMode && (r === "run" || r === "cardrun"));
         if (r === "run") startTimer();
         if (r === "exam") startClock();
+        decorate(r);
       }
       function route() {
         const r = curRoute();
@@ -5586,6 +5590,135 @@ th {
           ms: done.reduce((s, x) => s + x.ms, 0),
         });
         S.run = null;
+      }
+
+      /* ---------- extras ---------- */
+      var XT = { rows: null, cross: false, qotd: null, tsv: "" };
+      function decorate(r) {
+        const app = $("#app"), add = (el, h) => el && el.insertAdjacentHTML("beforeend", h);
+        app.style.setProperty("--qs", lsGet("let_qs", 1));
+        const exam = lsGet("let_examdate", ""),
+          days = exam ? Math.ceil((new Date(exam + "T00:00") - new Date().setHours(0, 0, 0, 0)) / 864e5) : -1,
+          left = days >= 0 ? `📅 <b>${days}</b> day(s) to your LET` : "";
+        if (r === "practice" || r === "drills") {
+          const s = lsGet(RUN_KEY, null);
+          if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("afterend", `<button class="link" data-act="resumerun">↻ Resume your unfinished session</button>`);
+        }
+        if (r === "home" && Bank.topics.length) {
+          add($(".home-s1"), `${left ? `<div class="card">${left}</div>` : ""}<div class="card"><h3>Question of the day</h3>${XT.qotd || `<button class="btn" data-act="qotd">Show today’s question</button>`}</div>`);
+        }
+        const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
+        if (goal) goal.insertAdjacentHTML("afterend", `<section class="card"><h3>LET exam date</h3><input type="date" data-chg="examdate" value="${esc(exam)}" aria-label="LET exam date"><p class="muted">${left}</p></section>`);
+        if (["run", "exam", "cardrun"].includes(r)) add(app, `<div class="row"><button class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button class="btn sm" data-act="qsize" data-v="0.1">A+</button>${r === "run" ? `<button class="btn sm${XT.cross ? " on" : ""}" data-act="xmode" aria-pressed="${XT.cross}">✂ Cross out</button><button class="btn sm" data-act="report">⚑ Report</button>` : ""}</div>`);
+        if (r === "run" && S.run) {
+          const it = S.run.items[S.run.i];
+          app.querySelectorAll(".opt").forEach((b) => b.classList.toggle("cut", it.cut === it.ord[b.dataset.d] && !!it.hinted && !it.q.hint || !!it.x?.[b.dataset.d]));
+        }
+        if (r === "admin" && Cloud.admin) add(app, adTools());
+      }
+      A.qsize = (el) => { lsSet("let_qs", Math.min(1.5, Math.max(0.9, lsGet("let_qs", 1) + Number(el.dataset.v)))); view(); };
+      A.examdate = (el) => { lsSet("let_examdate", el.value); view(); };
+      A.xmode = () => { XT.cross = !XT.cross; view(); };
+      const basePick = A.pick;
+      A.pick = (el) => {
+        const r = S.run;
+        if (!r || r.done || r.res[r.i]) return;
+        const it = r.items[r.i];
+        if (XT.cross) { it.x = it.x || {}; it.x[el.dataset.d] = !it.x[el.dataset.d]; return view(); }
+        basePick(el);
+        const res = r.res[r.i];
+        if (!res) return;
+        if (!res.ok) { const w = lsGet("let_wrong", {}); w[it.q.id] = (w[it.q.id] || 0) + 1; lsSet("let_wrong", w); }
+        r.right = res.ok ? (r.right || 0) + 1 : 0;
+        if (r.right >= 3 && (r.lives ?? 5) < 5) {
+          r.lives += 1; r.right = 0;
+          view();
+          modal(`<h3>❤️ +1 heart!</h3><p class="muted">3 correct in a row. You now have ${r.lives}/5.</p><button class="btn primary" data-act="continuerun">Continue</button>`);
+        }
+      };
+      A.qotd = async () => {
+        const list = Bank.topics.filter((x) => !isEngKey(x.key)), day = Math.floor(Date.now() / 864e5);
+        const tp = list[day % list.length], got = await Bank.load(tp.key), qs = got?.qs || got || Bank.cache[tp.key], q = qs?.[day % qs.length];
+        if (!q) return toast("Could not load the question. Try again.");
+        XT.qotd = `<p><b>${esc(q.q)}</b></p><ol type="A">${q.o.map((o) => `<li>${esc(o)}</li>`).join("")}</ol><details><summary>Show answer</summary><p><b>${esc(q.o[q.a])}</b></p><p>${esc((q.r[q.a] || "").replace(/^correct[.:]\s*/i, ""))}</p></details>`;
+        view();
+      };
+      const cloudSet = async (col, id, data) => {
+        if (!Cloud.uid) return toast("Please sign in with Google first.");
+        try {
+          const { F, db } = Cloud.fb;
+          await F.setDoc(F.doc(db, col, id), data, { merge: true });
+          closeModal(); toast("Saved.");
+          return true;
+        } catch (_) { toast("Could not save. Check your connection."); }
+      };
+      A.report = () => {
+        const q = S.run.items[S.run.i].q;
+        modal(`<h3>Report this question</h3><textarea id="rep" maxlength="300" placeholder="What is wrong?"></textarea><button class="btn primary" data-act="sendrep" data-id="${esc(q.id)}">Send</button>`);
+      };
+      A.sendrep = (el) => {
+        const note = $("#rep").value.trim();
+        if (!note) return toast("Describe the problem first.");
+        cloudSet("reports", `${Cloud.uid}_${el.dataset.id}`, { qid: el.dataset.id, q: S.run?.items[S.run.i].q.q || "", note, at: Date.now(), done: false });
+      };
+      A.reqaccess = () => modal(`<h3>Request unlock</h3><input id="gref" maxlength="40" placeholder="GCash reference number"><button class="btn primary" data-act="sendreq">Send request</button>`);
+      A.sendreq = () => {
+        const ref = $("#gref").value.trim();
+        if (ref.length < 6) return toast("Enter the GCash reference number.");
+        cloudSet("requests", Cloud.uid, { ref, name: Cloud.user?.name || "", email: Cloud.user?.email || "", at: Date.now(), done: false });
+      };
+      A.toolsload = async () => {
+        try {
+          const { F, db } = Cloud.fb, get = async (c) => (await F.getDocs(F.query(F.collection(db, c), F.limit(500)))).docs.map((d) => ({ id: d.id, ...d.data() }));
+          const [req, rep, st] = await Promise.all([get("requests"), get("reports"), get("stats")]);
+          XT.rows = { req, rep, st };
+          view();
+        } catch (_) { toast("Could not load. Publish the new Firestore rules first."); }
+      };
+      A.approve = async (el) => {
+        const x = XT.rows.req.find((i) => i.id === el.dataset.id);
+        await A.adtoggleacc({ dataset: { uid: x.id, val: "1" } });
+        await cloudSet("userAccess", x.id, { payRef: x.ref, paidAt: Date.now() });
+        await cloudSet("requests", x.id, { done: true });
+        A.toolsload();
+      };
+      A.fixed = async (el) => { await cloudSet("reports", el.dataset.id, { done: true }); A.toolsload(); };
+      A.tsvcheck = async (el) => {
+        const f = el.files[0];
+        if (!f) return;
+        const [head, ...rows] = (await f.text()).replace(/^\ufeff/, "").split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split("\t"));
+        const col = (n) => head.findIndex((h) => h.trim().toLowerCase() === n.toLowerCase()), bad = [], n = { A: 0, B: 0, C: 0, D: 0 }, seen = new Set();
+        const need = ["Question", "Option A", "Option B", "Option C", "Option D", "Correct Answer"].filter((c) => col(c) < 0);
+        if (!need.length) rows.forEach((c, i) => {
+          const opts = [..."ABCD"].map((l) => (c[col("Option " + l)] || "").trim().toLowerCase()), a = (c[col("Correct Answer")] || "").trim(), q = c[col("Question")];
+          if (c.length !== head.length) bad.push(`Row ${i + 1}: wrong number of columns`);
+          if (!q || opts.includes("")) bad.push(`Row ${i + 1}: blank question or choice`);
+          if (new Set(opts).size < 4) bad.push(`Row ${i + 1}: repeated choices`);
+          if (seen.has(q)) bad.push(`Row ${i + 1}: repeated question`);
+          seen.add(q);
+          if (a in n) n[a]++; else bad.push(`Row ${i + 1}: answer must be A–D`);
+        });
+        const top = Math.max(...Object.values(n));
+        if (rows.length >= 8 && top > rows.length * 0.4) bad.push("Answer letters are uneven");
+        XT.tsv = need.length ? `Missing columns: ${need.join(", ")}` : `${rows.length} rows · A ${n.A} B ${n.B} C ${n.C} D ${n.D}\n${bad.slice(0, 30).join("\n") || "No problems found."}`;
+        view();
+      };
+      function adTools() {
+        const d = XT.rows, box = (t, b) => `<section class="card"><h3>${t}</h3>${b || '<p class="muted">Nothing here.</p>'}</section>`;
+        const check = box("TSV checker", `<input type="file" accept=".tsv" data-chg="tsvcheck"><p style="white-space:pre-line">${esc(XT.tsv)}</p>`);
+        if (!d) return `<button class="btn primary" data-act="toolsload">Load requests and reports</button>${check}`;
+        const miss = {};
+        d.st.forEach((s) => Object.entries(s.miss || {}).forEach(([k, v]) => (miss[k] = (miss[k] || 0) + v)));
+        const p = (h) => `<p>${h}</p>`;
+        return (
+          box("Access requests", d.req.filter((x) => !x.done).map((x) => p(`${esc(x.name || x.email)} · Ref ${esc(x.ref)} <button class="btn sm primary" data-act="approve" data-id="${esc(x.id)}">Approve</button>`)).join("")) +
+          box("Payment log", d.req.filter((x) => x.done).map((x) => p(`${new Date(x.at).toLocaleDateString()} · ${esc(x.name || x.email)} · ${esc(x.ref)}`)).join("")) +
+          box("Question reports", d.rep.filter((x) => !x.done).map((x) => p(`<b>${esc(x.q)}</b><br>${esc(x.note)} <button class="btn sm" data-act="fixed" data-id="${esc(x.id)}">Fixed</button>`)).join("")) +
+          box("Most-missed questions", Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => p(`${esc(k)} · ${v} miss(es)`)).join("")) +
+          box("Inactive 7+ days", d.st.filter((s) => Date.now() - s.last > 6048e5).map((s) => p(esc(s.name || s.email || s.id))).join("")) +
+          check +
+          `<button class="btn" data-act="toolsload">Refresh</button>`
+        );
       }
 
       /* ---------- keyboard shortcuts ---------- */

@@ -15,8 +15,16 @@ service cloud.firestore {
     }
     // per-student access grants (students read own, admins grant/revoke)
     match /userAccess/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow write: if isAdmin();
+    }
+    match /requests/{uid} {
+      allow read: if isAdmin();
+      allow write: if isAdmin() || (signedIn() && request.auth.uid == uid && request.resource.data.done == false);
+    }
+    match /reports/{id} {
+      allow read, update: if isAdmin();
+      allow create: if signedIn() && id.matches(request.auth.uid + '_.*');
     }
     // app-wide settings: everyone can read, only admins can change
     match /config/{doc} {
