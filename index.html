@@ -6041,7 +6041,33 @@ th {
         const app = $("#app"), add = (el, h) => el && el.insertAdjacentHTML("beforeend", h);
         app.style.setProperty("--qs", lsGet("let_qs", 1));
         const exam = lsGet("let_examdate", ""),
+          days = exam ? Math.ceil((new Date(exam + "T00:00:00") - new Date().setHours(0, 0, 0, 0)) / 864e5) : null,
           left = examCountdownHtml(exam);
+
+        if (r === "practice" || r === "drills") {
+          const s = lsGet(RUN_KEY, null);
+          if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("beforeend", `<div class="mode-resume-link"><button class="btn primary sm" data-act="resumerun">↻ Resume your unfinished session</button></div>`);
+        }
+
+        if (r === "home" && Bank.topics.length) {
+          const util = $("[data-home-utility]");
+          if (util) util.classList.toggle("has-mock", !!lsGet(MK, null));
+          add(util || $(".home-s1"), `<div class="card home-utility-card--qotd"><div><div class="home-utility-head"><h3>Question of the day</h3><span class="home-utility-tag">Daily</span></div>${XT.qotd || `<p class="muted">One fresh non-major item per day.</p>`}</div>${XT.qotd ? "" : `<button class="btn" data-act="qotd">Show today’s question</button>`}</div>`);
+        }
+
+        if (exam && days !== null && !pastExamModalShown && !$("#modal")) {
+          pastExamModalShown = true;
+          queueMicrotask(() => {
+            if ($("#modal")) return;
+            modal(`<h3>${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>${left}<div class="row" style="margin-top:12px"><a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "View in My Journey"}</a><button class="btn" data-act="mclose">${t("close")}</button></div>`);
+          });
+        }
+
+
+        const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
+        if (goal) goal.insertAdjacentHTML("afterend", `<section class="card"><h3>LET exam date</h3><div class="row" style="margin:6px 0"><input type="date" data-chg="examdate" min="2025-01-01" max="2035-12-31" value="${esc(exam)}" aria-label="LET exam date" style="flex:1;margin-top:0">${exam ? `<button type="button" class="btn sm" data-act="clearexamdate">Clear</button>` : ""}</div><div data-exam-countdown>${left}</div></section>`);
+        startExamCountdown();
+
         if (r === "practice" || r === "drills") {
           const s = lsGet(RUN_KEY, null);
           if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("beforeend", `<div class="mode-resume-link"><button class="btn primary sm" data-act="resumerun">↻ Resume your unfinished session</button></div>`);
