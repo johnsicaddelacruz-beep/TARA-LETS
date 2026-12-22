@@ -427,17 +427,29 @@ p {
 }
 
 .card.mode-head {
-  padding: 16px 18px;
+  padding: 20px 22px;
+  text-align: center;
 }
 
 .card.mode-head h1,
+.card.mode-head .pagetitle,
 .card.mode-head p {
   margin: 0;
+  text-align: center;
 }
 
 .card.mode-head p {
-  margin-top: 4px;
+  margin-top: 6px;
 }
+
+.mode-resume-link {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 4px 0 12px;
+  text-align: center;
+}
+
 
 .icon-tile {
   display: grid;
@@ -495,12 +507,21 @@ p {
   color: #101B3D;
 }
 
-.button:hover,
-.btn:hover:not(:disabled) {
-  background: var(--flat-border);
-  box-shadow: var(--flat-shadow-raised);
+/* Single unified hover effect for all buttons & interactive controls */
+.button:hover:not(:disabled),
+.btn:hover:not(:disabled),
+.pill:hover:not(:disabled),
+.round:hover:not(:disabled),
+.pillbtn:hover:not(:disabled),
+.icbtn:hover:not(:disabled),
+.hcard:hover,
+.home-utility-row .card:hover,
+.home-utility-row .resume:hover {
   transform: translateY(-1px);
+  box-shadow: var(--flat-shadow-raised);
+  border-color: var(--flat-blue);
 }
+
 
 .button:active {
   transform: translateY(0);
@@ -539,14 +560,13 @@ p {
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: var(--flat-navy);
-  filter: brightness(0.94);
+  filter: none;
 }
 
 :root[data-theme="dark"] .btn.primary:hover:not(:disabled) {
-  background: var(--flat-yellow);
-  filter: brightness(1.04);
+  filter: none;
 }
+
 
 .btn.primary:active {
   filter: brightness(0.88);
@@ -2800,6 +2820,14 @@ th {
   border-color: var(--flat-border);
 }
 
+.hint-btn.accent,
+.btn.primary.big[data-act="next"] {
+  background: var(--flat-yellow);
+  color: #101B3D;
+  border-color: var(--flat-yellow);
+}
+
+
 .opt.cut {
   opacity: 0.42;
   border-style: dashed;
@@ -4702,8 +4730,8 @@ th {
           canHint = !res && (r.mode === "practice" || r.mode === "drills"),
           hinted = canHint && !!it.hinted,
           cut = hinted && !q.hint ? it.cut : -1;
-        return `<div class="topbar"><button class="link" data-act="quit">✕ ${t("quit")}</button><span class="life-hud" title="5/5 lives">♥ ${r.lives ?? 5}/5</span><span class="tcount">${shufBtn("shuf")}${t("q_of", { i: r.i + 1, n })}</span></div>
-  <div class="study-actions"><button class="btn${S.focusMode ? " accent" : ""}" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div>
+        return ` <div class="topbar"><button class="link" data-act="quit">✕ ${t("quit")}</button><span class="life-hud" title="5/5 lives">♥ ${r.lives ?? 5}/5</span><span class="tcount">${shufBtn("shuf")}${t("q_of", { i: r.i + 1, n })}</span></div>
+  <div class="study-actions"><button class="btn sm${S.focusMode ? " accent" : ""}" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" data-act="saveq" data-id="${esc(q.id)}">${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div>
   <div class="progressbar"><i style="width:${(r.i / n) * 100}%"></i></div>
   ${r.timer && !res ? `<div class="tline"><div class="tbar"><i id="tbar" style="width:100%"></i></div><b id="tnum">${r.timer}</b></div>` : ""}
   ${qMeta(q)}<h2 class="qtext">${esc(q.q)}</h2>
@@ -5845,7 +5873,7 @@ th {
           left = days >= 0 ? `📅 <b>${days}</b> day(s) to your LET` : "";
         if (r === "practice" || r === "drills") {
           const s = lsGet(RUN_KEY, null);
-          if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("afterend", `<button class="link" data-act="resumerun">↻ Resume your unfinished session</button>`);
+          if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("beforeend", `<div class="mode-resume-link"><button class="link" data-act="resumerun">↻ Resume your unfinished session</button></div>`);
         }
         if (r === "home" && Bank.topics.length) {
           if (left) add($(".home-s1"), `<div class="card">${left}</div>`);
