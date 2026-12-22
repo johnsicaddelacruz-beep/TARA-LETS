@@ -1132,6 +1132,95 @@ input[type="range"] {
   width: 100%;
   white-space: normal;
 }
+
+.home-utility-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.home-utility-row:empty,
+.home-utility-row > :only-child {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home-utility-row .card,
+.home-utility-row .resume {
+  margin: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--flat-border);
+  background: var(--flat-surface);
+  box-shadow: var(--flat-shadow);
+}
+
+.home-utility-card--mock {
+  border-left: 4px solid var(--flat-navy);
+}
+
+:root[data-theme="dark"] .home-utility-card--mock {
+  border-left-color: var(--flat-yellow);
+}
+
+.home-utility-card--qotd {
+  border-left: 4px solid var(--flat-yellow);
+}
+
+.home-utility-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-utility-tag {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--flat-soft);
+  color: var(--flat-text);
+  border: 1px solid var(--flat-border);
+  white-space: nowrap;
+}
+
+.home-utility-card--qotd .home-utility-tag {
+  background: var(--flat-yellow);
+  color: #101B3D;
+  border-color: transparent;
+}
+
+.home-utility-row h3,
+.home-utility-row b {
+  margin: 0;
+  font-size: 16px;
+  color: var(--flat-text);
+}
+
+.home-utility-row .btn {
+  width: 100%;
+}
+
+.home-utility-card--qotd [data-act="qotd"] {
+  background: var(--flat-yellow);
+  color: #101B3D;
+  border-color: transparent;
+}
+
+@media (max-width: 640px) {
+  .home-utility-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .opt.cut {
   opacity: 0.45;
   text-decoration: line-through;
@@ -4158,7 +4247,7 @@ th {
         };
    
         return `${CFG.announcement ? `<div class="notice">${esc(CFG.announcement)}</div>` : ""}
-  <div class="home-s1">${searchBar()}  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><div class="hero-cta-row"><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button><div class="hero-live-count" data-live-q-count><span class="hero-live-dot" aria-hidden="true"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).length })}</span></div></div></section>${mk ? `<div class="card resume"><div><b>${t("mock_t")}</b><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
+  <div class="home-s1">${searchBar()}  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><div class="hero-cta-row"><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button><div class="hero-live-count" data-live-q-count><span class="hero-live-dot" aria-hidden="true"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).length })}</span></div</div></section><div class="home-utility-row" data-home-utility>${mk ? `<div class="card resume home-utility-card--mock"><div><div class="home-utility-head"><b>${t("mock_t")}</b><span class="home-utility-tag">In progress</span></div><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}</div>
 </div>
    <section class="home-s2" id="modes" hidden><h2 class="pagetitle">${t("choose_mode")}</h2><div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}${card("cards", "cards", "cards_t")}</div></section>`;
       };
@@ -5605,7 +5694,8 @@ th {
           if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("afterend", `<button class="link" data-act="resumerun">↻ Resume your unfinished session</button>`);
         }
         if (r === "home" && Bank.topics.length) {
-          add($(".home-s1"), `${left ? `<div class="card">${left}</div>` : ""}<div class="card"><h3>Question of the day</h3>${XT.qotd || `<button class="btn" data-act="qotd">Show today’s question</button>`}</div>`);
+          if (left) add($(".home-s1"), `<div class="card">${left}</div>`);
+          add($("[data-home-utility]") || $(".home-s1"), `<div class="card home-utility-card--qotd"><div><div class="home-utility-head"><h3>Question of the day</h3><span class="home-utility-tag">Daily</span></div>${XT.qotd || `<p class="muted">One fresh non-major item per day.</p>`}</div>${XT.qotd ? "" : `<button class="btn" data-act="qotd">Show today’s question</button>`}</div>`);
         }
         const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
         if (goal) goal.insertAdjacentHTML("afterend", `<section class="card"><h3>LET exam date</h3><input type="date" data-chg="examdate" value="${esc(exam)}" aria-label="LET exam date"><p class="muted">${left}</p></section>`);
