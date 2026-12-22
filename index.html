@@ -3111,6 +3111,95 @@ th {
   font-weight: 800;
 }
 
+/* ---------- LET Exam Date control polish ---------- */
+.exam-date-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.exam-date-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.exam-date-row input[type="date"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--flat-border);
+  background: var(--flat-bg);
+  color: var(--flat-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.exam-date-row .btn {
+  flex: none;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.exam-date-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--flat-bg);
+  border: 1px solid var(--flat-border);
+  font-size: 13px;
+  color: var(--flat-muted);
+}
+
+.exam-date-parts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--flat-text);
+  font-weight: 600;
+}
+
+.exam-date-part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--flat-soft);
+  border: 1px solid var(--flat-border);
+}
+
+.exam-date-part b {
+  color: var(--flat-yellow);
+  font-weight: 800;
+}
+
+:root:not([data-theme="dark"]) .exam-date-part b {
+  color: var(--flat-navy);
+}
+
+.exam-date-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--flat-muted);
+}
+
+
 .ready-row {
   display: flex;
   align-items: center;
@@ -6496,7 +6585,71 @@ th {
       /* ---------- extras ---------- */
       var XT = { rows: null, cross: false, qotd: null, tsv: "" };
 
-      
+      function renderQotdCard(q, { reveal = false } = {}) {
+        const letters = ["A", "B", "C", "D"];
+        const opts = Array.isArray(q.o) ? q.o : (Array.isArray(q.opts) ? q.opts : []);
+        const ansIdx = typeof q.a === "number" ? q.a : (typeof q.ansIndex === "number" ? q.ansIndex : -1);
+        const answerText = q.answer || (ansIdx >= 0 ? opts[ansIdx] : "") || "";
+        const rawRat = Array.isArray(q.r) ? (q.r[ansIdx] || "") : (q.rationale || "");
+        const rationale = String(rawRat).replace(/^correct[.:]\s*/i, "").trim();
+
+        const optsHtml = opts.map((opt, idx) => {
+          const isCorrect = reveal && idx === ansIdx;
+          return `<li class="qotd-opt${isCorrect ? " is-correct" : ""}"><b>${letters[idx] || idx + 1}</b><span>${esc(opt)}</span></li>`;
+        }).join("");
+
+        return `
+          <div class="card home-utility-card--qotd qotd-card">
+            <div class="home-utility-head">
+              <h3>Question of the day</h3>
+              <span class="home-utility-tag">Daily</span>
+            </div>
+            <p class="qtext">${esc(q.q)}</p>
+            <ul class="qotd-opts">${optsHtml}</ul>
+            <details${reveal ? " open" : ""}>
+              <summary>Show answer</summary>
+              <div class="qotd-answer-box">
+                <span class="qotd-answer-label">Correct Answer</span>
+                <strong>${esc(answerText)}</strong>
+                ${rationale ? `<p>${esc(rationale)}</p>` : ""}
+              </div>
+            </details>
+          </div>
+        `;
+      }
+
+      function renderExamDateParts(exam) {
+        const clean = String(exam || "").trim();
+        if (!clean) return `<span class="exam-date-label">Set your target PRC exam date</span>`;
+        const target = new Date(`${clean}T00:00:00`);
+        if (Number.isNaN(target.getTime())) return "";
+        const diffMs = target.getTime() - Date.now();
+        if (diffMs < 0) {
+          const pastDays = Math.floor(Math.abs(diffMs) / 86400000);
+          return `
+            <div class="exam-date-parts">
+              <span class="exam-date-part"><b>${pastDays}</b> d</span>
+            </div>
+            <span class="exam-date-label">past scheduled date</span>
+          `;
+        }
+        const totalMins = Math.floor(diffMs / 60000);
+        const months = Math.floor(totalMins / (60 * 24 * 30));
+        const remAfterMo = totalMins % (60 * 24 * 30);
+        const days = Math.floor(remAfterMo / (60 * 24));
+        const hours = Math.floor((remAfterMo % (60 * 24)) / 60);
+        const mins = remAfterMo % 60;
+        return `
+          <div class="exam-date-parts">
+            <span class="exam-date-part"><b>${months}</b> mo</span>
+            <span class="exam-date-part"><b>${days}</b> d</span>
+            <span class="exam-date-part"><b>${hours}</b> hr</span>
+            <span class="exam-date-part"><b>${mins}</b> min</span>
+          </div>
+          <span class="exam-date-label">to your LET</span>
+        `;
+      }
+
       function decorate(r) {
         const app = $("#app"), add = (el, h) => el && el.insertAdjacentHTML("beforeend", h);
         app.style.setProperty("--qs", lsGet("let_qs", 1));
@@ -6512,7 +6665,19 @@ th {
         if (r === "home" && Bank.topics.length) {
           const util = $("[data-home-utility]");
           if (util) util.classList.toggle("has-mock", !!lsGet(MK, null));
-          add(util || $(".home-s1"), `<div class="card home-utility-card--qotd"><div><div class="home-utility-head"><h3>Question of the day</h3><span class="home-utility-tag">Daily</span></div>${XT.qotd || `<p class="muted">One fresh non-major item per day.</p>`}</div>${XT.qotd ? "" : `<button class="btn" data-act="qotd">Show today’s question</button>`}</div>`);
+          add(
+            util || $(".home-s1"),
+            XT.qotd || `
+              <div class="card home-utility-card--qotd qotd-card">
+                <div class="home-utility-head">
+                  <h3>Question of the day</h3>
+                  <span class="home-utility-tag">Daily</span>
+                </div>
+                <p class="muted">One fresh non-major item per day.</p>
+                <button class="btn" data-act="qotd">Show today’s question</button>
+              </div>
+            `
+          );
         }
 
         if (exam && days !== null && !pastExamModalShown && !$("#modal")) {
@@ -6529,31 +6694,41 @@ th {
               : `until your scheduled LET Exam <span class="exam-modal-date">${esc(exam)}</span>`;
 
             modal(`
-  <div class="exam-modal${days < 0 ? " is-past" : ""}">
-    <div class="exam-modal-top">
-      <h3 class="exam-modal-title">${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>
-      <span class="exam-cd-badge">${days < 0 ? "Past date" : days === 0 ? "Today" : "Upcoming"}</span>
-    </div>
-    <div class="exam-modal-hero">
-      <p class="exam-modal-headline">${headline}</p>
-      <p class="exam-modal-subtitle">${subtitle}</p>
-    </div>
-    <p class="exam-modal-sub">${days < 0 ? "Your saved PRC schedule is behind you. Set your next exam date in My Journey so your countdown stays accurate." : days === 0 ? "Stay calm, trust your drills, and pace every stem." : "Keep your daily streak alive—short, timed blocks beat last-minute cramming."}</p>
-    <div class="exam-modal-actions exam-modal-actions--autofit">
-      <button class="btn" data-act="mclose">${t("close")}</button>
-      <a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "Update it"}</a>
-    </div>
-  </div>
-`);
-
-
-
+              <div class="exam-modal${days < 0 ? " is-past" : ""}">
+                <div class="exam-modal-top">
+                  <h3 class="exam-modal-title">${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>
+                  <span class="exam-cd-badge">${days < 0 ? "Past date" : days === 0 ? "Today" : "Upcoming"}</span>
+                </div>
+                <div class="exam-modal-hero">
+                  <p class="exam-modal-headline">${headline}</p>
+                  <p class="exam-modal-subtitle">${subtitle}</p>
+                </div>
+                <p class="exam-modal-sub">${days < 0 ? "Your saved PRC schedule is behind you. Set your next exam date in My Journey so your countdown stays accurate." : days === 0 ? "Stay calm, trust your drills, and pace every stem." : "Keep your daily streak alive—short, timed blocks beat last-minute cramming."}</p>
+                <div class="exam-modal-actions exam-modal-actions--autofit">
+                  <button class="btn" data-act="mclose">${t("close")}</button>
+                  <a class="btn primary" href="#/progress" data-act="mclose">${days < 0 ? "Update date" : "Update it"}</a>
+                </div>
+              </div>
+            `);
           });
         }
 
-const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
-if (goal) goal.insertAdjacentHTML("afterend", `<section class="card span2"><h3>LET exam date</h3><div class="row" style="margin:6px 0"><input type="date" data-chg="examdate" min="2025-01-01" max="2035-12-31" value="${esc(exam)}" aria-label="LET exam date" style="flex:1;margin-top:0">${exam ? `<button type="button" class="btn sm" data-act="clearexamdate">Clear</button>` : ""}</div><div data-exam-countdown>${left}</div></section>`);
-
+        const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
+        if (goal) {
+          goal.insertAdjacentHTML("afterend", `
+            <section class="card span2">
+              <h3>LET exam date</h3>
+              <div class="exam-date-box">
+                <div class="exam-date-row">
+                  <input type="date" id="examDate" data-chg="examdate" min="2025-01-01" max="2035-12-31" value="${esc(exam)}" aria-label="LET exam date">
+                  ${exam ? `<button type="button" class="btn sm" data-act="clearexamdate">Clear</button>` : ""}
+                </div>
+                <div class="exam-date-meta">${renderExamDateParts(exam)}</div>
+              </div>
+              <div data-exam-countdown>${left}</div>
+            </section>
+          `);
+        }
 
         if (["run", "exam", "cardrun"].includes(r)) {
           const extras = r === "run"
@@ -6570,15 +6745,15 @@ if (goal) goal.insertAdjacentHTML("afterend", `<section class="card span2"><h3>L
       }
 
       A.qsize = (el) => { lsSet("let_qs", Math.min(1.5, Math.max(0.9, lsGet("let_qs", 1) + Number(el.dataset.v)))); view(); };
-A.examdate = (el) => {
-  const v = el.value;
-  if (!v) { lsSet("let_examdate", ""); return view(); }
-  const year = Number(v.split("-")[0]);
-  if (year < 2025 || year > 2035) return;
-  lsSet("let_examdate", v);
-  view();
-};
-A.clearexamdate = () => { lsSet("let_examdate", ""); view(); };
+      A.examdate = (el) => {
+        const v = el.value;
+        if (!v) { lsSet("let_examdate", ""); return view(); }
+        const year = Number(v.split("-")[0]);
+        if (year < 2025 || year > 2035) return;
+        lsSet("let_examdate", v);
+        view();
+      };
+      A.clearexamdate = () => { lsSet("let_examdate", ""); view(); };
       A.xmode = () => { XT.cross = !XT.cross; view(); };
       const basePick = A.pick;
       A.pick = (el) => {
@@ -6601,7 +6776,7 @@ A.clearexamdate = () => { lsSet("let_examdate", ""); view(); };
         const list = Bank.topics.filter((x) => !isEngKey(x.key)), day = Math.floor(Date.now() / 864e5);
         const tp = list[day % list.length], got = await Bank.load(tp.key), qs = got?.qs || got || Bank.cache[tp.key], q = qs?.[day % qs.length];
         if (!q) return toast("Could not load the question. Try again.");
-        XT.qotd = `<p><b>${esc(q.q)}</b></p><ol type="A">${q.o.map((o) => `<li>${esc(o)}</li>`).join("")}</ol><details><summary>Show answer</summary><p><b>${esc(q.o[q.a])}</b></p><p>${esc((q.r[q.a] || "").replace(/^correct[.:]\s*/i, ""))}</p></details>`;
+        XT.qotd = renderQotdCard(q, { reveal: false });
         view();
       };
       const cloudSet = async (col, id, data) => {
