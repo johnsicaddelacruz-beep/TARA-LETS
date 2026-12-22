@@ -4188,7 +4188,51 @@ th {
         A = {};
       let qTimer = null,
         clockTimer = null,
+        examTimer = null,
         deferredInstall = null;
+
+      function examCountdownHtml(exam) {
+        if (!exam) return "";
+        const target = new Date(exam + "T00:00:00");
+        if (Number.isNaN(target.getTime())) return "";
+        const now = new Date();
+        const diffMs = target - now;
+        if (diffMs <= 0) {
+          const pastMs = Math.abs(diffMs);
+          if (pastMs < 864e5) return `📅 Your LET exam is <b>today</b>!`;
+          const pastDays = Math.floor(pastMs / 864e5);
+          return `📅 <b>${pastDays}</b> day(s) since ${esc(exam)} (past date)`;
+        }
+
+        let months = (target.getFullYear() - now.getFullYear()) * 12 + (target.getMonth() - now.getMonth());
+        const anchor = new Date(now.getFullYear(), now.getMonth() + months, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
+        if (anchor > target) {
+          months--;
+        }
+        const afterMonths = new Date(now.getFullYear(), now.getMonth() + months, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds());
+        const remMs = Math.max(0, target - afterMonths);
+        const days = Math.floor(remMs / 864e5);
+        const hours = Math.floor((remMs % 864e5) / 36e5);
+        const minutes = Math.floor((remMs % 36e5) / 6e4);
+
+        return `📅 <b>${months}</b> mo · <b>${days}</b> d · <b>${hours}</b> hr · <b>${minutes}</b> min to your LET`;
+      }
+
+      function startExamCountdown() {
+        clearInterval(examTimer);
+        const nodes = $$("[data-exam-countdown]");
+        if (!nodes.length) return;
+        const paint = () => {
+          const exam = lsGet("let_examdate", "");
+          const html = examCountdownHtml(exam);
+          $$("[data-exam-countdown]").forEach((el) => {
+            el.innerHTML = html;
+          });
+        };
+        paint();
+        examTimer = setInterval(paint, 30000);
+      }
+
 
       /* ---------- small helpers ---------- */
       const toast = (m) => {
@@ -5964,22 +6008,24 @@ th {
 
       /* ---------- extras ---------- */
       var XT = { rows: null, cross: false, qotd: null, tsv: "" };
+
+      
       function decorate(r) {
         const app = $("#app"), add = (el, h) => el && el.insertAdjacentHTML("beforeend", h);
         app.style.setProperty("--qs", lsGet("let_qs", 1));
         const exam = lsGet("let_examdate", ""),
-          days = exam ? Math.ceil((new Date(exam + "T00:00") - new Date().setHours(0, 0, 0, 0)) / 864e5) : -1,
-          left = days >= 0 ? `📅 <b>${days}</b> day(s) to your LET` : "";
+          left = examCountdownHtml(exam);
         if (r === "practice" || r === "drills") {
           const s = lsGet(RUN_KEY, null);
-         if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("beforeend", `<div class="mode-resume-link"><button class="btn primary sm" data-act="resumerun">↻ Resume your unfinished session</button></div>`);
+          if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("beforeend", `<div class="mode-resume-link"><button class="btn primary sm" data-act="resumerun">↻ Resume your unfinished session</button></div>`);
         }
         if (r === "home" && Bank.topics.length) {
-          if (left) add($(".home-s1"), `<div class="card">${left}</div>`);
+          if (exam) add($(".home-s1"), `<div class="card" data-exam-countdown>${left}</div>`);
           add($("[data-home-utility]") || $(".home-s1"), `<div class="card home-utility-card--qotd"><div><div class="home-utility-head"><h3>Question of the day</h3><span class="home-utility-tag">Daily</span></div>${XT.qotd || `<p class="muted">One fresh non-major item per day.</p>`}</div>${XT.qotd ? "" : `<button class="btn" data-act="qotd">Show today’s question</button>`}</div>`);
         }
-const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
-if (goal) goal.insertAdjacentHTML("afterend", `<section class="card"><h3>LET exam date</h3><div class="row" style="margin:6px 0"><input type="date" data-chg="examdate" min="2025-01-01" max="2035-12-31" value="${esc(exam)}" aria-label="LET exam date" style="flex:1;margin-top:0">${exam ? `<button type="button" class="btn sm" data-act="clearexamdate">Clear</button>` : ""}</div><p class="muted">${left || "Set your target PRC exam date to see your countdown."}</p></section>`);
+        const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
+        if (goal) goal.insertAdjacentHTML("afterend", `<section class="card"><h3>LET exam date</h3><div class="row" style="margin:6px 0"><input type="date" data-chg="examdate" min="2025-01-01" max="2035-12-31" value="${esc(exam)}" aria-label="LET exam date" style="flex:1;margin-top:0">${exam ? `<button type="button" class="btn sm" data-act="clearexamdate">Clear</button>` : ""}</div><p class="muted" data-exam-countdown>${left || "Set your target PRC exam date to see your countdown."}</p></section>`);
+        startExamCountdown();
         if (["run", "exam", "cardrun"].includes(r)) {
           const extras = r === "run"
             ? `<button class="btn sm${XT.cross ? " on" : ""}" data-act="xmode" aria-pressed="${XT.cross}">✂ Cross out</button><button class="btn sm" data-act="report">⚑ Report</button>`
@@ -5998,10 +6044,11 @@ A.examdate = (el) => {
   const v = el.value;
   if (!v) { lsSet("let_examdate", ""); return view(); }
   const year = Number(v.split("-")[0]);
-  if (year < 2025 || year > 2035) return; // ignore partial typing like 0020
+  if (year < 2025 || year > 2035) return;
   lsSet("let_examdate", v);
   view();
 };
+A.clearexamdate = () => { lsSet("let_examdate", ""); view(); };
       A.xmode = () => { XT.cross = !XT.cross; view(); };
       const basePick = A.pick;
       A.pick = (el) => {
