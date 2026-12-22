@@ -185,6 +185,7 @@ h3 {
   font-size: 13px;
   letter-spacing: 0.06em;
   color: var(--flat-muted);
+  text-transform: capitalize;
 }
 
 a {
@@ -3093,17 +3094,16 @@ th {
   font-weight: 700;
 }
 
-/* ---------- LET Exam Date control polish ---------- */
+/* ---------- LET Exam Date dashboard card ---------- */
 .exam-date-box {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  gap: 12px;
 }
 
 .exam-date-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .exam-date-row input[type="date"] {
@@ -3118,14 +3118,14 @@ th {
   color: var(--flat-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
 .exam-date-row .btn {
   flex: none;
   min-height: 46px;
-  padding: 0 16px;
+  padding: 0 18px;
   border-radius: 12px;
   white-space: nowrap;
 }
@@ -3135,51 +3135,75 @@ th {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 12px 14px;
   border-radius: 12px;
   background: var(--flat-bg);
   border: 1px solid var(--flat-border);
-  font-size: 13px;
-  color: var(--flat-muted);
 }
 
 .exam-date-parts {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(64px, 1fr));
+  gap: 8px;
+  flex: 1 1 280px;
   font-variant-numeric: tabular-nums;
-  color: var(--flat-text);
-  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .exam-date-parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .exam-date-part {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 3px;
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: var(--flat-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--flat-surface);
   border: 1px solid var(--flat-border);
+  line-height: 1.15;
 }
 
 .exam-date-part b {
-  color: var(--flat-yellow);
+  font-size: 18px;
   font-weight: 800;
-}
-
-:root:not([data-theme="dark"]) .exam-date-part b {
   color: var(--flat-navy);
 }
 
-.exam-date-label {
-  font-size: 12px;
+:root[data-theme="dark"] .exam-date-part b {
+  color: var(--flat-yellow);
+}
+
+.exam-date-part span,
+.exam-date-part > :not(b) {
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.03em;
   text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--flat-muted);
 }
+
+.exam-date-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--flat-soft);
+  border: 1px solid var(--flat-border);
+  color: var(--flat-text);
+  white-space: nowrap;
+}
+
+[data-exam-countdown] {
+  display: none;
+}
+
 
 
 .ready-row {
@@ -6647,9 +6671,9 @@ th {
         if (r === "home" && Bank.topics.length) {
           const util = $("[data-home-utility]");
           if (util) util.classList.toggle("has-mock", !!lsGet(MK, null));
-          add(
-            util || $(".home-s1"),
-            XT.qotd || `
+          const qotdHtml = XT.qotd
+            ? renderQotdCard(XT.qotd, { reveal: false })
+            : `
               <div class="card home-utility-card--qotd qotd-card">
                 <div class="home-utility-head">
                   <h3>Question of the day</h3>
@@ -6658,9 +6682,10 @@ th {
                 <p class="muted">One fresh non-major item per day.</p>
                 <button class="btn" data-act="qotd">Show today’s question</button>
               </div>
-            `
-          );
+            `;
+          add(util || $(".home-s1"), qotdHtml);
         }
+
 
         if (exam && days !== null && !pastExamModalShown && !$("#modal")) {
           pastExamModalShown = true;
@@ -6707,7 +6732,7 @@ th {
                 </div>
                 <div class="exam-date-meta">${renderExamDateParts(exam)}</div>
               </div>
-              <div data-exam-countdown>${left}</div>
+
             </section>
           `);
         }
@@ -6758,9 +6783,10 @@ th {
         const list = Bank.topics.filter((x) => !isEngKey(x.key)), day = Math.floor(Date.now() / 864e5);
         const tp = list[day % list.length], got = await Bank.load(tp.key), qs = got?.qs || got || Bank.cache[tp.key], q = qs?.[day % qs.length];
         if (!q) return toast("Could not load the question. Try again.");
-        XT.qotd = renderQotdCard(q, { reveal: false });
+        XT.qotd = q;
         view();
       };
+
       const cloudSet = async (col, id, data) => {
         if (!Cloud.uid) return toast("Please sign in with Google first.");
         try {
@@ -6873,6 +6899,14 @@ th {
         if (el.tagName !== "A") e.preventDefault();
         A[el.dataset.act](el, e);
       });
+
+      window.addEventListener("hashchange", () => {
+        document.querySelectorAll(".qotd-card details[open]").forEach((det) => {
+          det.open = false;
+          det.closest(".qotd-card")?.querySelectorAll(".qotd-opt.is-correct").forEach((li) => li.classList.remove("is-correct"));
+        });
+      });
+
       document.addEventListener("change", (e) => {
         const el = e.target.closest("[data-chg]");
         if (el && A[el.dataset.chg]) A[el.dataset.chg](el, e);
