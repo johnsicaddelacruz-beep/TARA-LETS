@@ -2265,18 +2265,20 @@ th {
   gap: 8px;
 }
 
+.modal .sheet {
+  border: 1px solid var(--flat-border);
+  box-shadow: var(--flat-shadow-raised);
+  overflow: hidden;
+  padding: 0;
+}
+
 .exam-modal {
-  position: relative;
-  padding-top: 6px;
+  padding: 20px 22px 22px;
 }
 
 .exam-modal-bar {
-  position: absolute;
-  top: -20px;
-  left: -20px;
-  right: -20px;
-  height: 4px;
-  border-radius: 16px 16px 0 0;
+  height: 5px;
+  width: 100%;
   background: linear-gradient(90deg, #facc15, #f59e0b);
 }
 
@@ -2288,23 +2290,54 @@ th {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
 .exam-modal-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--flat-text);
 }
 
+.exam-cd-badge {
+  flex: none;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  color: var(--flat-yellow);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+.exam-modal.is-past .exam-cd-badge {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+.exam-modal-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--flat-bg);
+  border: 1px solid var(--flat-border);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
 .exam-modal-sub {
-  margin: 10px 0 14px;
-  font-size: 13px;
-  line-height: 1.45;
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
   color: var(--flat-muted);
 }
 
@@ -2313,20 +2346,38 @@ th {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 18px;
+}
+
+.exam-modal-actions .btn {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 10px;
 }
 
 .exam-modal-actions .btn.primary {
-  background: #facc15;
+  background: var(--flat-yellow);
   color: #0b1224;
-  border-color: #facc15;
+  border-color: var(--flat-yellow);
   font-weight: 800;
 }
 
 .exam-modal-actions .btn.primary:hover {
   background: #fde047;
   border-color: #fde047;
-} 
+}
+
+@media (max-width: 639px) {
+  .exam-modal {
+    padding: 18px 18px 22px;
+  }
+
+  .exam-modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+
 
 @media (min-width: 620px) {
   .pills.modetabs {
@@ -6136,7 +6187,7 @@ th {
       <h3 class="exam-modal-title">${days < 0 ? "LET exam date passed" : days === 0 ? "Your LET exam is today!" : "LET exam countdown"}</h3>
       <span class="exam-cd-badge">${days < 0 ? "Past date" : days === 0 ? "Today" : "Upcoming"}</span>
     </div>
-    ${left}
+    <div class="exam-modal-status">${left}</div>
     <p class="exam-modal-sub">${days < 0 ? "Your saved PRC schedule is behind you. Set your next exam date in My Journey so your countdown stays accurate." : days === 0 ? "Stay calm, trust your drills, and pace every stem." : "Keep your daily streak alive—short, timed blocks beat last-minute cramming."}</p>
     <div class="exam-modal-actions">
       <button class="btn" data-act="mclose">${t("close")}</button>
@@ -6144,6 +6195,7 @@ th {
     </div>
   </div>
 `);
+
           });
         }
 
