@@ -28,7 +28,7 @@ Put one TSV per topic in `data/`, named `Category-Topic.tsv` (for example `GenEd
 | `Keyword` | No | Also accepted: `Clue`, `Formula`. |
 | `Option A` to `Option D` | **Yes** | Exactly four choices. |
 | `Correct Answer` | **Yes*** | `A`, `B`, `C` or `D`. |
-| `Rationale: Option A` to `Rationale: Option D` | Recommended | Why each choice is right or wrong. |
+| `Rationale: Option A` to `Rationale: Option D` | Recommended | Fill in only the column of the correct option. The app never shows explanations for wrong options. |
 | `Subject` (or `Topic`) | No | Small tag shown on the question. |
 | `Flashcard Front` | No | Optional front-of-card text. Defaults to `Question`. |
 | `Flashcard Back` | No | Optional back-of-card text. Defaults to the correct option plus `Keyword`; flashcards do not show rationales. |
