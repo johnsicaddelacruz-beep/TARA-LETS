@@ -530,6 +530,7 @@ p {
   background: var(--flat-navy);
   color: var(--flat-yellow);
   border-color: transparent;
+  justify-content: center;
 }
 
 :root[data-theme="dark"] .btn.primary {
@@ -2103,7 +2104,7 @@ th {
 }
 
 .acct-access-status {
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -2117,6 +2118,78 @@ th {
 
 .acct-access p {
   margin: 8px 0 12px;
+}
+
+.acct-access .btn {
+  display: flex;
+  width: fit-content;
+  margin: 12px auto 0;
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.hero-cta-row .getstarted {
+  margin-top: 0;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.hero-cta-row .getstarted:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  filter: brightness(1.06);
+}
+
+.hero-cta-row .getstarted:active {
+  transform: translateY(0);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+.hero-live-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  background: rgba(255, 255, 255, 0.08);
+  color: #F8FAFC;
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+:root:not([data-theme="dark"]) .hero-live-count {
+  background: #101B3D;
+  color: #F8FAFC;
+  border: 1.5px solid #101B3D;
+  box-shadow: 0 4px 14px rgba(16, 27, 61, 0.22);
+}
+
+:root:not([data-theme="dark"]) .hero-live-count .hero-live-dot {
+  background: #4ADE80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.28);
+}
+
+:root:not([data-theme="dark"]) .hero-cta-row .getstarted:hover {
+  box-shadow: 0 8px 20px rgba(16, 27, 61, 0.28);
+}
+
+.hero-live-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #4ADE80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
 }
 
 .acct-actions {
@@ -2725,7 +2798,7 @@ th {
           search_hint: "Search questions or keywords",
           search_no_results: "No matching questions found.",
           search_first: "Enter a search term to find matching questions.",
-          resume_study: "resume",
+          resume_study: "Resume Previous Progress",
           resume_question: "Question {i} of {n}",
           focus_mode: "Focus mode",
           focus_exit: "Exit focus mode",
@@ -2736,6 +2809,7 @@ th {
           session_summary: "Session summary",
           share_text: "",
           copied: "Link copied",
+          live_questions: "{n} Active Questions | Total Topics: {t}",
         },
         fil: {
           home: "Home",
@@ -2920,6 +2994,7 @@ th {
           session_summary: "Buod ng session",
           share_text: "Mag-review tayo para sa LET sa TARA-LETS!",
           copied: "Nakopya ang link",
+          live_questions: "{n} Aktibong Tanong | Kabuuang Paksa: {t}",
         },
       };
 
@@ -3324,6 +3399,21 @@ th {
         count(list) {
           return list.reduce((s, tp) => s + (tp.n || 0), 0);
         },
+        activeTotal() {
+          const unlocked = canEngMajor();
+          return this.topics.reduce((sum, tp) => {
+            if (!unlocked && isEngKey(tp.key)) return sum;
+            const cached = this.cache[tp.key];
+            return sum + (Array.isArray(cached) ? cached.length : tp.n || 0);
+          }, 0);
+        },
+        syncHeroCounter() {
+          const el = document.querySelector("[data-live-q-count] span:last-child");
+          if (!el || typeof t !== "function") return;
+          const unlocked = canEngMajor();
+          const topicCount = this.topics.filter((tp) => unlocked || !isEngKey(tp.key)).length;
+          el.textContent = t("live_questions", { n: this.activeTotal().toLocaleString(), t: topicCount });
+        },
         async load(key) {
           if (this.cache[key]) return this.cache[key];
           const tp = this.topic(key);
@@ -3333,6 +3423,7 @@ th {
           const res = toQuestions(parseTsv(await r.text()), key);
           this.cache[key] = res.qs;
           tp.n = res.qs.length;
+          this.syncHeroCounter();
           return res.qs;
         },
         async loadMany(keys, cb) {
@@ -3981,8 +4072,7 @@ th {
             : "";
         return `${CFG.announcement ? `<div class="notice">${esc(CFG.announcement)}</div>` : ""}
   ${mk ? `<div class="card resume"><div><b>${t("mock_t")}</b><p class="muted">${t("resume_card")}</p></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
-  <div class="home-s1">${searchBar()}
-  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button></section>${resumeStudy}</div>
+  <div class="home-s1">${searchBar()}  <section class="hero"><h1>${t("hero_title")}</h1><p>${t("hero_sub")}</p><div class="hero-cta-row"><button type="button" class="getstarted" data-act="getstarted">${t("get_started")}</button><div class="hero-live-count" data-live-q-count><span class="hero-live-dot" aria-hidden="true"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).length })}</span></div></div></section>${resumeStudy}</div>
    <section class="home-s2" id="modes" hidden><h2 class="pagetitle">${t("choose_mode")}</h2><div class="hcards">${card("drills", "drills", "fast_drills")}${card("practice", "gear", "custom_sessions", true)}${card("mock", "hourglass", "mock_exam")}${card("cards", "cards", "cards_t")}</div></section>`;
       };
       A.getstarted = () => {
