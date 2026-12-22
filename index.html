@@ -1243,7 +1243,22 @@ input[type="range"] {
   box-shadow: var(--flat-shadow);
   transform: none;
   border-color: transparent;
+  border-top-color: transparent;
+  outline: none;
 }
+
+.home-utility-row .home-utility-card--mock:hover {
+  border-top-color: var(--flat-navy);
+}
+
+:root[data-theme="dark"] .home-utility-row .home-utility-card--mock:hover {
+  border-top-color: var(--flat-blue);
+}
+
+.home-utility-row .home-utility-card--qotd:hover {
+  border-top-color: var(--flat-yellow);
+}
+
 
 .home-utility-card--mock,
 .home-utility-card--qotd {
@@ -2273,10 +2288,11 @@ th {
 }
 
 :root:not([data-theme="dark"]) .modal:has(.exam-modal) .sheet {
-  background: var(--flat-yellow);
+  background: var(--flat-surface);
   border-color: var(--flat-navy);
-  color: #101B3D;
+  color: var(--flat-text);
 }
+
 
 .exam-modal {
   padding: 22px 24px 24px;
@@ -2385,16 +2401,17 @@ th {
 }
 
 :root:not([data-theme="dark"]) .modal:has(.exam-modal) .btn:not(.primary) {
-  background: rgba(16, 27, 61, 0.12);
-  color: #101B3D;
-  border-color: #101B3D;
+  background: var(--flat-soft);
+  color: var(--flat-text);
+  border-color: var(--flat-border);
 }
 
 :root:not([data-theme="dark"]) .modal:has(.exam-modal) .btn.primary {
-  background: #101B3D;
+  background: var(--flat-navy);
   color: var(--flat-yellow);
-  border-color: #101B3D;
+  border-color: var(--flat-navy);
 }
+
 
 @media (max-width: 639px) {
   .exam-modal {
@@ -2417,9 +2434,10 @@ th {
 }
 
 :root:not([data-theme="dark"]) .exam-modal-hero {
-  background: rgba(16, 27, 61, 0.08);
-  border-color: rgba(16, 27, 61, 0.25);
+  background: var(--flat-yellow);
+  border-color: var(--flat-navy);
 }
+
 
 .exam-modal-headline {
   margin: 0;
@@ -6390,7 +6408,7 @@ th {
                 : `You only have ${days} day(s) left`;
             const subtitle = days < 0
               ? `since ${esc(exam)} (past date)`
-              : `until ${esc(exam)}`;
+              : `until your scheduled LET Exam - ${esc(exam)}`;
 
             modal(`
   <div class="exam-modal${days < 0 ? " is-past" : ""}">
