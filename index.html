@@ -337,6 +337,28 @@ p {
   box-shadow: inset 0 0 0 2px var(--ok);
 }
 
+.home-s1 > .card[data-exam-countdown] {
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 14px 16px;
+}
+
+.home-s1 > .card[data-exam-countdown] .exam-cd {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.exam-cd {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--flat-border);
+  background: var(--flat-bg);
+}
+
+
 /* ---------- Layout & non-sticky bottom nav ---------- */
 .wrap {
   width: 100%;
@@ -6019,8 +6041,8 @@ th {
           const s = lsGet(RUN_KEY, null);
           if (s?.ids?.length) app.querySelector(".mode-head")?.insertAdjacentHTML("beforeend", `<div class="mode-resume-link"><button class="btn primary sm" data-act="resumerun">↻ Resume your unfinished session</button></div>`);
         }
-        if (r === "home" && Bank.topics.length) {
-          if (exam) add($(".home-s1"), `<div class="card" data-exam-countdown>${left}</div>`);
+if (r === "home" && Bank.topics.length) {
+  if (exam) add($(".home-s1"), `<div class="card" data-exam-countdown>${left}</div>`);
           add($("[data-home-utility]") || $(".home-s1"), `<div class="card home-utility-card--qotd"><div><div class="home-utility-head"><h3>Question of the day</h3><span class="home-utility-tag">Daily</span></div>${XT.qotd || `<p class="muted">One fresh non-major item per day.</p>`}</div>${XT.qotd ? "" : `<button class="btn" data-act="qotd">Show today’s question</button>`}</div>`);
         }
         const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
