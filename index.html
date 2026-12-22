@@ -803,12 +803,29 @@ input[type="range"] {
 }
 
 .pick {
-  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .pick .chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
   cursor: pointer;
   background: var(--flat-surface);
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.pick .chip:hover {
+  border-color: var(--flat-blue);
+  transform: translateY(-1px);
+  box-shadow: var(--flat-shadow);
 }
 
 .pick .chip.on {
@@ -817,20 +834,45 @@ input[type="range"] {
   border-color: var(--flat-navy);
 }
 
+:root[data-theme="dark"] .pick .chip.on {
+  background: var(--flat-yellow);
+  color: #101B3D;
+  border-color: var(--flat-yellow);
+}
+
 .pick input {
   display: none;
 }
 
-.pick small {
-  opacity: 0.75;
+.pick .chip > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.pick .chip > small {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--flat-soft);
+  color: var(--flat-muted);
+  opacity: 1;
+}
+
+.pick .chip.on > small {
+  background: rgba(255, 255, 255, 0.16);
+  color: inherit;
 }
 
 .topic-progress {
   display: block;
-  width: 100%;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
-  opacity: 0.78;
+  opacity: 0.72;
 }
 
 .sr-only {
