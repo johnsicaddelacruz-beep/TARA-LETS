@@ -230,7 +230,10 @@
       .pick .chip > small { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--flat-soft); color: var(--flat-muted); }
       .pick .chip.on > small { background: rgba(255, 255, 255, 0.2); color: inherit; }
       .subtopic-search { margin: 10px 0 8px; }
-      .pick.sub-scroll { max-height: 260px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; }
+      .pick.sub-scroll { max-height: 240px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; }
+      .slider-bar { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 4px 8px; border-radius: 999px; background: var(--flat-bg); border: 1px solid var(--flat-border); }
+      .slider-bar span { font-size: 11px; font-weight: 800; color: var(--flat-muted); min-width: 14px; text-align: center; }
+      .slider-bar input[type="range"] { flex: 1; margin: 0; height: 22px; cursor: pointer; }
 
       /* Home Page 1 (Hero only) & Page 2 (Modes with Header) */
       .home-page1 { min-height: calc(100dvh - 138px); display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 6px 0 18px; }
@@ -1308,13 +1311,32 @@
       };
       const selectNum = (path, vals, cur, fmt) => `<select data-chg="set" data-path="${path}" data-num>${vals.map((v) => `<option value="${v}"${sel(cur, v)}>${fmt ? fmt(v) : v}</option>`).join("")}</select>`;
 
+      const azSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+
+      function renderTopicChips(mode) {
+        const s = S.setup[mode], list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
+        const name = (tp) => tp.group || tp.label;
+        const picked = (tp) => s.topics.includes(tp.key);
+        const groupActive = (g) => (s.groups || []).includes(g) || list.filter((tp) => name(tp) === g).some(picked);
+        const sum = (a) => a.reduce((x, tp) => x + (tp.n || 0), 0);
+        const q = (s.tpQuery || "").trim().toLowerCase();
+        const allNames = [...new Set(list.map(name))].sort(azSort);
+        const filtered = q ? allNames.filter((g) => g.toLowerCase().includes(q)) : allNames;
+        const chip = (on, attrs, text, n) => `<label class="chip${on ? " on" : ""}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><span>${esc(text)}</span><small>${n}</small></label>`;
+        return {
+          count: filtered.length,
+          total: allNames.length,
+          html: filtered.map((g) => chip(groupActive(g), `data-chg="tgroup" data-mode="${mode}" data-key="${esc(g)}"`, g, sum(list.filter((tp) => name(tp) === g)))).join("") || `<p class="muted">No topics match your search.</p>`,
+        };
+      }
+
       function renderSubtopicChips(mode) {
         const s = S.setup[mode], list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
         const name = (tp) => tp.group || tp.label;
         const picked = (tp) => s.topics.includes(tp.key);
         const groupActive = (g) => (s.groups || []).includes(g) || list.filter((tp) => name(tp) === g).some(picked);
         const q = (s.subQuery || "").trim().toLowerCase();
-        const activeSubList = list.filter((tp) => tp.group && groupActive(tp.group));
+        const activeSubList = list.filter((tp) => tp.group && groupActive(tp.group)).sort((a, b) => azSort(a.label, b.label));
         const filteredSubs = q ? activeSubList.filter((tp) => tp.label.toLowerCase().includes(q) || tp.group.toLowerCase().includes(q)) : activeSubList;
         const chip = (on, attrs, text, n) => `<label class="chip${on ? " on" : ""}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><span>${esc(text)}</span><small>${n}</small></label>`;
         return {
@@ -1327,18 +1349,20 @@
       function topicPicker(mode) {
         const s = S.setup[mode]; s.groups = s.groups || [];
         if (s.cat === "EngMajor" && !canEngMajor()) return `<section class="card"><b>English Majorship is locked</b><p class="muted">Sign in with Google + ₱50 admin approval.</p><button class="btn sm primary" data-act="payqr">${ico("lock", "sm")} Unlock EngMajor</button></section>`;
-        const list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
-        const name = (tp) => tp.group || tp.label, names = [...new Set(list.map(name))];
-        const picked = (tp) => s.topics.includes(tp.key);
-        const groupActive = (g) => s.groups.includes(g) || list.filter((tp) => name(tp) === g).some(picked);
-        const chip = (on, attrs, text, n) => `<label class="chip${on ? " on" : ""}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><span>${esc(text)}</span><small>${n}</small></label>`;
-        const sum = (a) => a.reduce((x, tp) => x + (tp.n || 0), 0);
-        const topics = names.map((g) => chip(groupActive(g), `data-chg="tgroup" data-mode="${mode}" data-key="${esc(g)}"`, g, sum(list.filter((tp) => name(tp) === g)))).join("");
+        const tp = renderTopicChips(mode);
         const sub = renderSubtopicChips(mode);
-        return `<section class="card"><div class="row-h"><h3>Topic</h3><div><button type="button" class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div><div class="chips pick">${topics}</div></section>
-          <section class="card"><div class="row-h"><h3>Subtopic <small class="muted" id="subCnt">(${sub.count})</small></h3>${sub.activeCount ? `<div><button type="button" class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>` : ""}</div>
-          ${sub.activeCount ? `<input type="search" class="subtopic-search" data-subsearch="${mode}" value="${esc(s.subQuery || "")}" placeholder="Search subtopics (even 1 word)…" autocomplete="off">` : ""}
-          <div id="subPickList" class="chips pick sub-scroll">${sub.html}</div></section>`;
+        return `<section class="card">
+            <div class="row-h"><h3>Topics <small class="muted" id="tpCnt">(${tp.count} · A–Z)</small></h3><div><button type="button" class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div>
+            ${tp.total ? `<input type="search" class="subtopic-search" data-tpsearch="${mode}" value="${esc(s.tpQuery || "")}" placeholder="Search topics (A–Z)…" autocomplete="off">` : ""}
+            <div id="tpPickList" class="chips pick sub-scroll" data-pscroll="tpSlider">${tp.html}</div>
+            ${tp.total > 4 ? `<div class="slider-bar"><span>A</span><input id="tpSlider" type="range" min="0" max="100" value="0" data-pslider="tpPickList" aria-label="Slide through topics A to Z"><span>Z</span></div>` : ""}
+          </section>
+          <section class="card">
+            <div class="row-h"><h3>Subtopics <small class="muted" id="subCnt">(${sub.count} · A–Z)</small></h3>${sub.activeCount ? `<div><button type="button" class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>` : ""}</div>
+            ${sub.activeCount ? `<input type="search" class="subtopic-search" data-subsearch="${mode}" value="${esc(s.subQuery || "")}" placeholder="Search subtopics (A–Z)…" autocomplete="off">` : ""}
+            <div id="subPickList" class="chips pick sub-scroll" data-pscroll="subSlider">${sub.html}</div>
+            ${sub.activeCount > 4 ? `<div class="slider-bar"><span>A</span><input id="subSlider" type="range" min="0" max="100" value="0" data-pslider="subPickList" aria-label="Slide through subtopics A to Z"><span>Z</span></div>` : ""}
+          </section>`;
       }
 
       function selectedStats(mode) {
@@ -2537,16 +2561,40 @@
       document.addEventListener("input", (e) => {
         const inp = e.target.closest("[data-inp]");
         if (inp) { const lab = $("#" + inp.dataset.inp); if (lab) lab.textContent = inp.value; if (inp.dataset.path) { const p = inp.dataset.path.split("."); S.setup[p[0]][p[1]] = Number(inp.value); savePrefs(); } }
+        const tp = e.target.closest("[data-tpsearch]");
+        if (tp) {
+          const mode = tp.dataset.tpsearch;
+          S.setup[mode].tpQuery = tp.value;
+          const res = renderTopicChips(mode);
+          const listEl = $("#tpPickList"), cntEl = $("#tpCnt"), sl = $("#tpSlider");
+          if (listEl) { listEl.innerHTML = res.html; listEl.scrollTop = 0; }
+          if (cntEl) cntEl.textContent = `(${res.count} · A–Z)`;
+          if (sl) sl.value = 0;
+        }
         const sub = e.target.closest("[data-subsearch]");
         if (sub) {
           const mode = sub.dataset.subsearch;
           S.setup[mode].subQuery = sub.value;
           const res = renderSubtopicChips(mode);
-          const listEl = $("#subPickList"), cntEl = $("#subCnt");
-          if (listEl) listEl.innerHTML = res.html;
-          if (cntEl) cntEl.textContent = `(${res.count})`;
+          const listEl = $("#subPickList"), cntEl = $("#subCnt"), sl = $("#subSlider");
+          if (listEl) { listEl.innerHTML = res.html; listEl.scrollTop = 0; }
+          if (cntEl) cntEl.textContent = `(${res.count} · A–Z)`;
+          if (sl) sl.value = 0;
+        }
+        const ps = e.target.closest("[data-pslider]");
+        if (ps) {
+          const box = $("#" + ps.dataset.pslider);
+          if (box) { const max = Math.max(0, box.scrollHeight - box.clientHeight); box.scrollTop = (Number(ps.value) / 100) * max; }
         }
       });
+      document.addEventListener("scroll", (e) => {
+        const box = e.target;
+        if (!box?.dataset?.pscroll) return;
+        const sl = $("#" + box.dataset.pscroll);
+        if (!sl) return;
+        const max = box.scrollHeight - box.clientHeight;
+        sl.value = max > 0 ? Math.round((box.scrollTop / max) * 100) : 0;
+      }, true);
       document.addEventListener("toggle", (e) => { if (e.target.matches?.(".study-tools")) XT.open = e.target.open; }, true);
       document.addEventListener("keydown", (e) => {
         if (dlgEl()?.open) return;
