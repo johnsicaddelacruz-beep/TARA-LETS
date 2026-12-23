@@ -3583,6 +3583,12 @@ th {
   }
 }
 
+#nav.bottom { position: sticky; bottom: 0; z-index: 40; }
+.lx-hero { display: grid; justify-items: center; gap: 2px; margin: 10px 0 12px; padding: 20px 12px; border-radius: 16px; background: var(--flat-accent); color: #0f1b3d; text-align: center; }
+.lx-hero b { font-size: 56px; line-height: 1; }
+.lx-hero span { font-weight: 800; }
+.lx-row { display: flex; gap: 8px; }
+.lx-row input { flex: 1; min-width: 0; min-height: 46px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--flat-border); background: var(--flat-bg); color: var(--flat-text); font: inherit; }
 </style>
   </head>
   <body>
@@ -5091,13 +5097,31 @@ th {
         const s = S.setup[mode];
         if (s.cat === "EngMajor" && !canEngMajor()) return engLockNotice();
         const list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
-        return `<div class="row-h"><h3>${t("topics")} <small class="muted">(${s.topics.length}/${list.length})</small></h3><div><button class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div>
-  <div class="chips pick">${list.map((tp, i) => {
-    const head = tp.group && tp.group !== list[i - 1]?.group ? `<h4 class="topic-head">${esc(tp.group)}</h4>` : "";
-    const [attempts, correct] = Store.d.top[tp.key] || [0, 0];
-    return `${head}<label class="chip${s.topics.includes(tp.key) ? " on" : ""}"><input type="checkbox" data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"${s.topics.includes(tp.key) ? " checked" : ""}><span>${esc(tp.label)}<small class="topic-progress">${attempts ? `${pct(correct, attempts)}% · ${attempts}` : t("new_topic")}</small></span>${tp.n ? `<small>${tp.n}</small>` : ""}</label>`;
-  }).join("")}</div>`;
+        const name = (tp) => tp.group || tp.label;
+        const names = [...new Set(list.map(name))];
+        const picked = (tp) => s.topics.includes(tp.key);
+        const chip = (on, attrs, text, n) =>
+          `<label class="chip${on ? " on" : ""}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><span>${esc(text)}</span><small>${n}</small></label>`;
+        const sum = (a) => a.reduce((x, tp) => x + (tp.n || 0), 0);
+        const topics = names.map((g) => {
+          const files = list.filter((tp) => name(tp) === g);
+          return chip(files.some(picked), `data-chg="tgroup" data-mode="${mode}" data-key="${esc(g)}"`, g, sum(files));
+        }).join("");
+        const subs = list.filter((tp) => tp.group && list.some((x) => name(x) === tp.group && picked(x)))
+          .map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0)).join("");
+        return `<div class="row-h"><h3>Topic</h3><div><button class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div>
+  <div class="chips pick">${topics}</div></section>
+  <section class="card"><h3>Subtopic</h3><div class="chips pick">${subs || '<p class="muted">No subtopics for the selected topics.</p>'}</div>`;
       }
+      A.tgroup = (el) => {
+        const s = S.setup[el.dataset.mode];
+        const keys = Bank.byCat(s.cat).filter((tp) => (tp.group || tp.label) === el.dataset.key && (canEngMajor() || !isEngKey(tp.key))).map((tp) => tp.key);
+        const any = keys.some((k) => s.topics.includes(k));
+        s.topics = s.topics.filter((k) => !keys.includes(k));
+        if (!any) s.topics.push(...keys);
+        savePrefs();
+        rerender();
+      };
       const selectNum = (path, vals, cur, fmt) =>
         `<select data-chg="set" data-path="${path}" data-num>${vals.map((v) => `<option value="${v}"${sel(cur, v)}>${fmt ? fmt(v) : v}</option>`).join("")}</select>`;
       A.cat = (el) => {
@@ -6746,32 +6770,33 @@ th {
 
         const goal = app.querySelector('select[data-chg="goal"]')?.closest(".card");
         if (goal) {
+          const d = exam ? Math.round((new Date(exam + "T00:00") - new Date().setHours(0, 0, 0, 0)) / 864e5) : null;
+          const date = exam ? new Date(exam + "T00:00").toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "";
+          const big = d === null ? "📅" : d < 0 ? "⌛" : d === 0 ? "🎯" : d;
+          const msg = d === null ? "Set your target exam date" : d < 0 ? "This date has passed" : d === 0 ? "Exam day. You can do this!" : `day${d === 1 ? "" : "s"} to go`;
           goal.insertAdjacentHTML("afterend", `
-            <section class="card span2">
+            <section class="card span2 lx">
               <h3>LET exam date</h3>
-              <div class="exam-date-box">
-                <div class="exam-date-row">
-                  <input type="date" id="examDate" data-chg="examdate" min="2025-01-01" max="2035-12-31" value="${esc(exam)}" aria-label="LET exam date">
-                  ${exam ? `<button type="button" class="btn sm" data-act="clearexamdate">Clear</button>` : ""}
-                </div>
-                <div class="exam-date-meta">${renderExamDateParts(exam)}</div>
+              <div class="lx-hero"><b>${big}</b><span>${msg}</span><small>${date}</small></div>
+              <div class="lx-row">
+                <input type="date" data-chg="examdate" min="2025-01-01" max="2035-12-31" value="${esc(exam)}" aria-label="LET exam date">
+                ${exam ? `<button type="button" class="btn" data-act="clearexamdate">Clear</button>` : ""}
               </div>
-
-            </section>
-          `);
+            </section>`);
         }
 
         if (["run", "exam", "cardrun"].includes(r)) {
           const extras = r === "run"
             ? `<button class="btn sm${XT.cross ? " on" : ""}" data-act="xmode" aria-pressed="${XT.cross}">✂ Cross out</button><button class="btn sm" data-act="report">⚑ Report</button>`
             : "";
-          add(app, `<details class="study-tools"><summary class="btn sm">Reading &amp; tools</summary><div class="row"><button class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button class="btn sm" data-act="qsize" data-v="0.1">A+</button>${extras}</div></details>`);
+          add(app, `<details class="study-tools"${XT.open ? " open" : ""}><summary class="btn sm">Reading &amp; tools</summary><div class="row"><button class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button class="btn sm" data-act="qsize" data-v="0.1">A+</button>${extras}</div></details>`);
         }
 
         if (r === "run" && S.run) {
           const it = S.run.items[S.run.i];
           app.querySelectorAll(".opt").forEach((b) => b.classList.toggle("cut", it.cut === it.ord[b.dataset.d] && !!it.hinted && !it.q.hint || !!it.x?.[b.dataset.d]));
         }
+        if (r === "home") add($(".home-s1"), `<button class="link" data-act="privacy">Privacy notice</button>`);
         if (r === "admin" && Cloud.admin) add(app, adTools());
       }
 
@@ -6871,6 +6896,14 @@ th {
         XT.tsv = need.length ? `Missing columns: ${need.join(", ")}` : `${rows.length} rows · A ${n.A} B ${n.B} C ${n.C} D ${n.D}\n${bad.slice(0, 30).join("\n") || "No problems found."}`;
         view();
       };
+      document.addEventListener("toggle", (e) => { if (e.target.matches?.(".study-tools") && e.target.isConnected) XT.open = e.target.open; }, true);
+      A.privacy = () => modal(`<h3>Privacy notice</h3>
+<p><b>What we collect:</b> if you sign in with Google, your name, email and study progress. If you request an unlock, your GCash reference number. If you report a question, your note and account ID.</p>
+<p><b>Why:</b> to save your progress, unlock paid content, confirm payments and fix questions.</p>
+<p><b>Where:</b> on your device and, when signed in, in Google Firebase. Admins can see your summary, requests and reports. We do not sell your data.</p>
+<p><b>Your choice:</b> you can study without signing in. To see, correct or delete your data, contact the TARA-LETS admin.</p>
+<button class="btn primary" data-act="continuerun">Close</button>`);
+
       function adTools() {
         const d = XT.rows, box = (t, b) => `<section class="card"><h3>${t}</h3>${b || '<p class="muted">Nothing here.</p>'}</section>`;
         const check = box("TSV checker", `<input type="file" accept=".tsv" data-chg="tsvcheck"><p style="white-space:pre-line">${esc(XT.tsv)}</p>`);
