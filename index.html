@@ -3610,6 +3610,81 @@ select, input[type="date"], textarea { border-radius: 12px; min-height: 44px; }
 .top-in .tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
 .top-in .pillbtn, .top-in .round { flex: none; white-space: nowrap; }
 
+/* ===== Reading & tools side-by-side bar ===== */
+.study-tools .row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+}
+.study-tools .row .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ===== Subtopic scrollable container + live search ===== */
+.subtopic-search {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin: 8px 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--flat-border);
+  background: var(--flat-bg);
+  color: var(--flat-text);
+  font: inherit;
+  font-size: 14px;
+}
+.pick.sub-scroll {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+}
+.pick.sub-scroll::-webkit-scrollbar { width: 6px; }
+.pick.sub-scroll::-webkit-scrollbar-thumb { background: var(--flat-border); border-radius: 999px; }
+
+/* ===== Better Privacy Notice link ===== */
+.privacy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px auto 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--flat-border);
+  background: var(--flat-soft);
+  color: var(--flat-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.privacy-link:hover { border-color: var(--flat-yellow); color: var(--flat-text); }
+
+/* ===== Better My Journey Tools Grid (clean 3×2 / 2×3 symmetry) ===== */
+.jtools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .jtools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.jtools .btn {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
 /* ===== Offline bank scrollable container ===== */
 .offline-list {
   display: grid;
@@ -4909,10 +4984,10 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
       const DAILY_GOAL_KEY = "let_daily_goal";
       const S = {
         setup: {
-          practice: { cat: "*", topics: [], n: 20, order: "random", lv: "ALL" },
-          drills: { cat: "*", mode: "random", topics: [], n: 10, timer: 0, shuffle: true, lv: "ALL" },
+          practice: { cat: "*", mode: "random", topics: [], groups: [], subQuery: "", n: 20, order: "random", lv: "ALL" },
+          drills: { cat: "*", mode: "random", topics: [], groups: [], subQuery: "", n: 10, timer: 0, shuffle: true, lv: "ALL" },
           mock: { cat: "*", shuffle: true },
-          cards: { pool: "all", cat: "*", topics: [], n: 20, unknown: false, shuffle: true },
+          cards: { pool: "all", cat: "*", topics: [], groups: [], subQuery: "", n: 20, unknown: false, shuffle: true },
         },
         run: null,
         mock: null,
@@ -5249,13 +5324,15 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
           const files = list.filter((tp) => name(tp) === g);
           return chip(groupActive(g), `data-chg="tgroup" data-mode="${mode}" data-key="${esc(g)}"`, g, sum(files));
         }).join("");
+        const q = (s.subQuery || "").trim().toLowerCase();
         const activeSubList = list.filter((tp) => tp.group && groupActive(tp.group));
-        const subs = activeSubList
+        const filteredSubs = q ? activeSubList.filter((tp) => tp.label.toLowerCase().includes(q) || tp.group.toLowerCase().includes(q)) : activeSubList;
+        const subs = filteredSubs
           .map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0))
           .join("");
         return `<div class="row-h"><h3>Topic</h3><div><button class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div>
   <div class="chips pick">${topics}</div></section>
-  <section class="card"><div class="row-h"><h3>Subtopic</h3>${activeSubList.length ? `<div><button class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>` : ""}</div><div class="chips pick">${subs || '<p class="muted">Select a Topic above to choose specific subtopics.</p>'}</div>`;
+  <section class="card"><div class="row-h"><h3>Subtopic <small class="muted">(${filteredSubs.length})</small></h3>${activeSubList.length ? `<div><button class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>` : ""}</div>${activeSubList.length ? `<input type="search" class="subtopic-search" data-subsearch="${mode}" value="${esc(s.subQuery || "")}" placeholder="Search subtopics (even 1 word)…" autocomplete="off">` : ""}<div class="chips pick sub-scroll">${subs || '<p class="muted">' + (q ? 'No subtopics match your search.' : 'Select a Topic above to choose specific subtopics.') + '</p>'}</div>`;
       }
       A.tgroup = (el) => {
         const s = S.setup[el.dataset.mode];
@@ -5297,6 +5374,19 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
         savePrefs();
         rerender();
       };
+      document.addEventListener("input", (e) => {
+        const el = e.target.closest("[data-subsearch]");
+        if (!el) return;
+        const mode = el.dataset.subsearch;
+        const pos = el.selectionStart;
+        S.setup[mode].subQuery = el.value;
+        rerender();
+        const next = document.querySelector(`[data-subsearch="${mode}"]`);
+        if (next) {
+          next.focus();
+          try { next.setSelectionRange(pos, pos); } catch (_) {}
+        }
+      });
       const selectNum = (path, vals, cur, fmt) =>
         `<select data-chg="set" data-path="${path}" data-num>${vals.map((v) => `<option value="${v}"${sel(cur, v)}>${fmt ? fmt(v) : v}</option>`).join("")}</select>`;
       A.cat = (el) => {
@@ -5382,23 +5472,26 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
         modes.classList.add("open");
         modes.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
       };
+      const modeSeg = (mode) => {
+        const s = S.setup[mode];
+        const rnd_ = (s.mode || "random") === "random";
+        return `<div class="seg"><label class="${rnd_ ? "on" : ""}"><input type="radio" name="${mode}_m" data-chg="set" data-path="${mode}.mode" value="random"${rnd_ ? " checked" : ""}>${t("random_topics")}</label>
+        <label class="${rnd_ ? "" : "on"}"><input type="radio" name="${mode}_m" data-chg="set" data-path="${mode}.mode" value="selected"${rnd_ ? "" : " checked"}>${t("selected_topics")}</label></div>`;
+      };
       VIEWS.practice = () => {
         if (!Bank.topics.length) return noBank();
-        const s = S.setup.practice;
+        const s = S.setup.practice, rnd_ = (s.mode || "random") === "random";
         return `${modeTabs("practice")}<section class="card mode-head"><h1 class="pagetitle">${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p></section>
-  <section class="card"><h3>${t("category")}</h3>${pills("practice")}</section>
-  <section class="card">${topicPicker("practice")}</section>
+  <section class="card"><h3>${t("category")}</h3>${pills("practice", true)}${modeSeg("practice")}</section>
+  ${rnd_ ? "" : `<section class="card">${topicPicker("practice")}</section>`}
   <section class="card"><h3>Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
   <button class="btn primary big" data-act="start" data-mode="practice">${t("start")}</button>`;
       };
       VIEWS.drills = () => {
         if (!Bank.topics.length) return noBank();
-        const s = S.setup.drills,
-          rnd_ = s.mode === "random";
+        const s = S.setup.drills, rnd_ = (s.mode || "random") === "random";
         return `${modeTabs("drills")}<section class="card mode-head"><h1 class="pagetitle">${t("drills_t")}</h1><p class="muted">${t("drills_d", { min: CFG.drill.min, max: CFG.drill.max })}</p></section>
-  <section class="card"><h3>${t("category")}</h3>${pills("drills", true)}
-  <div class="seg"><label class="${rnd_ ? "on" : ""}"><input type="radio" name="dm" data-chg="set" data-path="drills.mode" value="random"${rnd_ ? " checked" : ""}>${t("random_topics")}</label>
-  <label class="${rnd_ ? "" : "on"}"><input type="radio" name="dm" data-chg="set" data-path="drills.mode" value="selected"${rnd_ ? "" : " checked"}>${t("selected_topics")}</label></div></section>
+  <section class="card"><h3>${t("category")}</h3>${pills("drills", true)}${modeSeg("drills")}</section>
   ${rnd_ ? "" : `<section class="card">${topicPicker("drills")}</section>`}
   <section class="card"><h3>Cognitive level</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label>
   <label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label></section>
@@ -5411,7 +5504,7 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
           mk = lsGet(MK, null);
         return `${modeTabs("mock")}<section class="card mode-head"><h1 class="pagetitle">${t("mock_t")}</h1><p class="muted">${t("mock_rules")}</p></section>
   ${mk ? `<div class="card resume"><div><b>${t("resume_card")}</b></div><button class="btn primary" data-act="mresume">${t("resume_exam")}</button></div>` : ""}
-  <section class="card"><h3>${t("category")}</h3>${pills("mock")}
+  <section class="card"><h3>${t("category")}</h3>${pills("mock", true)}
   <div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div>
   <p class="muted">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p></section>
   <button class="btn primary big" data-act="start" data-mode="mock">${t("start_exam")}</button>`;
@@ -5425,8 +5518,7 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
           `<label class="${s.pool === v ? "on" : ""}"><input type="radio" name="cp" data-chg="set" data-path="cards.pool" value="${v}"${s.pool === v ? " checked" : ""}>${lab}</label>`;
         return `${modeTabs("cards")}<section class="card mode-head"><h1 class="pagetitle">${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p></section>
   ${savedRun?.kind === "cards" && Array.isArray(savedRun.ids) && savedRun.ids.length ? `<div class="card resume"><div><b>${t("resume_study")}</b><p class="muted">${t("resume_question", { i: Math.min((savedRun.i || 0) + 1, savedRun.ids.length), n: savedRun.ids.length })}</p></div><button class="btn primary" data-act="resumerun">${t("resume_study")}</button></div>` : ""}
-  <section class="card"><h3>${t("pool")}</h3><div class="seg">${radio("all", t("pool_all"))}${radio("sel", t("pool_sel"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div>
-  ${s.pool === "mis" ? "" : `<h3>${t("category")}</h3>${pills("cards")}`}</section>
+  <section class="card"><h3>${t("category")}</h3>${s.pool === "mis" ? "" : pills("cards", true)}<div class="seg">${radio("all", t("random_topics"))}${radio("sel", t("selected_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div></section>
   ${s.pool === "sel" ? `<section class="card">${topicPicker("cards")}</section>` : ""}
   <section class="card grid2"><label>${t("cards_n")}${selectNum("cards.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label>
   <label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label></section>
@@ -5490,8 +5582,10 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
       A.start = async (el) => {
         const mode = el.dataset.mode;
         if (mode === "practice") {
-          const s = S.setup.practice,
-            pools = await gather(s.topics);
+          const s = S.setup.practice;
+          const pool = s.cat === "*" && !canEngMajor() ? Bank.topics.filter((x) => !isEngKey(x.key)) : Bank.byCat(s.cat);
+          const keys = (s.mode || "random") === "random" ? shuffle(pool.map((x) => x.key)).slice(0, CFG.randomTopics) : s.topics;
+          const pools = await gather(keys);
           if (!pools) return;
           const lvPool = s.lv && s.lv !== 'ALL' ? pools.flat().filter((q) => q.lv === s.lv) : pools.flat();
           const qs = shuffle(lvPool).slice(0, s.n);
@@ -6987,14 +7081,14 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
           const extras = r === "run"
             ? `<button class="btn sm${XT.cross ? " on" : ""}" data-act="xmode" aria-pressed="${XT.cross}">✂ Cross out</button><button class="btn sm" data-act="report">⚑ Report</button>`
             : "";
-          add(app, `<details class="study-tools"${XT.open ? " open" : ""}><summary class="btn sm">Reading &amp; tools</summary><div class="row"><button class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button class="btn sm" data-act="qsize" data-v="0.1">A+</button>${extras}</div></details>`);
+          add(app, `<details class="study-tools"${XT.open ? " open" : ""}><summary class="btn sm">Reading &amp; tools</summary><div class="row"><button class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button class="btn sm" data-act="qsize" data-v="0.1">A+</button><button class="btn sm" data-act="speak">🔊 Read aloud</button>${extras}</div></details>`);
         }
 
         if (r === "run" && S.run) {
           const it = S.run.items[S.run.i];
           app.querySelectorAll(".opt").forEach((b) => b.classList.toggle("cut", it.cut === it.ord[b.dataset.d] && !!it.hinted && !it.q.hint || !!it.x?.[b.dataset.d]));
         }
-        if (r === "home") add($(".home-s1"), `<button class="link" data-act="privacy">Privacy notice</button>`);
+        if (r === "home") add($(".home-s1"), `<button class="privacy-link" data-act="privacy">🔒 Privacy notice</button>`);
         if (r === "admin" && Cloud.admin) add(app, adTools());
       }
 
@@ -7135,7 +7229,7 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
         const app = $("#app"), cls = document.documentElement.classList;
         cls.toggle("hc", !!lsGet("let_hc", false));
         cls.toggle("dys", !!lsGet("let_dys", false));
-        if (r === "run" || r === "cardrun") app.insertAdjacentHTML("beforeend", `<button class="btn sm" data-act="speak">🔊 Read aloud</button>`);
+        // Read aloud is now placed side-by-side inside Reading & tools
         if (r === "progress") {
           const days = Array.from({ length: 35 }, (_, i) => {
             const dt = new Date(); dt.setDate(dt.getDate() - (34 - i));
