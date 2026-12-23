@@ -3589,6 +3589,50 @@ th {
 .lx-hero span { font-weight: 800; }
 .lx-row { display: flex; gap: 8px; }
 .lx-row input { flex: 1; min-width: 0; min-height: 46px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--flat-border); background: var(--flat-bg); color: var(--flat-text); font: inherit; }
+
+/* ===== UI polish ===== */
+:root { --r: 18px; --gap: 14px; }
+body { line-height: 1.55; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
+#app .card { border-radius: var(--r); padding: 18px; box-shadow: var(--flat-shadow); }
+#app .card h3 { margin: 0 0 10px; font-size: 1.05rem; }
+.btn, .chip, .opt { transition: transform .12s, box-shadow .12s, background-color .12s; }
+.btn { min-height: 44px; border-radius: 12px; font-weight: 700; }
+.btn:active, .chip:active, .opt:active { transform: scale(.98); }
+#app .opt { border-radius: 14px; min-height: 56px; }
+@media (hover: hover) { .opt:not(:disabled):hover, .card a.btn:hover { box-shadow: var(--flat-shadow-raised); } }
+:where(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid var(--flat-accent); outline-offset: 2px; }
+select, input[type="date"], textarea { border-radius: 12px; min-height: 44px; }
+.muted { line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* ===== My Journey ===== */
+.jhero { background: #0f1b3d; color: #fff; border-radius: 22px; padding: 20px; display: grid; gap: 14px; border: 1px solid #2a3d7e; }
+.jhero h1 { margin: 0; color: #fff; font-size: 1.5rem; }
+.jhero p { margin: 0; color: #cbd5f5; }
+.jweek { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 84px; }
+.jweek div { display: grid; justify-items: center; align-content: end; gap: 4px; height: 100%; font-size: 11px; color: #cbd5f5; }
+.jweek i { width: 100%; max-width: 28px; border-radius: 6px; background: #facc15; min-height: 4px; }
+.jweek i.zero { background: #2a3d7e; }
+.jtabs { position: sticky; top: 56px; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 0; margin: 6px 0; background: var(--flat-bg); }
+#app .stats4 { gap: 10px; }
+#app .stats4 > div { border-radius: 16px; padding: 14px 10px; border-top: 4px solid var(--flat-accent); }
+#app .stats4 b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+#app .journey-grid { gap: var(--gap); margin: var(--gap) 0; }
+.journey-grid > .card { scroll-margin-top: 130px; }
+.journey-grid .rowl { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--flat-border); }
+.journey-grid .rowl:last-of-type { border-bottom: 0; }
+.journey-grid .rowl > div:first-child { flex: 1; min-width: 0; }
+.journey-save { margin-top: var(--gap); border-radius: var(--r); }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; max-width: 280px; }
+.cal i { aspect-ratio: 1; border-radius: 6px; background: var(--flat-soft); }
+.cal i.on { background: #a16207; }
+.cal i.hi { background: #facc15; }
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tools .btn { display: flex; align-items: center; justify-content: center; text-align: center; }
+html.hc { filter: contrast(1.25); }
+html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
+#app .jhero a.btn { background: #facc15; border-color: #facc15; color: #0f1b3d; justify-content: center; text-align: center; }
 </style>
   </head>
   <body>
@@ -6266,8 +6310,20 @@ th {
                  <button class="btn sm bad" data-act="reset">${t("reset")}</button>
                </div>
              </section>`;
-        return `<h1 class="pagetitle">${t("prog_t")}</h1>
-  ${saveCard}
+        const peak = Math.max(goal, ...days7),
+          week = days7
+            .map((n, i) => {
+              const day = new Date(Date.now() - (6 - i) * 864e5).toLocaleDateString("en-PH", { weekday: "narrow" });
+              return `<div title="${n}"><span>${n || ""}</span><i class="${n ? "" : "zero"}" style="height:${Math.round((n / peak) * 44)}px"></i>${day}</div>`;
+            })
+            .join(""),
+          left = Math.max(0, goal - todayAnswers);
+        return `<header class="jhero">
+    <div><h1>${t("prog_t")}</h1><p>${left ? `${left} more to reach today’s goal of ${goal}.` : "Today’s goal is done. Great work!"}</p></div>
+    <div class="jweek" role="img" aria-label="Answers in the last 7 days: ${q7}">${week}</div>
+    <a class="btn accent" href="#/drills">${left ? "Practice now" : "Keep going"}</a>
+  </header>
+  <nav class="jtabs" aria-label="Sections">${[["Overview", 0], ["Topics", "weakest20"], ["Review", "misdrill"]].map(([l, to]) => `<button type="button" class="btn sm" data-act="jump" data-to="${to}">${l}</button>`).join("")}</nav>
   <div class="stats4"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
   <div class="journey-grid">
   ${readyCard.replace('class="card ready"', 'class="card"')}
@@ -6320,7 +6376,8 @@ th {
           .join("")
       : emptyCTA("No timed mock exams finished yet.", "#/mock", t("mock"))
   }</section>
-  <section class="card span2"><div class="row-h"><h3>Offline bank status</h3><button type="button" class="btn sm primary" data-act="cacheoffline">Download remaining topics for offline</button></div><div id="offlineStatus" class="offline-list">${Bank.topics.slice(0, 18).map((tp) => `<div class="offline-item${Bank.cache[tp.key] ? " cached" : ""}"><span>${esc(tp.label)}</span><b>${Bank.cache[tp.key] ? "Cached" : "Online"}</b></div>`).join("")}</div></section></div>`;
+  <section class="card span2"><div class="row-h"><h3>Offline bank status</h3><button type="button" class="btn sm primary" data-act="cacheoffline">Download remaining topics for offline</button></div><div id="offlineStatus" class="offline-list">${Bank.topics.slice(0, 18).map((tp) => `<div class="offline-item${Bank.cache[tp.key] ? " cached" : ""}"><span>${esc(tp.label)}</span><b>${Bank.cache[tp.key] ? "Cached" : "Online"}</b></div>`).join("")}</div></section></div>
+  ${saveCard}`;
       };
       A.removeSaved = (el) => {
         Store.d.saved[el.dataset.id] = { value: false, t: Date.now() };
@@ -6370,6 +6427,11 @@ th {
         beginRun("mistakes", qs, 0);
       };
 
+      A.jump = (el) => {
+        const to = el.dataset.to,
+          target = to === "0" ? $(".stats4") : (to === "weakest20" ? $('[data-act="weakest20"]') : [...document.querySelectorAll(".journey-grid h3")].find((h) => h.textContent.includes(t("mistakes_bank"))))?.closest(".card");
+        target?.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
       A.weakest20 = async () => {
         const rows = Object.entries(Store.d.top || {})
           .map(([k, [a, c]]) => ({ k, a, acc: pct(c, a) }))
@@ -6604,6 +6666,7 @@ th {
         if (r === "run") startTimer();
         if (r === "exam") startClock();
         decorate(r);
+        more(r);
       }
       function route() {
         const r = curRoute();
@@ -6822,6 +6885,8 @@ th {
         basePick(el);
         const res = r.res[r.i];
         if (!res) return;
+        const lv = lsGet("let_lv", {}), g = String(it.q.lv || "").toUpperCase();
+        if (g) { lv[g] = lv[g] || [0, 0]; lv[g][0]++; if (res.ok) lv[g][1]++; lsSet("let_lv", lv); }
         if (!res.ok) { const w = lsGet("let_wrong", {}); w[it.q.id] = (w[it.q.id] || 0) + 1; lsSet("let_wrong", w); }
         r.right = res.ok ? (r.right || 0) + 1 : 0;
         if (r.right >= 3 && (r.lives ?? 5) < 5) {
@@ -6923,6 +6988,92 @@ th {
           `<button class="btn" data-act="toolsload">Refresh</button>`
         );
       }
+
+      /* ---------- extras 2 ---------- */
+      var X2 = { x: 0, timer: 0, end: 0 };
+      function download(name, type, text) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type }));
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+      function more(r) {
+        const app = $("#app"), cls = document.documentElement.classList;
+        cls.toggle("hc", !!lsGet("let_hc", false));
+        cls.toggle("dys", !!lsGet("let_dys", false));
+        if (r === "run" || r === "cardrun") app.insertAdjacentHTML("beforeend", `<button class="btn sm" data-act="speak">🔊 Read aloud</button>`);
+        if (r === "progress") {
+          const days = Array.from({ length: 35 }, (_, i) => {
+            const dt = new Date(); dt.setDate(dt.getDate() - (34 - i));
+            const n = (Store.d.days[dayKey(dt)] || [0])[0];
+            return `<i class="${n ? (n >= 20 ? "hi" : "on") : ""}" title="${dt.toDateString()}: ${n}"></i>`;
+          }).join("");
+          const lv = lsGet("let_lv", {});
+          const level = ["LOTS", "HOTS"].map((k) => { const [a, c] = lv[k] || [0, 0]; return `<div><b>${a ? Math.round((c / a) * 100) + "%" : "—"}</b><span>${k} · ${a} answered</span></div>`; }).join("");
+          const html = `<section class="card"><h3>Study calendar</h3><div class="cal">${days}</div></section>
+            <section class="card"><h3>LOTS vs HOTS</h3><div class="stats4">${level}</div></section>
+            <section class="card"><h3>Tools</h3><div class="tools">
+              <button class="btn" data-act="timer">⏱ ${X2.timer ? "Stop focus timer" : "25-min focus timer"}</button>
+              <button class="btn" data-act="ics">📅 Add study reminders</button>
+              <button class="btn" data-act="pref" data-k="let_hc">High contrast</button>
+              <button class="btn" data-act="pref" data-k="let_dys">Easy-read spacing</button>
+              <button class="btn" data-act="welcome">What’s new</button>
+              <label class="btn">Import backup<input type="file" accept=".json" data-chg="imp" hidden></label>
+            </div></section>`;
+          const end = app.querySelector(".journey-save");
+          end ? end.insertAdjacentHTML("beforebegin", html) : app.insertAdjacentHTML("beforeend", html);
+        }
+        if (r === "admin" && Cloud.admin && XT.rows) app.insertAdjacentHTML("beforeend", `<button class="btn" data-act="repcsv">Export question reports</button>`);
+        if (r === "home" && !lsGet("let_seen2", false)) { lsSet("let_seen2", true); A.welcome(); }
+      }
+      A.welcome = () => modal(`<h3>Welcome to TARA-LETS</h3><p>Pick <b>Practice</b>, <b>Drills</b>, <b>Mock exam</b> or <b>Flashcards</b>. Track progress in <b>My Journey</b>.</p><p><b>New:</b> swipe flashcards, read aloud, study calendar, focus timer and backup import.</p><button class="btn primary" data-act="continuerun">Got it</button>`);
+      A.pref = (el) => { lsSet(el.dataset.k, !lsGet(el.dataset.k, false)); view(); };
+      A.speak = () => {
+        if (!window.speechSynthesis) return toast("Read aloud isn’t supported on this phone.");
+        if (speechSynthesis.speaking) return speechSynthesis.cancel();
+        const text = [...document.querySelectorAll("#app .qtext, #app .opt, #app .flipcard")].map((e) => e.innerText).join(". ");
+        speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      };
+      A.timer = () => {
+        if (X2.timer) { clearInterval(X2.timer); X2.timer = 0; toast("Timer stopped."); return view(); }
+        X2.end = Date.now() + 25 * 60000;
+        X2.timer = setInterval(() => {
+          if (Date.now() < X2.end) return;
+          clearInterval(X2.timer); X2.timer = 0; navigator.vibrate?.([200, 100, 200]);
+          modal(`<h3>⏱ Time for a 5-minute break</h3><button class="btn primary" data-act="continuerun">OK</button>`);
+        }, 1000);
+        toast("Focus timer started."); view();
+      };
+      A.ics = () => {
+        const exam = lsGet("let_examdate", "").replaceAll("-", "");
+        if (!exam) return toast("Set your LET exam date first.");
+        const today = dayKey().replaceAll("-", "");
+        download("let-study.ics", "text/calendar", ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TARA-LETS//EN", "BEGIN:VEVENT", "UID:taralets-study", `DTSTAMP:${today}T000000Z`, `DTSTART:${today}T190000`, "DURATION:PT30M", `RRULE:FREQ=DAILY;UNTIL=${exam}T235959`, "SUMMARY:TARA-LETS review", "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
+      };
+      A.imp = async (el) => {
+        try {
+          const d = JSON.parse(await el.files[0].text());
+          if (!Array.isArray(d.tot) || typeof d.days !== "object" || typeof d.top !== "object") throw 0;
+          if (!confirm("Replace the progress on this device with the backup?")) return;
+          Store.d = Object.assign(Store.blank(), d);
+          Store.save(); view(); toast("Backup imported.");
+        } catch (_) { toast("That file is not a TARA-LETS backup."); }
+      };
+      A.repcsv = () => {
+        const cell = (v) => `"${String(v ?? "").replace(/^([=+\-@])/, "'$1").replaceAll('"', '""')}"`;
+        download("question-reports.csv", "text/csv", [["Question ID", "Question", "Note", "Fixed"], ...XT.rows.rep.map((x) => [x.qid, x.q, x.note, x.done])].map((r) => r.map(cell).join(",")).join("\r\n"));
+      };
+      document.addEventListener("touchstart", (e) => { X2.x = e.target.closest?.(".flipcard") ? e.touches[0].clientX : 0; }, { passive: true });
+      document.addEventListener("touchend", (e) => {
+        const dx = X2.x ? e.changedTouches[0].clientX - X2.x : 0;
+        X2.x = 0;
+        if (Math.abs(dx) < 80) return;
+        const marks = document.querySelectorAll('[data-act="cmark"]');
+        if (!marks.length) return toast("Flip the card first, then swipe.");
+        e.preventDefault();
+        marks[dx > 0 ? marks.length - 1 : 0].click();
+      });
 
       /* ---------- keyboard shortcuts ---------- */
       document.addEventListener("keydown", (e) => {
