@@ -23,7 +23,7 @@ function parse(text) {
   return rows.filter(r => r.some(x => x.trim()));
 }
 
-const files = readdirSync(dir).filter(f => /\.tsv$/i.test(f) && !SKIP(f)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+const files = readdirSync(dir, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => /\.tsv$/i.test(f) && !SKIP(f.split('/').pop())).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 const out = []; let warnings = 0, total = 0;
 for (const file of files) {
   const rows = parse(readFileSync(join(dir, file), 'utf8'));
@@ -33,7 +33,7 @@ for (const file of files) {
   const qi = hs.findIndex(h => /^question/.test(h));
   const items = missing ? 0 : rows.slice(1).filter(r => (r[qi] || '').trim()).length;
   if (missing) { warnings++; console.log(`::warning file=data/${file}::Missing required columns (Question, Option A-D). File ignored.`); }
-  else if (!/^[^-]+-.+/.test(file.replace(/\.tsv$/i, ''))) console.log(`::notice file=data/${file}::Name should look like Category-Topic.tsv (e.g. GenEd-Rizal.tsv).`);
+  else if (!/^[^-]+-.+/.test(file.replace(/\.tsv$/i, '').replaceAll('/', '-'))) console.log(`::notice file=data/${file}::Name should look like Category-Topic.tsv (e.g. GenEd-Rizal.tsv).`);
   out.push({ file, items }); total += items;
 }
 writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ generated: new Date().toISOString(), files: out.filter(f => f.items > 0) }, null, 2) + '\n');

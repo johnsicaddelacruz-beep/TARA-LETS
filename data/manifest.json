@@ -1,36 +1,36 @@
 {
-  "generated": "2026-12-23T00:07:07.872Z",
+  "generated": "2026-12-23T00:31:44.560Z",
   "files": [
     {
-      "file": "EngMajor-English-Majorship--Structure-of-English.tsv",
+      "file": "EngMajor/English-Majorship/Structure-of-English.tsv",
       "items": 283
     },
     {
-      "file": "GenEd-Ethics--High-Yield.tsv",
+      "file": "GenEd/Ethics/High-Yield.tsv",
       "items": 20
     },
     {
-      "file": "GenEd-Life-and-Works-of-Rizal.tsv",
+      "file": "GenEd/Life-and-Works-of-Rizal.tsv",
       "items": 204
     },
     {
-      "file": "GenEd-Mathematics.tsv",
+      "file": "GenEd/Mathematics/General.tsv",
       "items": 300
     },
     {
-      "file": "GenEd-PH-History.tsv",
+      "file": "GenEd/PH-History.tsv",
       "items": 270
     },
     {
-      "file": "GenEd-Understanding-the-Self--General-Review.tsv",
+      "file": "GenEd/Understanding-the-Self/General-Review.tsv",
       "items": 300
     },
     {
-      "file": "GenEd-Understanding-the-Self--Perspectives.tsv",
+      "file": "GenEd/Understanding-the-Self/Perspectives.tsv",
       "items": 30
     },
     {
-      "file": "ProfEd-Learning-Theories.tsv",
+      "file": "ProfEd/Learning-Theories.tsv",
       "items": 8
     }
   ]

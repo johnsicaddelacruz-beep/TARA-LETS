@@ -4414,7 +4414,9 @@ th {
             return b.length ? { group: clean(a), label: clean(b.join(" ")) } : { group: "", label: clean(a) };
           };
           this.topics = files.map((f) => {
-            const key = f.file.replace(/\.tsv$/i, ""),
+            const [c0, ...names] = f.file.replace(/\.tsv$/i, "").split("/"),
+              keep = names.length > 1 && names.at(-1) === "General" ? names.slice(0, -1) : names,
+              key = names.length ? `${c0}-${keep.join("--")}` : c0,
               i = key.indexOf("-"),
               pre = i > 0 ? key.slice(0, i) : key;
             let cat = map.get(pre.toLowerCase());
@@ -4427,7 +4429,7 @@ th {
               key,
               file: f.file,
               cat: cat.id,
-              ...topicName(i > 0 ? key.slice(i + 1) : key),
+              ...topicName(names.length > 1 ? names.join("--") : i > 0 ? key.slice(i + 1) : key),
               n: f.items || 0,
             };
           });
@@ -4476,7 +4478,7 @@ th {
           if (this.cache[key]) return this.cache[key];
           const tp = this.topic(key);
           if (!tp) throw Error("Unknown topic " + key);
-          const r = await fetch("data/" + encodeURIComponent(tp.file));
+          const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/"));
           if (!r.ok) throw Error("HTTP " + r.status + " " + tp.file);
           const res = toQuestions(parseTsv(await r.text()), key);
           this.cache[key] = res.qs;
@@ -7314,7 +7316,7 @@ th {
         for (const tp of Bank.topics) {
           try {
             const res = toQuestions(
-              parseTsv(await (await fetch("data/" + encodeURIComponent(tp.file), { cache: "no-cache" })).text()),
+              parseTsv(await (await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/"), { cache: "no-cache" })).text()),
               tp.key,
             );
             rows.push({

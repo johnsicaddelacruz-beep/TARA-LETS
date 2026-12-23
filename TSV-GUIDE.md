@@ -23,20 +23,16 @@ Check the current PRC TOS for your subject, since the mix can differ.
 - **Problem-solving or computational:** multi-step calculations using formulas or standards.
 - **Negative or best-answer:** stems with EXCEPT, NOT, MOST likely or BEST action, where more than one choice may seem plausible.
 
-## 1. Name the file
+## 1. Put the file in its folder
 
-`Category-Topic--Subtopic.tsv`
-
-Example: `EngMajor-Structure-of-English--Basic-Sentence-Patterns.tsv`
-
-| Part | Rule |
+| You have | Path |
 |---|---|
-| Category | `GenEd`, `ProfEd` or `EngMajor`. `EngMajor` files are locked; the others are open |
-| Topic | Single hyphens between words |
-| `--` | Two hyphens before the subtopic |
-| Subtopic | Single hyphens between words |
+| A topic only | `data/GenEd/PH-History.tsv` |
+| A topic with subtopics | `data/GenEd/Mathematics/Algebra.tsv` |
 
-A file without `--` still works, with no topic heading. Renaming a file resets students' history for it.
+Categories are `GenEd`, `ProfEd` and `EngMajor` (locked). Use hyphens between words.
+
+`General.tsv` inside a topic folder keeps the history of the old topic-only file. When a topic gets subtopics, move `Mathematics.tsv` to `Mathematics/General.tsv`. Changing the category, topic or subtopic spelling resets history.
 
 ## 2. Fill in the 17 columns
 
@@ -61,8 +57,8 @@ Flashcards use LOTS rows only, so leave both flashcard columns blank for HOTS. I
 1. File → Import → Upload `template.tsv`, with Tab as the separator.
 2. Keep the header row and replace the sample rows.
 3. File → Download → Tab-separated values (.tsv).
-4. Rename the file as in step 1.
-5. On GitHub, upload it into `data/` and commit. The question list is rebuilt on deploy.
+4. Name the file as in step 1.
+5. On GitHub, upload it into its folder under `data/` and commit. The question list is rebuilt on deploy.
 
 ## 4. Check before uploading
 
