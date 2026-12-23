@@ -3606,6 +3606,101 @@ select, input[type="date"], textarea { border-radius: 12px; min-height: 44px; }
 .muted { line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
+/* ===== Top bar fix (prevents 2-row wrapping) ===== */
+.top-in .tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.top-in .pillbtn, .top-in .round { flex: none; white-space: nowrap; }
+
+/* ===== Offline bank scrollable container ===== */
+.offline-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+}
+.offline-list::-webkit-scrollbar { width: 6px; }
+.offline-list::-webkit-scrollbar-thumb { background: var(--flat-border); border-radius: 999px; }
+
+/* ===== Study Calendar (enhanced heatmap) ===== */
+.cal-wrap { display: grid; gap: 8px; }
+.cal-head, .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 320px; }
+.cal-head span { text-align: center; font-size: 10px; font-weight: 700; color: var(--flat-muted); }
+.cal i { aspect-ratio: 1; border-radius: 6px; background: var(--flat-soft); border: 1px solid var(--flat-border); }
+.cal i.on { background: #a16207; border-color: #a16207; }
+.cal i.hi { background: #facc15; border-color: #eab308; }
+.cal-legend { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--flat-muted); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.cal-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; background: var(--flat-soft); border: 1px solid var(--flat-border); }
+.cal-legend i.on { background: #a16207; border-color: #a16207; }
+.cal-legend i.hi { background: #facc15; border-color: #eab308; }
+
+/* ===== LOTS vs HOTS Dashboard ===== */
+.lv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .lv-grid { grid-template-columns: 1fr; } }
+.lv-card {
+  border: 1px solid var(--flat-border);
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--flat-bg);
+  display: grid;
+  gap: 8px;
+}
+.lv-card.lots { border-top: 4px solid #38bdf8; }
+.lv-card.hots { border-top: 4px solid #facc15; }
+.lv-top { display: flex; justify-content: space-between; align-items: baseline; }
+.lv-top span { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--flat-muted); }
+.lv-top b { font-size: 26px; font-variant-numeric: tabular-nums; }
+.lv-bar { height: 8px; border-radius: 999px; background: var(--flat-border); overflow: hidden; }
+.lv-bar i { display: block; height: 100%; border-radius: 999px; }
+.lv-card.lots .lv-bar i { background: #38bdf8; }
+.lv-card.hots .lv-bar i { background: #facc15; }
+.lv-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--flat-muted); }
+
+/* ===== Welcome Modal ===== */
+.welcome-modal { display: grid; gap: 14px; text-align: left; }
+.welcome-badge {
+  display: inline-block; width: fit-content;
+  font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(250, 204, 21, 0.2); color: var(--flat-yellow); border: 1px solid rgba(250, 204, 21, 0.5);
+}
+:root:not([data-theme="dark"]) .welcome-badge { background: var(--flat-navy); color: var(--flat-yellow); border-color: var(--flat-navy); }
+.welcome-modal h3 { margin: 0; font-size: 22px; color: var(--flat-text); text-transform: none; letter-spacing: -0.02em; }
+.welcome-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.welcome-item {
+  border: 1px solid var(--flat-border); border-radius: 10px; padding: 10px;
+  background: var(--flat-bg); font-size: 12.5px; line-height: 1.35;
+}
+.welcome-item b { display: block; font-size: 13px; margin-bottom: 2px; color: var(--flat-text); }
+.welcome-new {
+  border: 1px dashed var(--flat-border); border-radius: 10px; padding: 10px 12px;
+  background: var(--flat-soft); font-size: 12.5px; color: var(--flat-muted);
+}
+.welcome-new b { color: var(--flat-text); }
+
+/* ===== Admin Dashboard ===== */
+.ad-head {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 16px 18px; border-radius: 14px; background: var(--flat-navy); color: #fff;
+  border: 1px solid var(--flat-yellow); margin-bottom: 12px;
+}
+.ad-head h1 { margin: 0; color: #fff; font-size: 22px; }
+.ad-head p { margin: 2px 0 0; font-size: 13px; color: #cbd5f5; }
+.ad-tabs {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 6px; margin: 10px 0 14px;
+}
+.ad-tabs .pill { white-space: nowrap; flex: none; }
+.ad-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ad-kpi > div {
+  background: var(--flat-surface); border: 1px solid var(--flat-border); border-radius: 12px;
+  padding: 14px; border-left: 4px solid var(--flat-yellow);
+}
+.ad-kpi b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+.ad-kpi span { font-size: 12px; color: var(--flat-muted); }
+
 /* ===== My Journey ===== */
 .jhero { background: #0f1b3d; color: #fff; border-radius: 22px; padding: 20px; display: grid; gap: 14px; border: 1px solid #2a3d7e; }
 .jhero h1 { margin: 0; color: #fff; font-size: 1.5rem; }
@@ -3624,12 +3719,8 @@ select, input[type="date"], textarea { border-radius: 12px; min-height: 44px; }
 .journey-grid .rowl:last-of-type { border-bottom: 0; }
 .journey-grid .rowl > div:first-child { flex: 1; min-width: 0; }
 .journey-save { margin-top: var(--gap); border-radius: var(--r); }
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; max-width: 280px; }
-.cal i { aspect-ratio: 1; border-radius: 6px; background: var(--flat-soft); }
-.cal i.on { background: #a16207; }
-.cal i.hi { background: #facc15; }
-.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tools .btn { display: flex; align-items: center; justify-content: center; text-align: center; }
+.jtools { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.jtools .btn { display: flex; align-items: center; justify-content: center; text-align: center; }
 html.hc { filter: contrast(1.25); }
 html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
 #app .jhero a.btn { background: #facc15; border-color: #facc15; color: #0f1b3d; justify-content: center; text-align: center; }
@@ -5141,30 +5232,68 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
       }
       function topicPicker(mode) {
         const s = S.setup[mode];
+        s.groups = s.groups || [];
         if (s.cat === "EngMajor" && !canEngMajor()) return engLockNotice();
         const list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
         const name = (tp) => tp.group || tp.label;
         const names = [...new Set(list.map(name))];
         const picked = (tp) => s.topics.includes(tp.key);
+        const groupActive = (g) => {
+          const files = list.filter((tp) => name(tp) === g);
+          return s.groups.includes(g) || files.some(picked);
+        };
         const chip = (on, attrs, text, n) =>
           `<label class="chip${on ? " on" : ""}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><span>${esc(text)}</span><small>${n}</small></label>`;
         const sum = (a) => a.reduce((x, tp) => x + (tp.n || 0), 0);
         const topics = names.map((g) => {
           const files = list.filter((tp) => name(tp) === g);
-          return chip(files.some(picked), `data-chg="tgroup" data-mode="${mode}" data-key="${esc(g)}"`, g, sum(files));
+          return chip(groupActive(g), `data-chg="tgroup" data-mode="${mode}" data-key="${esc(g)}"`, g, sum(files));
         }).join("");
-        const subs = list.filter((tp) => tp.group && list.some((x) => name(x) === tp.group && picked(x)))
-          .map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0)).join("");
+        const activeSubList = list.filter((tp) => tp.group && groupActive(tp.group));
+        const subs = activeSubList
+          .map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0))
+          .join("");
         return `<div class="row-h"><h3>Topic</h3><div><button class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div>
   <div class="chips pick">${topics}</div></section>
-  <section class="card"><h3>Subtopic</h3><div class="chips pick">${subs || '<p class="muted">No subtopics for the selected topics.</p>'}</div>`;
+  <section class="card"><div class="row-h"><h3>Subtopic</h3>${activeSubList.length ? `<div><button class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>` : ""}</div><div class="chips pick">${subs || '<p class="muted">Select a Topic above to choose specific subtopics.</p>'}</div>`;
       }
       A.tgroup = (el) => {
         const s = S.setup[el.dataset.mode];
-        const keys = Bank.byCat(s.cat).filter((tp) => (tp.group || tp.label) === el.dataset.key && (canEngMajor() || !isEngKey(tp.key))).map((tp) => tp.key);
-        const any = keys.some((k) => s.topics.includes(k));
-        s.topics = s.topics.filter((k) => !keys.includes(k));
-        if (!any) s.topics.push(...keys);
+        s.groups = s.groups || [];
+        const g = el.dataset.key;
+        const files = Bank.byCat(s.cat).filter((tp) => (tp.group || tp.label) === g && (canEngMajor() || !isEngKey(tp.key)));
+        const hasGroup = files.some((tp) => tp.group);
+        if (hasGroup) {
+          // Toggle the group container ONLY — do not auto-select all subtopics
+          if (s.groups.includes(g)) {
+            s.groups = s.groups.filter((x) => x !== g);
+            const keys = files.map((tp) => tp.key);
+            s.topics = s.topics.filter((k) => !keys.includes(k));
+          } else {
+            s.groups.push(g);
+          }
+        } else {
+          // Standalone topic with no subtopics toggles directly
+          const keys = files.map((tp) => tp.key);
+          const any = keys.some((k) => s.topics.includes(k));
+          s.topics = s.topics.filter((k) => !keys.includes(k));
+          if (!any) s.topics.push(...keys);
+        }
+        savePrefs();
+        rerender();
+      };
+      A.suball = (el) => {
+        const s = S.setup[el.dataset.mode];
+        s.groups = s.groups || [];
+        const list = Bank.byCat(s.cat).filter((tp) => tp.group && (canEngMajor() || !isEngKey(tp.key)));
+        const visible = list.filter((tp) => s.groups.includes(tp.group) || s.topics.includes(tp.key));
+        visible.forEach((tp) => { if (!s.topics.includes(tp.key)) s.topics.push(tp.key); });
+        savePrefs();
+        rerender();
+      };
+      A.subnone = (el) => {
+        const s = S.setup[el.dataset.mode];
+        s.topics = [];
         savePrefs();
         rerender();
       };
@@ -5192,12 +5321,16 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
       };
       A.tpall = (el) => {
         const s = S.setup[el.dataset.mode];
-        s.topics = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key)).map((x) => x.key);
+        const list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
+        s.groups = [...new Set(list.filter((tp) => tp.group).map((tp) => tp.group))];
+        s.topics = list.map((x) => x.key);
         savePrefs();
         rerender();
       };
       A.tpnone = (el) => {
-        S.setup[el.dataset.mode].topics = [];
+        const s = S.setup[el.dataset.mode];
+        s.groups = [];
+        s.topics = [];
         savePrefs();
         rerender();
       };
@@ -6376,7 +6509,7 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
           .join("")
       : emptyCTA("No timed mock exams finished yet.", "#/mock", t("mock"))
   }</section>
-  <section class="card span2"><div class="row-h"><h3>Offline bank status</h3><button type="button" class="btn sm primary" data-act="cacheoffline">Download remaining topics for offline</button></div><div id="offlineStatus" class="offline-list">${Bank.topics.slice(0, 18).map((tp) => `<div class="offline-item${Bank.cache[tp.key] ? " cached" : ""}"><span>${esc(tp.label)}</span><b>${Bank.cache[tp.key] ? "Cached" : "Online"}</b></div>`).join("")}</div></section></div>
+  <section class="card span2"><div class="row-h"><h3>Offline bank status <small class="muted">(${Bank.topics.filter((tp) => Bank.cache[tp.key]).length}/${Bank.topics.length} cached)</small></h3><button type="button" class="btn sm primary" data-act="cacheoffline">Download remaining</button></div><div id="offlineStatus" class="offline-list">${Bank.topics.map((tp) => `<div class="offline-item${Bank.cache[tp.key] ? " cached" : ""}"><span>${esc(tp.label)}</span><b>${Bank.cache[tp.key] ? "Cached" : "Online"}</b></div>`).join("")}</div></section></div>
   ${saveCard}`;
       };
       A.removeSaved = (el) => {
@@ -7007,27 +7140,49 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
           const days = Array.from({ length: 35 }, (_, i) => {
             const dt = new Date(); dt.setDate(dt.getDate() - (34 - i));
             const n = (Store.d.days[dayKey(dt)] || [0])[0];
-            return `<i class="${n ? (n >= 20 ? "hi" : "on") : ""}" title="${dt.toDateString()}: ${n}"></i>`;
+            return `<i class="${n ? (n >= 20 ? "hi" : "on") : ""}" title="${dt.toDateString()}: ${n} answered"></i>`;
           }).join("");
           const lv = lsGet("let_lv", {});
-          const level = ["LOTS", "HOTS"].map((k) => { const [a, c] = lv[k] || [0, 0]; return `<div><b>${a ? Math.round((c / a) * 100) + "%" : "—"}</b><span>${k} · ${a} answered</span></div>`; }).join("");
-          const html = `<section class="card"><h3>Study calendar</h3><div class="cal">${days}</div></section>
-            <section class="card"><h3>LOTS vs HOTS</h3><div class="stats4">${level}</div></section>
-            <section class="card"><h3>Tools</h3><div class="tools">
+          const level = ["LOTS", "HOTS"].map((k) => {
+            const [a, c] = lv[k] || [0, 0];
+            const p = a ? Math.round((c / a) * 100) : 0;
+            const desc = k === "LOTS" ? "Remember · Understand · Apply" : "Analyze · Evaluate · Create";
+            return `<div class="lv-card ${k.toLowerCase()}">
+              <div class="lv-top"><span>${k}</span><b>${a ? p + "%" : "—"}</b></div>
+              <div class="lv-bar"><i style="width:${a ? p : 0}%"></i></div>
+              <div class="lv-meta"><span>${desc}</span><span>${a} answered</span></div>
+            </div>`;
+          }).join("");
+          const html = `<div class="journey-grid">
+            <section class="card"><h3>Study calendar (last 35 days)</h3><div class="cal-wrap"><div class="cal-head"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cal">${days}</div><div class="cal-legend"><span><i></i>0</span><span><i class="on"></i>1–19</span><span><i class="hi"></i>20+</span></div></div></section>
+            <section class="card"><h3>LOTS vs HOTS</h3><div class="lv-grid">${level}</div></section>
+            <section class="card span2"><h3>Tools</h3><div class="jtools">
               <button class="btn" data-act="timer">⏱ ${X2.timer ? "Stop focus timer" : "25-min focus timer"}</button>
-              <button class="btn" data-act="ics">📅 Add study reminders</button>
+              <button class="btn" data-act="ics">📅 Study reminders</button>
               <button class="btn" data-act="pref" data-k="let_hc">High contrast</button>
               <button class="btn" data-act="pref" data-k="let_dys">Easy-read spacing</button>
               <button class="btn" data-act="welcome">What’s new</button>
               <label class="btn">Import backup<input type="file" accept=".json" data-chg="imp" hidden></label>
-            </div></section>`;
+            </div></section>
+          </div>`;
           const end = app.querySelector(".journey-save");
           end ? end.insertAdjacentHTML("beforebegin", html) : app.insertAdjacentHTML("beforeend", html);
         }
         if (r === "admin" && Cloud.admin && XT.rows) app.insertAdjacentHTML("beforeend", `<button class="btn" data-act="repcsv">Export question reports</button>`);
         if (r === "home" && !lsGet("let_seen2", false)) { lsSet("let_seen2", true); A.welcome(); }
       }
-      A.welcome = () => modal(`<h3>Welcome to TARA-LETS</h3><p>Pick <b>Practice</b>, <b>Drills</b>, <b>Mock exam</b> or <b>Flashcards</b>. Track progress in <b>My Journey</b>.</p><p><b>New:</b> swipe flashcards, read aloud, study calendar, focus timer and backup import.</p><button class="btn primary" data-act="continuerun">Got it</button>`);
+      A.welcome = () => modal(`<div class="welcome-modal">
+        <span class="welcome-badge">What’s New</span>
+        <h3>Welcome to TARA-LETS!</h3>
+        <div class="welcome-grid">
+          <div class="welcome-item"><b>Practice</b>Rationale after every question.</div>
+          <div class="welcome-item"><b>Drills</b>Fast 10–30 item sets with timers.</div>
+          <div class="welcome-item"><b>Mock Exam</b>150-item timed simulation.</div>
+          <div class="welcome-item"><b>Flashcards</b>LOTS-only active recall deck.</div>
+        </div>
+        <div class="welcome-new"><b>New updates:</b> Swipe flashcards, read aloud, 35-day study calendar, 25-min focus timer, and JSON backup import in <b>My Journey</b>.</div>
+        <button class="btn primary big" style="margin:0" data-act="continuerun">Got it, let’s review</button>
+      </div>`);
       A.pref = (el) => { lsSet(el.dataset.k, !lsGet(el.dataset.k, false)); view(); };
       A.speak = () => {
         if (!window.speechSynthesis) return toast("Read aloud isn’t supported on this phone.");
@@ -7205,7 +7360,8 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
           content: adContent,
           settings: adSettings,
         }[AD.tab]();
-        return `<h1>Admin dashboard</h1><div class="pills">${tab("overview", "Overview")}${tab("students", "Students")}${tab("access", "EngMajor access")}${tab("content", "Content check")}${tab("settings", "Settings")}</div>${body}`;
+        return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Manage students, EngMajor unlocks, TSV health, and app settings.</p></div><button class="btn sm primary" data-act="adload"${AD.busy ? " disabled" : ""}>${AD.busy ? "Loading…" : "↻ Refresh data"}</button></header>
+        <div class="ad-tabs">${tab("overview", "Overview")}${tab("students", "Students")}${tab("access", "EngMajor access")}${tab("content", "Content check")}${tab("settings", "Settings")}</div>${body}`;
       };
       A.adtab = (el) => {
         AD.tab = el.dataset.v;
@@ -7264,7 +7420,7 @@ html.dys #app { letter-spacing: .04em; word-spacing: .12em; line-height: 1.8; }
           .map(([k, v]) => [k, pct(v[1], v[0]), v[0]])
           .sort((x, y) => x[1] - y[1])
           .slice(0, 12);
-        return `<div class="stats4"><div><b>${R.length}</b><span>Students</span></div><div><b>${active}</b><span>Active (7 days)</span></div><div><b>${pct(c, a)}%</b><span>Avg accuracy</span></div><div><b>${mN ? pct(mP, mN) + "%" : "—"}</b><span>Mock pass rate (${mN})</span></div></div>
+        return `<div class="ad-kpi"><div><b>${R.length}</b><span>Students</span></div><div><b>${active}</b><span>Active (7 days)</span></div><div><b>${pct(c, a)}%</b><span>Avg accuracy</span></div><div><b>${mN ? pct(mP, mN) + "%" : "—"}</b><span>Mock pass rate (${mN})</span></div></div>
   <section class="card"><h3>EngMajor unlocks</h3><p class="muted">Approved accounts in <code>userAccess</code>: <b>${unlockedCount}</b></p></section>
   <section class="card"><h3>Weakest topics across all students</h3>${weak.length ? weak.map(([k, p, n]) => bar(Bank.label(k), p, `${p}% · ${n}`)).join("") : '<p class="muted">Not enough data yet.</p>'}</section>
   <button class="btn" data-act="adload">Refresh</button>`;
