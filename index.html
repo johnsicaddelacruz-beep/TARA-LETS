@@ -145,103 +145,140 @@
         .top-in .tools > .round { width: 38px; height: 38px; min-width: 38px; padding: 0; border-radius: 50%; }
         .top-in .tools > .round img { width: 100%; height: 100%; border-radius: 50%; }
         .top-in .tools > .pillbtn { height: 38px; padding: 0 12px; border-radius: 12px; }
-      }      .burger-btn { display: none; width: 42px; height: 40px; border-radius: 12px; border: 1px solid var(--flat-border); background: var(--flat-soft); color: var(--flat-text); align-items: center; justify-content: center; cursor: pointer; flex: none; }
-      .nav-lbl, .drawer-sec, .drawer-chev, .drawer-profile { display: none; }
+      }      .top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+      .desk-signin {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        background: var(--flat-yellow);
+        color: #101B3D;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .desk-signin.is-user {
+        background: var(--flat-soft);
+        color: var(--flat-text);
+        border-color: var(--flat-border);
+        padding: 0 12px 0 6px;
+      }
+      .desk-signin img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
+      .desk-signin svg { width: 16px; height: 16px; flex: none; }
+      .burger-btn {
+        display: inline-flex;
+        width: 42px;
+        height: 40px;
+        border-radius: 12px;
+        border: 1px solid var(--flat-border);
+        background: var(--flat-soft);
+        color: var(--flat-text);
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex: none;
+      }
+      .top-in .tools {
+        display: none;
+        position: fixed;
+        top: 62px;
+        right: max(12px, calc((100vw - 900px) / 2 + 14px));
+        width: min(360px, calc(100vw - 24px));
+        max-height: calc(100dvh - 142px);
+        overflow-y: auto;
+        z-index: 50;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 14px;
+        border-radius: 20px;
+        background: var(--flat-surface);
+        border: 1px solid var(--flat-border);
+        box-shadow: var(--flat-shadow-raised);
+      }
+      .top-in.menu-open .tools { display: flex; }
+      .drawer-profile {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--flat-bg);
+        border: 1px solid var(--flat-border);
+        margin-bottom: 12px;
+      }
+      .drawer-profile-ava {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+        background: var(--flat-yellow);
+        color: #101B3D;
+        font-weight: 900;
+        overflow: hidden;
+      }
+      .drawer-profile-ava img { width: 100%; height: 100%; object-fit: cover; }
+      .drawer-profile-meta { min-width: 0; flex: 1; text-align: left; }
+      .drawer-profile-meta b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .drawer-profile-meta span { display: block; font-size: 12px; color: var(--flat-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .drawer-sec {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--flat-muted);
+        padding: 10px 4px 6px;
+        text-align: left;
+      }
+      .drawer-group {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--flat-border);
+        border-radius: 14px;
+        background: var(--flat-surface);
+        overflow: hidden;
+      }
+      .drawer-group > button:not([hidden]) {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+        width: 100%;
+        height: auto;
+        min-height: 50px;
+        padding: 12px 14px;
+        border: 0;
+        border-bottom: 1px solid var(--flat-border);
+        border-radius: 0;
+        background: transparent;
+        color: var(--flat-text);
+        box-shadow: none !important;
+        text-align: left;
+      }
+      .drawer-group > button:last-child { border-bottom: 0; }
+      .drawer-group > button:active { background: var(--flat-soft); }
+      .drawer-group > button svg { width: 18px; height: 18px; flex: none; color: var(--flat-muted); }
+      .drawer-group > button .sun,
+      .drawer-group > button .moon { display: none; }
+      .drawer-group > button img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; }
+      .tool-short { display: none; }
+      .nav-lbl { display: inline; font-size: 13.5px; font-weight: 600; }
       .top-in .tools .tool-sub { font-size: 12px; font-weight: 600; color: var(--flat-muted); margin-left: auto; }
+      .drawer-chev { display: inline-flex; color: var(--flat-muted); font-size: 15px; line-height: 1; }
+      .drawer-group > button .tool-sub + .drawer-chev { margin-left: 6px; }
+      .drawer-group > button .nav-lbl + .drawer-chev { margin-left: auto; }
       @media (max-width: 640px) {
         .top-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 12px; }
         .brand { min-width: 0; width: 100%; justify-content: center; }
         .brand .logo { width: 100%; text-align: center; padding: 9px 14px; font-size: 15px; border-radius: 12px; }
-        .burger-btn { display: inline-flex; }
-        .top-in .tools {
-          display: none;
-          position: fixed;
-          top: 62px;
-          left: 12px;
-          right: 12px;
-          max-height: calc(100dvh - 142px);
-          overflow-y: auto;
-          z-index: 50;
-          flex-direction: column;
-          align-items: stretch;
-          gap: 0;
-          padding: 14px;
-          border-radius: 20px;
-          background: var(--flat-surface);
-          border: 1px solid var(--flat-border);
-          box-shadow: var(--flat-shadow-raised);
-        }
-        .top-in.menu-open .tools { display: flex; }
-        .drawer-profile {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 12px 14px;
-          border-radius: 14px;
-          background: var(--flat-bg);
-          border: 1px solid var(--flat-border);
-          margin-bottom: 12px;
-        }
-        .drawer-profile-ava {
-          width: 44px;
-          height: 44px;
-          border-radius: 50%;
-          flex: none;
-          display: grid;
-          place-items: center;
-          background: var(--flat-yellow);
-          color: #101B3D;
-          font-weight: 900;
-          overflow: hidden;
-        }
-        .drawer-profile-ava img { width: 100%; height: 100%; object-fit: cover; }
-        .drawer-profile-meta { min-width: 0; flex: 1; text-align: left; }
-        .drawer-profile-meta b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .drawer-profile-meta span { display: block; font-size: 12px; color: var(--flat-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .drawer-sec {
-          display: block;
-          font-size: 11.5px;
-          font-weight: 600;
-          color: var(--flat-muted);
-          padding: 10px 4px 6px;
-          text-align: left;
-        }
-        .drawer-group {
-          display: flex;
-          flex-direction: column;
-          border: 1px solid var(--flat-border);
-          border-radius: 14px;
-          background: var(--flat-surface);
-          overflow: hidden;
-        }
-        .drawer-group > button:not([hidden]) {
-          display: flex;
-          align-items: center;
-          justify-content: flex-start;
-          gap: 12px;
-          width: 100%;
-          height: auto;
-          min-height: 50px;
-          padding: 12px 14px;
-          border: 0;
-          border-bottom: 1px solid var(--flat-border);
-          border-radius: 0;
-          background: transparent;
-          color: var(--flat-text);
-          box-shadow: none !important;
-          text-align: left;
-        }
-        .drawer-group > button:last-child { border-bottom: 0; }
-        .drawer-group > button:active { background: var(--flat-soft); }
-        .drawer-group > button svg { width: 18px; height: 18px; flex: none; color: var(--flat-muted); }
-        .drawer-group > button .sun,
-        .drawer-group > button .moon { display: none; }
-        .drawer-group > button img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; }
-        .tool-short { display: none; }
-        .nav-lbl { display: inline; font-size: 13.5px; font-weight: 600; }
-        .drawer-chev { display: inline-flex; color: var(--flat-muted); font-size: 15px; line-height: 1; }
-        .drawer-group > button .tool-sub + .drawer-chev { margin-left: 6px; }
-        .drawer-group > button .nav-lbl + .drawer-chev { margin-left: auto; }
+        .desk-signin { display: none; }
+        .top-in .tools { left: 12px; right: 12px; width: auto; }
       }      .prog-fade { animation: progFade 180ms ease; }
       @keyframes progFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
       .row:has(> :only-child),
@@ -674,9 +711,12 @@
     <header class="top">
       <div class="top-in">
         <a class="brand" href="#/home"><span class="logo">TARA-LETS!</span></a>
-        <button id="btnBurger" class="burger-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="headerTools">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        </button>
+        <div class="top-actions">
+          <button id="btnDeskAcct" class="desk-signin" type="button" aria-label="Sign In"></button>
+          <button id="btnBurger" class="burger-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="headerTools">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
         <div id="headerTools" class="tools">
           <div id="drawerProfile" class="drawer-profile"></div>
           <span class="drawer-sec">Account</span>
@@ -2932,16 +2972,26 @@
         const curTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "Dark" : "Light";
         const themeSub = $("#themeStateLbl");
         if (themeSub) themeSub.textContent = curTheme;
-        const u = Cloud.user, acct = $("#btnAcct"), prof = $("#drawerProfile");
+        const u = Cloud.user, acct = $("#btnAcct"), deskAcct = $("#btnDeskAcct"), prof = $("#drawerProfile");
         if (u) {
           acct.classList.remove("signin-pill");
           acct.innerHTML = `${u.photo ? `<img src="${esc(u.photo)}" alt="">` : `<span>${esc((u.name || "?")[0].toUpperCase())}</span>`}<span class="nav-lbl">Manage Account</span><span class="nav-lbl tool-sub">${esc((u.name || "").split(" ")[0])}</span><span class="drawer-chev" aria-hidden="true">&rsaquo;</span>`;
           acct.setAttribute("aria-label", t("account"));
+          if (deskAcct) {
+            deskAcct.classList.add("is-user");
+            deskAcct.innerHTML = `${u.photo ? `<img src="${esc(u.photo)}" alt="">` : `<span>${esc((u.name || "?")[0].toUpperCase())}</span>`}<span>${esc((u.name || "Account").split(" ")[0])}</span>`;
+            deskAcct.setAttribute("aria-label", t("account"));
+          }
           if (prof) prof.innerHTML = `<div class="drawer-profile-ava">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc((u.name || "?")[0].toUpperCase())}</div><div class="drawer-profile-meta"><b>${esc(u.name || "Reviewer")}</b><span>${esc(u.email || "Synced Account")}</span></div>`;
         } else {
           acct.classList.add("signin-pill");
           acct.innerHTML = `${GOOGLE_G}<span class="tool-short">Sign In</span><span class="nav-lbl">Sign In Account</span><span class="nav-lbl tool-sub">Google</span><span class="drawer-chev" aria-hidden="true">&rsaquo;</span>`;
           acct.setAttribute("aria-label", t("signin"));
+          if (deskAcct) {
+            deskAcct.classList.remove("is-user");
+            deskAcct.innerHTML = `${GOOGLE_G}<span>Sign In</span>`;
+            deskAcct.setAttribute("aria-label", t("signin"));
+          }
           if (prof) prof.innerHTML = `<div class="drawer-profile-ava">TL</div><div class="drawer-profile-meta"><b>Guest Reviewer</b><span>Local progress · Sign in to sync</span></div>`;
         }
         $("#btnInstall").hidden = matchMedia("(display-mode: standalone)").matches || !deferredInstall;
@@ -3231,6 +3281,7 @@
         $("#btnLang").onclick = () => { A.lang(); setMenu(false); };
         $("#btnTheme").onclick = () => { A.theme(); setMenu(false); };
         $("#btnAcct").onclick = () => { A.account(); setMenu(false); };
+        if ($("#btnDeskAcct")) $("#btnDeskAcct").onclick = () => { A.account(); setMenu(false); };
         $("#btnInstall").onclick = () => { A.install(); setMenu(false); };
         $("#btnShareTop").onclick = () => { A.share(); setMenu(false); };
         window.addEventListener("hashchange", () => { setMenu(false); route(); });
