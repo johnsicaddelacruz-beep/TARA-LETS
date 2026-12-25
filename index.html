@@ -290,7 +290,139 @@
         width: 100%;
         flex: none;
       }
-      .round, .pillbtn { border: 1px solid var(--flat-border); background: var(--flat-soft); color: var(--flat-text); cursor: pointer; font: inherit; font-weight: 700; flex: none; white-space: nowrap; }
+      @media (min-width: 641px) {
+        .btn.big,
+        .sticky-next .btn.big,
+        .run-action-row .btn {
+          width: 100%;
+          max-width: none;
+          margin-inline: 0;
+        }
+        .run-action-row {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 10px;
+          margin: 10px 0;
+        }
+        .run-action-row > .btn,
+        .run-action-row > .sticky-next,
+        .run-action-row > .sticky-next > .btn {
+          width: 100%;
+          margin: 0;
+        }
+      }
+      .pick .chip > div {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+      }
+      .pick .chip .sub-peer-rate {
+        font-size: 11px;
+        font-weight: 700;
+        opacity: 0.78;
+      }      @media (min-width: 641px) {
+        .btn.big,
+        .sticky-next .btn.big,
+        .run-action-row .btn {
+          width: 100%;
+          max-width: none;
+          margin-inline: 0;
+        }
+        .run-action-row {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 10px;
+          margin: 10px 0;
+        }
+        .run-action-row > .btn,
+        .run-action-row > .sticky-next,
+        .run-action-row > .sticky-next > .btn {
+          width: 100%;
+          margin: 0;
+        }
+      }
+      .pick .chip > div {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+      }
+      .pick .chip .sub-peer-rate {
+        font-size: 11px;
+        font-weight: 700;
+        opacity: 0.78;
+      }      @media (min-width: 641px) {
+        .btn.big,
+        .sticky-next .btn.big,
+        .run-action-row .btn {
+          width: 100%;
+          max-width: none;
+          margin-inline: 0;
+        }
+        .run-action-row {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 10px;
+          margin: 10px 0;
+        }
+        .run-action-row > .btn,
+        .run-action-row > .sticky-next,
+        .run-action-row > .sticky-next > .btn {
+          width: 100%;
+          margin: 0;
+        }
+      }
+      .pick .chip > div {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+      }
+      .pick .chip .sub-peer-rate {
+        font-size: 11px;
+        font-weight: 700;
+        opacity: 0.78;
+      }      @media (min-width: 641px) {
+        .btn.big,
+        .sticky-next .btn.big,
+        .run-action-row .btn {
+          width: 100%;
+          max-width: none;
+          margin-inline: 0;
+        }
+        .run-action-row {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 10px;
+          margin: 10px 0;
+        }
+        .run-action-row > .btn,
+        .run-action-row > .sticky-next,
+        .run-action-row > .sticky-next > .btn {
+          width: 100%;
+          margin: 0;
+        }
+      }
+      .pick .chip > div {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+      }
+      .pick .chip .sub-peer-rate {
+        font-size: 11px;
+        font-weight: 700;
+        opacity: 0.78;
+      }      .round, .pillbtn { border: 1px solid var(--flat-border); background: var(--flat-soft); color: var(--flat-text); cursor: pointer; font: inherit; font-weight: 700; flex: none; white-space: nowrap; }
       .round { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; padding: 0; overflow: hidden; }
       .round img { width: 100%; height: 100%; object-fit: cover; }
       .pillbtn { border-radius: 999px; padding: 7px 11px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; }
@@ -680,7 +812,20 @@
       .acct-box h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--flat-muted); display: flex; align-items: center; gap: 6px; }
       .acct-box p { font-size: 13px; line-height: 1.45; margin: 4px 0; }
       .acct-list { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 5px; }
-      .eng-promo { border: 1.5px solid var(--flat-yellow); background: var(--flat-soft); border-radius: 12px; padding: 13px; margin: 12px 0; display: grid; gap: 8px; }
+      .priv-wrap { display: grid; gap: 10px; text-align: left; }
+      .priv-hero { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--flat-soft); border: 1px solid var(--flat-border); }
+      .priv-hero-ic { width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--flat-yellow); color: #101B3D; }
+      .priv-hero b { display: block; font-size: 14px; color: var(--flat-text); }
+      .priv-hero span { display: block; font-size: 12.5px; color: var(--flat-muted); line-height: 1.4; }
+      .priv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      @media (max-width: 460px) { .priv-grid { grid-template-columns: 1fr; } }
+      .priv-card { border: 1px solid var(--flat-border); border-radius: 12px; padding: 12px; background: var(--flat-bg); display: grid; gap: 4px; text-align: left; }
+      .priv-card b { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--flat-text); }
+      .priv-card b svg { color: var(--flat-navy); }
+      :root[data-theme="dark"] .priv-card b svg { color: var(--flat-yellow); }
+      .priv-card span { font-size: 12.5px; color: var(--flat-muted); line-height: 1.45; }
+      .priv-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--flat-border); font-size: 12px; color: var(--flat-muted); }
+      .priv-foot b { color: var(--ok); }      .eng-promo { border: 1.5px solid var(--flat-yellow); background: var(--flat-soft); border-radius: 12px; padding: 13px; margin: 12px 0; display: grid; gap: 8px; }
       .eng-promo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .payqr-qrgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
       .payqr-qr img { max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px; }
@@ -1334,7 +1479,7 @@
           this.uid = u.uid; this.user = { name: u.displayName || "", email: u.email || "", photo: u.photoURL || "" };
           lsSet("let_signed", true);
           const guest = Store.peek("guest"); Store.load(); this.setStatus("syncing"); refreshChrome();
-          try { await this.pull(guest); await this.checkAdmin(); await this.refreshAccess(); await this.pullConfig(); this.setStatus("ok"); }
+          try { await this.pull(guest); await this.checkAdmin(); await this.refreshAccess(); await this.pullConfig(); syncPeerTopStats(); this.setStatus("ok"); }
           catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
           refreshChrome();
         },
@@ -1542,7 +1687,36 @@
         };
       }
 
-      function renderSubtopicChips(mode) {
+      const PEER_TOP_KEY = "let_peer_top_v1";
+      const peerTopCache = () => lsGet(PEER_TOP_KEY, {});
+      function peerPassRate(topicKey) {
+        const rec = peerTopCache()[topicKey];
+        if (!rec || !rec[0]) return null;
+        return pct(rec[1], rec[0]);
+      }
+      async function syncPeerTopStats() {
+        if (!Cloud.fb || !Cloud.admin) return;
+        try {
+          const { F, db } = Cloud.fb;
+          const snap = await F.getDocs(F.query(F.collection(db, "stats"), F.limit(200)));
+          const agg = {};
+          snap.docs.forEach((doc) => {
+            const top = doc.data()?.top || {};
+            for (const [k, pair] of Object.entries(top)) {
+              if (!Array.isArray(pair)) continue;
+              agg[k] = agg[k] || [0, 0];
+              agg[k][0] += Number(pair[0]) || 0;
+              agg[k][1] += Number(pair[1]) || 0;
+            }
+          });
+          if (Object.keys(agg).length) {
+            lsSet(PEER_TOP_KEY, agg);
+            if (["practice", "drills", "cards"].includes(curRoute())) rerender();
+          }
+        } catch (_) {}
+      }
+
+      const renderSubtopicChips = (mode) => {
         const s = S.setup[mode], list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
         const name = (tp) => tp.group || tp.label;
         const picked = (tp) => s.topics.includes(tp.key);
@@ -1550,11 +1724,11 @@
         const q = (s.subQuery || "").trim().toLowerCase();
         const activeSubList = list.filter((tp) => tp.group && groupActive(tp.group)).sort((a, b) => azSort(a.label, b.label));
         const filteredSubs = q ? activeSubList.filter((tp) => tp.label.toLowerCase().includes(q) || tp.group.toLowerCase().includes(q)) : activeSubList;
-        const chip = (on, attrs, text, n) => `<label class="chip${on ? " on" : ""}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><span>${esc(text)}</span><small>${n}</small></label>`;
+        const chip = (on, attrs, text, n, rate) => `<label class="chip${on ? " on" : ""}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><div><span>${esc(text)}</span><span class="sub-peer-rate">${rate === null ? "Peer pass: —" : `Peer pass: ${rate}%`}</span></div><small>${n}</small></label>`;
         return {
           count: filteredSubs.length,
           activeCount: activeSubList.length,
-          html: filteredSubs.map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0)).join("") || `<p class="muted">${q ? "No subtopics match your search." : "Select a Topic above to choose specific subtopics."}</p>`,
+          html: filteredSubs.map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0, peerPassRate(tp.key))).join("") || `<p class="muted">${q ? "No subtopics match your search." : "Select a Topic above to choose specific subtopics."}</p>`,
         };
       }
 
@@ -1900,10 +2074,9 @@
             const isOk = res && oi === q.a, isBad = res && !isOk && res.oi === oi;
             return `<button class="opt${isOk ? " ok" : isBad ? " bad" : ""}${oi === cut || it.x?.[di] ? " cut" : ""}" data-act="pick" data-d="${di}"${res || oi === cut ? " disabled" : ""}><b>${letter(di)}</b><span>${esc(q.o[oi])}</span>${isOk ? `<span class="opt-mark" aria-hidden="true">${ico("check", "sm")}</span>` : isBad ? `<span class="opt-mark" aria-hidden="true">${ico("x", "sm")}</span>` : ""}</button>`;
           }).join("")}</div></section>
-          ${canHint ? `<button class="btn accent big" style="margin:8px 0" data-act="hint">${ico("bulb", "sm")} ${t(hinted ? "hide_hint" : "show_hint")}</button>${hinted ? `<div class="kw"><b>${t("hint")}:</b> ${q.hint ? esc(q.hint) : t("hint_cut")}</div>` : ""}` : ""}
+          ${canHint || res ? `<div class="run-action-row">${canHint ? `<button class="btn accent big m0" data-act="hint">${ico("bulb", "sm")} ${t(hinted ? "hide_hint" : "show_hint")}</button>` : ""}${res ? `<div class="sticky-next"><button class="btn primary big m0" data-act="next">${r.i < n - 1 ? t("next") + " " + ico("arrowRight", "sm") : t("finish")}</button></div>` : ""}</div>${hinted ? `<div class="kw"><b>${t("hint")}:</b> ${q.hint ? esc(q.hint) : t("hint_cut")}</div>` : ""}` : ""}
           ${res ? feedback(it, res) : ""}
-          ${navbar({ back: "qback", skip: "qskip", flag: "qflag", noBack: !r.i, flagged: r.flags[q.id] })}
-          ${res ? `<div class="sticky-next"><button class="btn primary big m0" data-act="next">${r.i < n - 1 ? t("next") + " " + ico("arrowRight", "sm") : t("finish")}</button></div>` : ""}`;
+          ${navbar({ back: "qback", skip: "qskip", flag: "qflag", noBack: !r.i, flagged: r.flags[q.id] })}`;
       };
       A.hint = () => { const it = S.run?.items[S.run.i]; if (!it) return; it.hinted = !it.hinted; it.cut ??= shuffle([0, 1, 2, 3].filter((i) => i !== it.q.a))[0]; view(); };
       A.pick = (el) => {
@@ -2576,7 +2749,38 @@
         <button class="btn primary big m0" data-act="mclose">Got it, let’s review</button>
       </div>`);
 
-      A.privacy = () => modal("Privacy Notice", `<p><b>Local first:</b> You can study without signing in. Progress stays on your device.</p><p><b>Google Sign-In:</b> Stores your name, email, and study progress in Firebase so you can sync across devices.</p><p><b>Chat &amp; Reports:</b> Chat messages expire after 24 hours and are moderated by admins. Question reports are used to fix content errors. We do not sell your data.</p><button class="btn primary mt8" data-act="mclose">${t("close")}</button>`);
+      const privacyMarkup = () => `<div class="priv-wrap">
+        <div class="priv-hero">
+          <div class="priv-hero-ic">${ico("shield", "sm")}</div>
+          <div>
+            <b>Your study data stays yours</b>
+            <span>No ads, no third-party tracking, and we never sell your personal data.</span>
+          </div>
+        </div>
+        <div class="priv-grid">
+          <div class="priv-card">
+            <b>${ico("download", "sm")} Local-First Mode</b>
+            <span>Review without signing in. Your scores, notes, and streaks stay saved on this device.</span>
+          </div>
+          <div class="priv-card">
+            <b>${ico("cloud", "sm")} Google Sign-In</b>
+            <span>Optional sync stores your name, email, and progress securely in Firebase across devices.</span>
+          </div>
+          <div class="priv-card">
+            <b>${ico("clock", "sm")} 24-Hour Chat</b>
+            <span>Community messages automatically expire after 24 hours and are moderated by admins.</span>
+          </div>
+          <div class="priv-card">
+            <b>${ico("alert", "sm")} Question Reports</b>
+            <span>Submitted reports are only used to fix answer keys, typos, or unclear rationales.</span>
+          </div>
+        </div>
+        <div class="priv-foot">
+          <span>Questions or deletion requests?</span>
+          <b>Local Reset Anytime</b>
+        </div>
+      </div>`;
+      A.privacy = () => modal("Privacy Notice", `${privacyMarkup()}<button type="button" class="btn primary mt12" data-act="mclose">${t("close")}</button>`);
 
       /* Report a Question */
       A.reportq = (el) => {
@@ -3018,12 +3222,7 @@
       /* Sign-In / Account modal houses BOTH the English Majorship selling card AND Privacy Notice */
       A.account = () => {
         const u = Cloud.user;
-        const privacyBox = `<div class="acct-box">
-          <h4>${ico("shield", "sm")} Privacy Notice</h4>
-          <p><b>Local first:</b> Study without signing in—progress stays on your device.</p>
-          <p><b>Google Sign-In:</b> Stores your name, email, and study progress in Firebase so you can sync across devices.</p>
-          <p><b>Chat &amp; Reports:</b> Chat messages disappear after 24 hours and are moderated by admins. We do not sell your data.</p>
-        </div>`;
+        const privacyBox = `<div class="mt12">${privacyMarkup()}</div>`;
         const engPromo = !canEngMajor()
           ? `<div class="eng-promo">
               <div class="eng-promo-head">
@@ -3367,7 +3566,7 @@
   .btn.primary,.getstarted,.acct-gbtn,#btnAcct.signin-pill{background:var(--flat-yellow);color:#101B3D;border-color:transparent}
   :root[data-theme="light"] #app .btn.primary{background:var(--flat-navy);color:var(--flat-yellow)}
   @media(hover:hover){.btn:hover:not(:disabled),.pill:hover:not(:disabled),.acct-gbtn:hover{filter:brightness(1.08)}}
-  .btn.big{display:flex;width:min(100%,420px);margin-inline:auto}
+  .btn.big{display:flex;width:100%;max-width:none;margin-inline:0}
   #modalDialog>.mt12>button,#modalDialog .welcome-modal>button{display:flex;width:fit-content;max-width:100%;height:auto;flex:none;align-self:center;justify-self:center;margin:12px auto 0;padding:10px 24px}
   .home-utility-row{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
   .home-utility-row>.daily-strip{flex-direction:column;align-items:flex-start}
