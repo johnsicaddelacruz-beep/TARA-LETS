@@ -549,9 +549,6 @@
       .home-utility-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .home-utility-tag { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; background: var(--flat-yellow); color: #101B3D; }
       .daily-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 18px; border-radius: 16px; border: 1px solid var(--flat-border); background: var(--flat-surface); box-shadow: var(--flat-shadow); }
-      .fb-follow-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 18px; border-radius: 16px; border: 1.5px solid var(--flat-yellow); background: var(--flat-surface); box-shadow: var(--flat-shadow); }
-      .fb-follow-card b { display: block; font-size: 15px; }
-      .fb-follow-card span { display: block; font-size: 13px; color: var(--flat-muted); }
       .daily-strip b { display: block; font-size: 15px; }
       .daily-strip span { font-size: 13px; color: var(--flat-muted); }
       .hcards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1841,11 +1838,6 @@
                 <button class="btn sm" data-act="leaderboard">${ico("trophy", "sm")} Ranks</button>
               </div>
             </div>
-                        <div class="fb-follow-card mt12">
-              <div><b>Follow TARA-LETS! on Facebook</b><span>Everyday the page posts Question of the Day drills that you can comment to answer.</span></div>
-              <a class="btn primary sm" href="https://www.facebook.com/taraletsbysirjc" target="_blank" rel="noopener noreferrer">${ico("share", "sm")} Follow on Facebook</a>
-            </div>
-
             <div class="home-utility-row">
               ${resumeRunHtml}
               ${qotdHtml}
@@ -3317,13 +3309,13 @@
           <div class="ready-choice-grid">
             <button type="button" class="btn" data-act="examcheck_notyet">Not yet!</button>
             <button type="button" class="btn accent" data-act="examcheck_rate">I kinda feel I'm ready?</button>
-            <button type="button" class="btn primary" data-act="examcheck_go" data-dest="progress">I'm ready!</button>
+            <button type="button" class="btn primary" data-act="examcheck_ready">I'm ready!</button>
           </div>
         `);
       };
       A.examcheck_notyet = () => {
-        modal("Practice First?", `
-          <p style="font-size:15.5px;font-weight:700">Do you want to start with practice test now?</p>
+        modal("Let's Practice Now?", `
+          <p style="font-size:15.5px;font-weight:700">Let's practice now — do you want to start with practice test now?</p>
           <div class="row" style="justify-content:center;margin-top:14px">
             <button type="button" class="btn primary" data-act="examcheck_go" data-dest="practice">Yes</button>
             <button type="button" class="btn" data-act="mclose">No</button>
@@ -3344,17 +3336,30 @@
       };
       A.examcheck_rate_go = () => {
         const val = Number($("#readySlider")?.value ?? EXAM_POP.rating ?? 5);
-        closeModal();
-        if (val < 5) { S.modeStep.practice = true; go("practice"); }
-        else { S.jtab = "analytics"; go("progress"); }
+        if (val <= 5) {
+          A.examcheck_notyet();
+        } else {
+          closeModal();
+          S.jtab = "analytics";
+          go("progress");
+        }
+      };
+      A.examcheck_ready = () => {
+        modal("Great Energy!", `
+          <p style="font-size:15.5px;font-weight:700">Where do you want to go next?</p>
+          <div class="row" style="justify-content:center;margin-top:14px">
+            <button type="button" class="btn" data-act="examcheck_go" data-dest="home">Homepage</button>
+            <button type="button" class="btn primary" data-act="examcheck_go" data-dest="progress">Check Progress</button>
+          </div>
+        `);
       };
       A.examcheck_go = (el) => {
         const dest = el.dataset.dest;
         closeModal();
         if (dest === "practice") { S.modeStep.practice = true; go("practice"); }
+        else if (dest === "home") { go("home"); }
         else if (dest === "progress") { S.jtab = "analytics"; go("progress"); }
       };
-
       const CHAT_SEEN_KEY = "let_chat_seen_at";
       let chatBadgeUnsub = null;
       function renderChatBadge(count) {
