@@ -775,6 +775,9 @@
       .ann-card { border: 1px solid var(--flat-border); border-left: 4px solid var(--flat-yellow); border-radius: 12px; padding: 14px; background: var(--flat-bg); display: grid; gap: 6px; }
       .ann-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--flat-muted); }
       .ann-card-body { font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+      .fb-comm-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--flat-yellow); background: var(--flat-surface); }
+      .fb-comm-card b { display: block; font-size: 14px; }
+      .fb-comm-card span { display: block; font-size: 12.5px; color: var(--flat-muted); }
 
       /* Admin */
       .ad-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 16px 18px; border-radius: 14px; background: var(--flat-navy); color: #fff; border: 1px solid var(--flat-yellow); margin-bottom: 12px; }
@@ -1835,7 +1838,6 @@
               <div><b>Daily 5 Challenge</b><span>Same 5 questions for everyone today (${dayKey()}).</span></div>
               <div class="row m0">
                 <button class="btn primary sm" data-act="daily5">${ico("drills", "sm")} Play Daily 5</button>
-                <button class="btn sm" data-act="examcheck">${ico("calendar", "sm")} Readiness Check</button>
                 <button class="btn sm" data-act="leaderboard">${ico("trophy", "sm")} Ranks</button>
               </div>
             </div>
@@ -2928,10 +2930,14 @@
             <div>
               <h1 class="center" style="padding:4px 0">Communities</h1>
               ${commTabs}
-              <div class="chat-info">
-                <span class="ic-inline">${ico("megaphone", "sm")} Official updates from admins only</span>
-                <span>Disappears after 6 months</span>
-              </div>
+            <div class="chat-info">
+              <span class="ic-inline">${ico("megaphone", "sm")} Official updates from admins only</span>
+              <span>Disappears after 6 months</span>
+            </div>
+            <div class="fb-comm-card">
+              <div><b>Follow TARA-LETS! on Facebook</b><span>Everyday the page posts Question of the Day drills that you can comment to answer.</span></div>
+              <a class="btn primary sm" href="https://www.facebook.com/taraletsbysirjc" target="_blank" rel="noopener noreferrer">${ico("share", "sm")} Follow on Facebook</a>
+            </div>
             </div>
             <div id="chatList" class="chat-list">${renderAnnouncements()}</div>
             ${Cloud.admin
@@ -2948,6 +2954,10 @@
             <div class="chat-info">
               <span class="ic-inline">${ico("clock", "sm")} Messages disappear after 24 hours</span>
               ${Cloud.uid ? `<b id="chatQuota">${left} / ${CFG.chatDailyLimit} left today</b>` : `<span>Limit: ${CFG.chatDailyLimit} messages / day</span>`}
+            </div>
+            <div class="fb-comm-card">
+              <div><b>Follow TARA-LETS! on Facebook</b><span>Everyday the page posts Question of the Day drills that you can comment to answer.</span></div>
+              <a class="btn primary sm" href="https://www.facebook.com/taraletsbysirjc" target="_blank" rel="noopener noreferrer">${ico("share", "sm")} Follow on Facebook</a>
             </div>
             <div class="pills">${["General", "GenEd", "ProfEd", "EngMajor"].map((c) => `<button class="pill${CHAT.ch === c ? " on" : ""}" data-act="chatch" data-v="${c}">${c}</button>`).join("")}</div>
           </div>
@@ -3290,15 +3300,10 @@
       function daysUntilExam() {
         const raw = Store.d?.examDate;
         const today = new Date(); today.setHours(0, 0, 0, 0);
-        let target;
-        if (raw) {
-          target = new Date(raw + "T00:00:00");
-        } else {
-          const y = today.getMonth() >= 2 ? today.getFullYear() + 1 : today.getFullYear();
-          target = new Date(y, 2, 15);
-        }
+        const defaultTarget = "2027-03-15";
+        const target = new Date((raw || defaultTarget) + "T00:00:00");
         const diff = Math.ceil((target - today) / 864e5);
-        return { days: diff, hasCustomDate: !!raw, label: raw || target.toISOString().slice(0, 10) };
+        return { days: diff, hasCustomDate: !!raw, label: raw || defaultTarget };
       }
       A.examcheck = () => {
         const info = daysUntilExam();
@@ -3414,7 +3419,19 @@
         if (r === "chat") startChat(); else stopChat();
         if (r === "mock") { if (!S.mockPrompted && lsGet(MK, null)) { S.mockPrompted = true; showMockResumeModal(); } }
         else S.mockPrompted = false;
-        if (r === "home" && !lsGet("let_seen4", false)) { lsSet("let_seen4", true); A.welcome(); }
+        const todayStr = dayKey();
+        if (!lsGet("let_exam_popup_day", "") || lsGet("let_exam_popup_day", "") !== todayStr) {
+          lsSet("let_exam_popup_day", todayStr);
+          if (!lsGet("let_seen4", false)) {
+            lsSet("let_seen4", true);
+            A.welcome();
+            const d = dlgEl();
+            if (d) d.addEventListener("close", () => setTimeout(() => A.examcheck(), 150), { once: true });
+          } else {
+            setTimeout(() => A.examcheck(), 200);
+          }
+        }
+
       }
       function route() { stopTimer(); if (curRoute() !== "exam") clearInterval(clockTimer); sanitizeSetupCats(); chrome(); view(); window.scrollTo(0, 0); }
 
