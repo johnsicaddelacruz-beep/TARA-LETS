@@ -1015,7 +1015,7 @@
           const clean = (x) => x.replace(/\s*-?\s*sheet\s*\d+$/i, "").replace(/[-_]+/g, " ").trim();
           const topicName = (x) => { const [a, ...b] = x.split("--"); return b.length ? { group: clean(a), label: clean(b.join(" ")) } : { group: "", label: clean(a) }; };
           this.topics = files.map((f) => {
-            const [c0, ...names] = f.file.replace(/\.tsv$/i, "").split("/");
+            const [c0, ...names] = f.file.replace(/^.*\/data\//, "").replace(/\.tsv$/i, "").split("/");
             const keep = names.length > 1 && names.at(-1) === "General" ? names.slice(0, -1) : names;
             const key = names.length ? `${c0}-${keep.join("--")}` : c0;
             const i = key.indexOf("-"), pre = i > 0 ? key.slice(0, i) : key;
@@ -1025,10 +1025,11 @@
           });
           const ci = (id) => CFG.categories.findIndex((c) => c.id === id);
           this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || a.label.localeCompare(b.label, undefined, { numeric: true }));
+          try { const o = await (await fetch("data/syllabus.json")).json(); const at = (k) => { const i = o.indexOf(k); return i < 0 ? 1e6 : i; }; this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || at(a.key) - at(b.key)); } catch (_) {}
           const idbKeys = await IDB.keys();
           this.cachedKeys = new Set(idbKeys);
         },
-        cats() { return CFG.categories.filter((c) => this.topics.some((tp) => tp.cat === c.id)); },
+        cats() { return CFG.categories.filter((c) => c.id === "EngMajor" || this.topics.some((tp) => tp.cat === c.id)); },
         catName(id) { if (id === "*") return t("all_cats"); const c = CFG.categories.find((x) => x.id === id); return c ? c.name[lang] || c.name.en || c.id : id; },
         byCat(id) { return id === "*" ? this.topics : this.topics.filter((tp) => tp.cat === id); },
         topic(key) { return this.topics.find((tp) => tp.key === key); },
@@ -1053,9 +1054,14 @@
               return hit.qs;
             }
           }
-          const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/"));
-          if (!r.ok) throw Error("HTTP " + r.status + " " + tp.file);
-          const res = toQuestions(parseTsv(await r.text()), key);
+          let text = null;
+          if (isEngKey(key) && Cloud.fb && canEngMajor()) { const s = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "premium", key)).catch(() => null); if (s?.exists()) text = s.data().text; }
+          if (text === null) {
+            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/"));
+            if (!r.ok) throw Error("HTTP " + r.status + " " + tp.file);
+            text = await r.text();
+          }
+          const res = toQuestions(parseTsv(text), key);
           this.cache[key] = res.qs; tp.n = res.qs.length; this.cachedKeys.add(key);
           IDB.set(key, { v: this.version, qs: res.qs });
           this.syncHeroCounter();
@@ -1156,6 +1162,15 @@
         async checkAdmin() { try { this.admin = (await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "admins", this.uid))).exists(); } catch (_) { this.admin = false; } },
         async pullConfig() {
           try {
+            const p = await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "config", "premium"));
+            for (const [key, m] of Object.entries(p.exists() ? p.data().files || {} : {})) {
+              let tp = Bank.topic(key);
+              if (!tp) Bank.topics.push((tp = { key, file: m.file, cat: "EngMajor", group: "English Majorship", label: key.split("--").pop().replace(/-/g, " ") }));
+              tp.n = m.items; delete Bank.cache[key];
+              if (m.at !== lsGet("let_p_" + key, 0)) { await IDB.set(key, null); lsSet("let_p_" + key, m.at); }
+            }
+          } catch (_) {}
+          try {
             const s = await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "config", "app"));
             if (s.exists()) {
               const c = s.data();
@@ -1172,7 +1187,7 @@
           const sk = Store.streak(), best = d.mock.reduce((m, x) => Math.max(m, pct(x.c, x.n)), 0), top = {};
           for (const k in d.top) top[k] = [d.top[k][0], d.top[k][1]];
           const miss = Object.fromEntries(Object.entries(d.wrong || {}).sort((a, b) => b[1] - a[1]).slice(0, 20));
-          return { miss, name: this.user.name, email: this.user.email, last: Date.now(), a: d.tot[0], c: d.tot[1], ms: d.tot[2], xp: xpInfo(d).xp, streak: sk.cur, best: sk.best, mockN: d.mock.length, mockBest: best, mockPass: d.mock.filter((x) => x.p).length, top };
+          return { mocks: d.mock.slice(-10).map((m) => ({ t: m.t, c: m.c, n: m.n, p: m.p })), miss, name: this.user.name, email: this.user.email, last: Date.now(), a: d.tot[0], c: d.tot[1], ms: d.tot[2], xp: xpInfo(d).xp, streak: sk.cur, best: sk.best, mockN: d.mock.length, mockBest: best, mockPass: d.mock.filter((x) => x.p).length, top };
         },
         async push(force) {
           if (!this.uid || !this.fb || this._busy || (!this._pending && !force)) return;
@@ -1185,6 +1200,8 @@
             if (blob.length > 900000) { d.sess = d.sess.slice(-40); d.mock = d.mock.slice(-20); blob = JSON.stringify(d); }
             await F.setDoc(ref, { blob, rev: d.rev, upd: Date.now() });
             await F.setDoc(F.doc(db, "stats", this.uid), this.statsDoc(d));
+            const sd = this.statsDoc(d);
+            await F.setDoc(F.doc(db, "leaderboard", this.uid), { name: (sd.name || "Reviewer").split(" ")[0], xp: sd.xp, a: sd.a, c: sd.c, streak: sd.streak }).catch(() => {});
             Store.d = d; Store.persist(); this.seenRev = d.rev; this.last = Date.now(); this._pending = false; this.setStatus("ok");
           } catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
           finally { this._busy = false; }
@@ -1489,7 +1506,7 @@
             ["Flag & Navigate", "Pause anytime, flag uncertain items, and jump using the item grid."],
             ["Full Breakdown", "Submit to see pass/fail status, topic scores, and full rationales."],
           ])}
-          <section class="card"><h3>${t("category")}</h3>${pills("mock", true)}<div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div><p class="muted">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p></section>
+          <section class="card"><h3>${t("category")}</h3>${pills("mock", true)}${s.cat === "*" ? `<label>Track (mix for All categories)<select data-chg="set" data-path="mock.track"><option value="secondary"${sel(s.track || "secondary", "secondary")}>Secondary, English: 20 / 40 / 40</option><option value="elementary"${sel(s.track, "elementary")}>Elementary: GenEd 40 / ProfEd 60</option></select></label>` : ""}<div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div><p class="muted">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p></section>
           <button class="btn primary big" data-act="start" data-mode="mock">${t("start_exam")}</button>`;
       };
 
@@ -1735,14 +1752,22 @@
         if (picked.length > want) return shuffle(picked).slice(0, want);
         return shuffle([...picked, ...shuffle(leftover).slice(0, want - picked.length)]);
       }
+      const TRACKS = { secondary: { GenEd: 0.2, ProfEd: 0.4, EngMajor: 0.4 }, elementary: { GenEd: 0.4, ProfEd: 0.6 } };
       async function startMock() {
-        const cat = S.setup.mock.cat;
+        const { cat, track = "secondary" } = S.setup.mock;
         if (cat === "EngMajor" && !canEngMajor()) return toast(ENG_LOCK_MSG);
-        const keys = Bank.byCat(cat).filter((tp) => canEngMajor() || !isEngKey(tp.key)).map((x) => x.key);
-        const pools = await gather(keys); if (!pools) return;
-        const want = CFG.mock.items, all = tosSample(pools, keys, want);
-        if (all.length < want) toast(t("only_have", { n: all.length }));
-        const items = all.map(makeItem), limit = CFG.mock.minutes * 60;
+        const mix = cat === "*" ? TRACKS[track] : { [cat]: 1 };
+        const cats = Object.keys(mix).filter((c) => (c !== "EngMajor" || canEngMajor()) && Bank.byCat(c).length);
+        const sum = cats.reduce((s, c) => s + mix[c], 0), want = CFG.mock.items;
+        const plan = cats.map((c) => {
+          const quota = Math.round((mix[c] / sum) * want), keys = []; let n = 0;
+          for (const tp of shuffle(Bank.byCat(c))) { if (n >= quota * 2 && keys.length >= 15) break; keys.push(tp.key); n += tp.n || 0; }
+          return { quota, keys };
+        });
+        if (!(await gather(plan.flatMap((p) => p.keys)))) return;
+        let all = plan.flatMap((p) => tosSample(p.keys.map((k) => Bank.cache[k]), p.keys, p.quota));
+        if (all.length < want) { const used = new Set(all.map((q) => q.id)); all.push(...shuffle(plan.flatMap((p) => p.keys.flatMap((k) => Bank.cache[k])).filter((q) => !used.has(q.id))).slice(0, want - all.length)); toast("Some categories are short, so this mix is not exact."); }
+        const items = shuffle(all).slice(0, want).map(makeItem), limit = CFG.mock.minutes * 60;
         S.mock = { id: Date.now().toString(36), cat, ids: items.map((i) => i.q.id), ord: Object.fromEntries(items.map((i) => [i.q.id, i.ord])), ans: items.map(() => -1), flag: [], i: 0, left: limit, limit, paused: false, endAt: Date.now() + limit * 1000, items };
         mSave(); go("exam");
       }
@@ -1793,7 +1818,8 @@
         const rows = M.items.map((it, i) => ({ q: it.q, it, oi: M.ans[i], ok: M.ans[i] === it.q.a, flag: M.flag.includes(i) }));
         const answered = rows.filter((r) => r.oi >= 0), c = rows.filter((r) => r.ok).length, per = answered.length ? (used * 1000) / answered.length : 0;
         answered.forEach((r) => Store.record(r.q, r.ok, per));
-        const pass = pct(c, n) >= CFG.passingScore;
+        const byCat = {}; rows.forEach((r) => { const k = Bank.topic(r.q.f)?.cat; (byCat[k] = byCat[k] || [0, 0])[0]++; if (r.ok) byCat[k][1]++; });
+        const pass = pct(c, n) >= CFG.passingScore && (M.cat !== "*" || Object.values(byCat).every(([a, b]) => pct(b, a) >= 50));
         Store.d.mock.push({ id: M.id, t: Date.now(), k: M.cat, n, c, ms: used * 1000, p: pass });
         Store.logSession({ m: "mock", k: M.cat, n, c, ms: used * 1000 });
         S.mockRes = { rows, n, c, used, pass }; S.mock = null; S.filter = "all";
@@ -1810,7 +1836,7 @@
           <section class="card"><h3>${t("by_topic_r")}</h3><div class="scroll-box">${topicBars}</div></section>
           <div class="pills">${["all", "wrong", "flag", "blank"].map((k) => `<button class="pill${f === k ? " on" : ""}" data-act="mfilter" data-v="${k}">${flabs[k]}</button>`).join("")}</div>
           ${rows.map((r) => `<div class="card">${qMeta(r.q)}<p class="qtext sm">${esc(r.q.q)}</p>${feedback(r.it, { oi: r.oi, ok: r.ok }).replace('id="fb"', "")}</div>`).join("")}
-          <div class="row"><a class="btn primary" href="#/mock">${t("new_session")}</a><a class="btn" href="#/progress">${t("progress")}</a></div>`;
+          <div class="row"><button class="btn accent" data-act="scorecard">Share score card</button><a class="btn primary" href="#/mock">${t("new_session")}</a><a class="btn" href="#/progress">${t("progress")}</a></div>`;
       };
       A.mfilter = (el) => { S.filter = el.dataset.v; rerender(); };
 
@@ -1882,6 +1908,7 @@
         const tabsHtml = `<div class="jtabs" role="tablist">${[
           ["overview", "Overview"],
           ["analytics", "Analytics"],
+          ["map", "Syllabus"],
           ["bank", "Study Bank"],
           ["tools", "Tools"],
         ].map(([k, l]) => `<button type="button" role="tab" aria-selected="${S.jtab === k}" class="pill${S.jtab === k ? " on" : ""}" data-act="jtab" data-v="${k}">${l}</button>`).join("")}</div>`;
@@ -1922,6 +1949,13 @@
             <section class="card"><h3>${t("mock_hist")}</h3><div class="scroll-box">${mockHistHtml}</div></section>
             <section class="card"><h3>${t("by_topic")}</h3>${rows.length ? `<div class="scroll-box">${rows.sort((a, b) => a.acc - b.acc).map((r) => bar(r.label, r.acc, `${r.c}/${r.a} (${r.acc}%)`)).join("")}</div>` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`}</section>
           </div>`;
+        } else if (S.jtab === "map") {
+          const groups = {};
+          Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).forEach((tp) => (groups[Bank.catName(tp.cat) + ": " + (tp.group || tp.label)] ||= []).push(tp));
+          tabBody = Object.entries(groups).map(([g, list]) => `<section class="card"><h3>${esc(g)}</h3>${list.map((tp) => {
+            const [a, c] = d.top[tp.key] || [0, 0], [cls, lab] = !a ? ["", "Not started"] : pct(c, a) < CFG.passingScore ? ["bad", "Weak"] : a >= 20 ? ["ok", "Mastered"] : ["", "In progress"];
+            return `<div class="rowl"><div><b>${esc(tp.label)}</b></div><span class="chip sm ${cls}">${lab}</span><button class="btn sm" data-act="drilltopic" data-key="${esc(tp.key)}">${t("drill_this")}</button></div>`;
+          }).join("")}</section>`).join("");
         } else if (S.jtab === "bank") {
           tabBody = `<div class="journey-grid">
             <section class="card"><h3>${t("mistakes_bank")} (${mis.length})</h3><p class="muted" style="font-size:13.5px">${t("mis_desc", { n: CFG.mistakeStreakToClear })}</p>${mis.length ? `<button class="btn primary big" data-act="misdrill">${t("practice_mis")}</button>` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`}</section>
@@ -2093,14 +2127,14 @@
         const fb = Cloud.fb || (await Cloud.init());
         if (!fb) return modal("Top Reviewers", `<p class="muted">Needs internet connection.</p>`);
         try {
-          const snap = await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "stats"), fb.F.orderBy("xp", "desc"), fb.F.limit(15)));
+          const snap = await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "leaderboard"), fb.F.orderBy("xp", "desc"), fb.F.limit(15)));
           const rows = snap.docs.map((d) => d.data());
           const html = rows.length
             ? `<div class="tablewrap"><table><thead><tr><th>#</th><th>Reviewer</th><th>XP</th><th>Accuracy</th><th>Streak</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><b>${i + 1}</b></td><td>${esc((r.name || "Reviewer").split(" ")[0])}</td><td>${r.xp || 0}</td><td>${pct(r.c, r.a)}%</td><td>${r.streak || 0}d</td></tr>`).join("")}</tbody></table></div>`
             : `<p class="muted">No leaderboard entries yet.</p>`;
           modal("Top Reviewers", html);
         } catch (_) {
-          modal("Top Reviewers", `<p class="muted">Leaderboard requires read access on <code>stats</code> in Firestore rules.</p>`);
+          modal("Top Reviewers", `<p class="muted">Sign in to see the ranks.</p>`);
         }
       };
 
@@ -2175,7 +2209,8 @@
           const me = Cloud.uid && m.uid === Cloud.uid, canDel = me || Cloud.admin;
           const ts = m.at?.toMillis ? m.at.toMillis() : Number(m.atMs || m.at) || 0;
           const time = ts ? new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-          return `<div class="chat-msg${me ? " me" : ""}">${m.photo ? `<img class="chat-ava" src="${esc(m.photo)}" alt="">` : `<div class="chat-ava">${esc((m.name || "?")[0].toUpperCase())}</div>`}<div class="chat-bubble"><div class="chat-meta"><b>${esc(m.name || "Reviewer")}</b><span>${esc(time)}</span>${canDel ? `<button class="chat-del" data-act="chatdel" data-id="${esc(m.id)}" aria-label="Delete">${ico("x", "sm")}</button>` : ""}</div><div>${esc(m.text)}</div></div></div>`;
+          const mute = Cloud.admin && !me ? `<button class="chat-del" data-act="admute" data-id="${esc(m.uid)}" data-name="${esc(m.name || "")}">Mute</button>` : "";
+          return `<div class="chat-msg${me ? " me" : ""}">${m.photo ? `<img class="chat-ava" src="${esc(m.photo)}" alt="">` : `<div class="chat-ava">${esc((m.name || "?")[0].toUpperCase())}</div>`}<div class="chat-bubble"><div class="chat-meta"><b>${esc(m.name || "Reviewer")}</b><span>${esc(time)}</span>${mute}${canDel ? `<button class="chat-del" data-act="chatdel" data-id="${esc(m.id)}" aria-label="Delete">${ico("x", "sm")}</button>` : ""}</div><div>${esc(m.text)}</div></div></div>`;
         }).join("");
       }
       function renderAnnouncements() {
@@ -2250,7 +2285,11 @@
           });
           incChatSent();
           updateChatDOM();
-        } catch (_) { inp.value = text; toast("Could not send message."); }
+        } catch (_) {
+          inp.value = text;
+          const m = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "muted", Cloud.uid)).catch(() => null);
+          toast(m?.exists() ? "An admin has muted you in chat." : "Could not send message.");
+        }
       };
       A.chatdel = async (el) => { if (!confirm("Delete message?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "chat", el.dataset.id)); } catch (_) {} };
       A.annsend = async () => {
@@ -2274,7 +2313,7 @@
       A.anndel = async (el) => { if (!Cloud.admin || !confirm("Delete announcement?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "announcements", el.dataset.id)); } catch (_) {} };
 
       /* SECTION 7: ADMIN DASHBOARD */
-      const AD = { rows: null, access: {}, requests: [], reports: [], tab: "overview", q: "", sort: "last", page: 0, busy: false, tsvRes: null };
+      const AD = { payments: [], muted: [], premium: {}, rows: null, access: {}, requests: [], reports: [], tab: "overview", q: "", sort: "last", page: 0, busy: false, tsvRes: null };
       VIEWS.admin = () => {
         if (!Cloud.admin) return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only.</p></div>`;
         const openReq = AD.requests.filter((r) => r.status !== "approved").length;
@@ -2284,10 +2323,13 @@
           ["students", "Students"],
           ["access", `Access (${openReq})`],
           ["reports", `Reports (${openRep})`],
+          ["revenue", "Revenue"],
+          ["inactive", "Inactive"],
+          ["muted", "Muted"],
           ["validator", "TSV Validator"],
           ["settings", "Settings"],
         ].map(([k, l]) => `<button class="pill${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`).join("");
-        const body = AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
+        const body = AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
         return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Analytics, students, EngMajor access, reports, and TSV tools.</p></div><button class="btn sm primary" data-act="adload"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} Refresh</button></header><div class="ad-tabs">${tabs}</div>${body}`;
       };
       A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); };
@@ -2305,6 +2347,12 @@
           AD.access = {}; accSnap.docs.forEach((d) => { AD.access[d.id] = !!d.data().engMajorUnlocked; });
           AD.requests = reqSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0));
           AD.reports = repSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0));
+        const list = async (n) => (await F.getDocs(F.collection(db, n)).catch(() => ({ docs: [] }))).docs.map((d) => ({ id: d.id, ...d.data() }));
+          AD.payments = await list("payments"); AD.muted = await list("muted");
+          const pc = await F.getDoc(F.doc(db, "config", "premium")).catch(() => null);
+          AD.premium = pc?.exists() ? pc.data().files || {} : {};
+          const miss = [...new Set([...AD.rows.flatMap((r) => Object.keys(r.miss || {})), ...AD.reports.map((r) => r.qid)])];
+          AD.qmap = Object.fromEntries((await Bank.byIds(miss).catch(() => [])).map((q) => [q.id, q]));
         } catch (e) { toast(e.message); }
         AD.busy = false; rerender();
       };
@@ -2323,7 +2371,7 @@
         return `<div class="ad-kpi"><div><b>${R.length}</b><span>Students</span></div><div><b>${act}</b><span>Active (7d)</span></div><div><b>${pct(c, a)}%</b><span>Avg accuracy</span></div><div><b>${unlockedN}</b><span>EngMajor Unlocked</span></div></div>
           <div class="journey-grid">
             <section class="card"><h3>Hardest Topics (Class-wide)</h3>${weakT.length ? weakT.map(([k, [ta, tc]]) => bar(Bank.label(k), pct(tc, ta), `${pct(tc, ta)}% (${ta} ans)`)).join("") : `<p class="muted">${t("none_yet")}</p>`}</section>
-            <section class="card"><h3>Most Missed Question IDs</h3>${topMiss.length ? topMiss.map(([qid, cnt]) => `<div class="rowl"><code style="font-size:12px">${esc(qid)}</code><b>${cnt} misses</b></div>`).join("") : `<p class="muted">${t("none_yet")}</p>`}</section>
+            <section class="card"><h3>Most Missed Question IDs</h3>${topMiss.length ? topMiss.map(([qid, cnt]) => `<div class="rowl"><div><code style="font-size:12px">${esc(qid)}</code><p class="m0">${esc(AD.qmap?.[qid]?.q || "")}</p><small class="okc">${AD.qmap?.[qid] ? "Key: " + esc(AD.qmap[qid].o[AD.qmap[qid].a]) : ""}</small></div><b>${cnt} misses</b></div>`).join("") : `<p class="muted">${t("none_yet")}</p>`}</section>
           </div>`;
       };
 
@@ -2337,7 +2385,7 @@
         return `<div class="row-h"><input type="search" style="flex:1;min-width:200px;margin:0" data-chg="adq" value="${esc(AD.q)}" placeholder="Search name, email, or UID…"><select style="width:auto;margin:0" data-chg="adsort"><option value="last"${sel(AD.sort, "last")}>Recent</option><option value="a"${sel(AD.sort, "a")}>Most Answered</option><option value="acc"${sel(AD.sort, "acc")}>Highest Accuracy</option><option value="streak"${sel(AD.sort, "streak")}>Best Streak</option></select><button class="btn sm" data-act="adcsv">${ico("download", "sm")} Export CSV</button></div>
           <div class="tablewrap mt12"><table><thead><tr><th>Student</th><th>Answered</th><th>Accuracy</th><th>Streak</th><th>EngMajor</th></tr></thead><tbody>${slice.map((r) => {
             const on = !!AD.access[r.id];
-            return `<tr><td><b>${esc(r.name || "—")}</b><div class="muted" style="font-size:11.5px">${esc(r.email || "")}<br><code>${esc(r.id)}</code></div></td><td>${r.a || 0}</td><td>${pct(r.c, r.a)}%</td><td>${r.streak || 0}</td><td><button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " Unlocked" : ico("lock", "sm") + " Locked"}</button></td></tr>`;
+            return `<tr><td><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || "—")}</button><div class="muted" style="font-size:11.5px">${esc(r.email || "")}<br><code>${esc(r.id)}</code></div></td><td>${r.a || 0}</td><td>${pct(r.c, r.a)}%</td><td>${r.streak || 0}</td><td><button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " Unlocked" : ico("lock", "sm") + " Locked"}</button></td></tr>`;
           }).join("")}</tbody></table></div>
           <div class="row-h mt8"><span class="muted">Showing ${slice.length} of ${filtered.length} (Page ${pg + 1}/${pages})</span><div class="row m0"><button class="btn sm" data-act="adpage" data-d="-1"${pg <= 0 ? " disabled" : ""}>${ico("arrowLeft", "sm")} Prev</button><button class="btn sm" data-act="adpage" data-d="1"${pg >= pages - 1 ? " disabled" : ""}>Next ${ico("arrowRight", "sm")}</button></div></div>`;
       };
@@ -2345,19 +2393,21 @@
       const adAccess = () => {
         if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
         return `<section class="card"><h3>Manual Unlock by UID</h3><form class="row m0" data-submit="adunlockuid"><input id="adUidInp" type="text" style="flex:1;margin:0" placeholder="Paste student UID…"><button class="btn primary sm" type="submit">Unlock EngMajor</button></form></section>
-          <section class="card"><h3>Payment / Access Requests (${AD.requests.length})</h3>${AD.requests.length ? `<div class="tablewrap"><table><thead><tr><th>Student</th><th>Method &amp; Ref</th><th>Status</th><th>Action</th></tr></thead><tbody>${AD.requests.map((r) => `<tr><td><b>${esc(r.name || "—")}</b><div class="muted" style="font-size:11.5px">${esc(r.email || "")}<br><code>${esc(r.id)}</code></div></td><td><b>${esc(r.method || "")}</b><br><code>${esc(r.ref || "")}</code></td><td><span class="chip sm ${r.status === "approved" ? "ok" : ""}">${esc(r.status || "pending")}</span></td><td><button class="btn sm primary" data-act="adapprove" data-uid="${esc(r.id)}">Approve</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No payment requests yet.</p>`}</section>`;
+          <section class="card"><h3>Payment / Access Requests (${AD.requests.length})</h3>${AD.requests.length ? `<div class="tablewrap"><table><thead><tr><th>Student</th><th>Method &amp; Ref</th><th>Status</th><th>Action</th></tr></thead><tbody>${AD.requests.map((r) => `<tr><td><b>${esc(r.name || "—")}</b><div class="muted" style="font-size:11.5px">${esc(r.email || "")}<br><code>${esc(r.id)}</code></div></td><td><b>${esc(r.method || "")}</b><br><code>${esc(r.ref || "")}</code></td><td><span class="chip sm ${r.status === "approved" ? "ok" : ""}">${esc(r.status || "pending")}</span></td><td>${reused(r.ref) ? `<span class="chip sm bad">Reused reference</span> ` : ""}${AD.payments.some((p) => p.id === r.id) ? "Recorded" : `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(r.id)}">${r.status === "approved" ? "Record payment" : "Approve"}</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No payment requests yet.</p>`}</section>`;
       };
 
       const adReports = () => {
         if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
-        return `<section class="card"><h3>Question Issue Reports (${AD.reports.length})</h3>${AD.reports.length ? AD.reports.map((r) => `<div class="rowl"><div><span class="chip sm">${esc(r.type)}</span> <code>${esc(r.qid)}</code><p class="m0 mt8">${esc(r.note || "No details")}</p><small class="muted">${esc(r.email || r.uid)} · ${r.at ? new Date(r.at).toLocaleString() : ""}</small></div><div class="row m0"><button class="btn sm${r.status === "resolved" ? " on" : ""}" data-act="adresrep" data-id="${esc(r.id)}">${r.status === "resolved" ? "Resolved" : "Resolve"}</button><button class="btn sm bad" data-act="addelrep" data-id="${esc(r.id)}" aria-label="Delete">${ico("x", "sm")}</button></div></div>`).join("") : `<p class="muted">No reports submitted.</p>`}</section>`;
+        return `<section class="card"><h3>Question Issue Reports (${AD.reports.length})</h3>${AD.reports.length ? AD.reports.map((r) => `<div class="rowl"><div><span class="chip sm">${esc(r.type)}</span> <code>${esc(r.qid)}</code><p class="m0 mt8">${esc(r.note || "No details")}</p>${(() => { const q = AD.qmap?.[r.qid]; return q ? `<div class="rat mt8"><b>${esc(q.q)}</b>${q.o.map((o, i) => `<div class="${i === q.a ? "okc" : ""}">${"ABCD"[i]}. ${esc(o)}${i === q.a ? " (key)" : ""}</div>`).join("")}<small class="muted">File: ${esc(Bank.topic(q.f)?.file || q.f)}, row ${q.n + 1}</small></div>` : `<p class="muted">Question not found. It may have been edited or removed.</p>`; })()}<small class="muted">${esc(r.email || r.uid)} · ${r.at ? new Date(r.at).toLocaleString() : ""}</small></div><div class="row m0"><button class="btn sm${r.status === "resolved" ? " on" : ""}" data-act="adresrep" data-id="${esc(r.id)}">${r.status === "resolved" ? "Resolved" : "Resolve"}</button><button class="btn sm bad" data-act="addelrep" data-id="${esc(r.id)}" aria-label="Delete">${ico("x", "sm")}</button></div></div>`).join("") : `<p class="muted">No reports submitted.</p>`}</section>`;
       };
 
       const adValidator = () => {
         const res = AD.tsvRes;
-        return `<section class="card"><h3>In-Browser TSV Validator</h3><p class="muted">Choose a <code>.tsv</code> question file to validate columns, answer keys, duplicates, and rationales before uploading.</p><label class="btn primary mt8">${ico("upload", "sm")} Choose .tsv file<input type="file" accept=".tsv,.txt" data-chg="advalfile" hidden></label>
+        const pub = Object.entries(AD.premium);
+        return `<section class="card"><h3>Published English Major files (${pub.length})</h3>${pub.map(([k, m]) => `<div class="rowl"><div>${esc(m.file.split("/").pop())} <small class="muted">${m.items} items</small></div><button class="btn sm bad" data-act="adunpub" data-key="${esc(k)}">Unpublish</button></div>`).join("") || `<p class="muted">None listed. Press Refresh to load.</p>`}</section><section class="card"><h3>In-Browser TSV Validator</h3><p class="muted">Choose a <code>.tsv</code> question file to validate columns, answer keys, duplicates, and rationales before uploading.</p><label class="btn primary mt8">${ico("upload", "sm")} Choose .tsv file<input type="file" accept=".tsv,.txt" data-chg="advalfile" hidden></label>
           ${res ? `<div class="stats4 mt12"><div><b>${res.qs.length}</b><span>Valid Qs</span></div><div><b>${res.qs.filter((q) => q.lv === "LOTS").length}</b><span>LOTS</span></div><div><b>${res.qs.filter((q) => q.lv === "HOTS").length}</b><span>HOTS</span></div><div><b>${res.errors.length} / ${res.warnings.length}</b><span>Err / Warn</span></div></div>
             ${res.errors.length ? `<div class="rat bad"><b>Errors (${res.errors.length})</b><ul>${res.errors.slice(0, 30).map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>` : `<div class="rat ok"><b>No fatal errors found.</b></div>`}
+            ${res.qs.length && !res.errors.length ? `<button class="btn primary" data-act="adpublish">Publish as English Major (${res.qs.length} items)</button>` : ""}
             ${res.warnings.length ? `<div class="rat"><b>Warnings (${res.warnings.length})</b><ul>${res.warnings.slice(0, 30).map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}` : ""}</section>`;
       };
 
@@ -2387,10 +2437,17 @@
       };
       A.adapprove = async (el) => {
         const uid = el.dataset.uid;
+        const req = AD.requests.find((r) => r.id === uid) || {};
+        if (reused(req.ref) && !confirm("This reference number is used by another account. Continue?")) return;
+        const amount = Number(prompt("Amount received (₱)", "50"));
+        if (!(amount > 0)) return;
         try {
           await setUserAccess(uid, true);
+          const pay = { name: req.name || "", email: req.email || "", method: req.method || "", ref: req.ref || "", amount, at: Date.now() };
+          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "payments", uid), pay);
+          AD.payments = [...AD.payments.filter((p) => p.id !== uid), { id: uid, ...pay }];
           await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "accessRequests", uid), { status: "approved", approvedAt: Date.now() }, { merge: true });
-          const req = AD.requests.find((r) => r.id === uid); if (req) req.status = "approved";
+          req.status = "approved";
           toast("Approved and unlocked!"); rerender();
         } catch (e) { toast(e.message); }
       };
@@ -2404,6 +2461,7 @@
       };
       A.advalfile = async (el) => {
         const f = el.files?.[0]; if (!f) return;
+        AD.tsvFile = { name: f.name, text: await f.text() };
         AD.tsvRes = toQuestions(parseTsv(await f.text()), f.name.replace(/\.tsv$/i, ""));
         rerender();
       };
@@ -2632,6 +2690,75 @@
       window.addEventListener("storage", (e) => { if (e.key === "let_theme") applyTheme(lsGet("let_theme", null)); });
       window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (!lsGet("let_theme", null)) applyTheme(null); });
 
+      A.adpublish = async () => {
+        if (!Cloud.admin || !AD.tsvFile) return;
+        const name = AD.tsvFile.name.replace(/\.tsv$/i, ""), key = "EngMajor-English-Majorship--" + name, { F, db } = Cloud.fb;
+        try {
+          await F.setDoc(F.doc(db, "premium", key), { text: AD.tsvFile.text });
+          await F.setDoc(F.doc(db, "config", "premium"), { files: { [key]: { file: "EngMajor/English-Majorship/" + name + ".tsv", items: AD.tsvRes.qs.length, at: Date.now() } } }, { merge: true });
+          AD.premium[key] = { file: "EngMajor/English-Majorship/" + name + ".tsv", items: AD.tsvRes.qs.length };
+          toast("Published."); rerender();
+        } catch (e) { toast("Could not publish: " + (e.code || e.message)); }
+      };
+      A.scorecard = () => {
+        const R = S.mockRes; if (!R) return;
+        const cv = document.createElement("canvas"); cv.width = cv.height = 1080;
+        const x = cv.getContext("2d"), line = (s, y, size, col) => { x.fillStyle = col; x.font = "800 " + size + "px system-ui, sans-serif"; x.textAlign = "center"; x.fillText(s, 540, y); };
+        x.fillStyle = "#0F1B3D"; x.fillRect(0, 0, 1080, 1080);
+        line("TARA-LETS!", 220, 90, "#FACC15"); line(pct(R.c, R.n) + "%", 580, 280, "#fff"); line(`Mock exam: ${R.c} of ${R.n}`, 730, 56, "#dbe3ff"); line(location.host + location.pathname, 960, 34, "#A5B1D2");
+        cv.toBlob((b) => {
+          const f = new File([b], "tara-lets-score.png", { type: "image/png" });
+          if (navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {});
+          const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click();
+        });
+      };
+
+      const refKey = (s) => String(s || "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+      const reused = (ref) => !!refKey(ref) && new Set([...AD.requests, ...AD.payments].filter((x) => refKey(x.ref) === refKey(ref)).map((x) => x.id)).size > 1;
+      const needData = `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
+      const peso = (n) => "₱" + n.toLocaleString();
+      function adRevenue() {
+        if (!AD.rows) return needData;
+        const months = {}, list = [...AD.payments].sort((a, b) => b.at - a.at);
+        list.forEach((p) => { const k = dayKey(new Date(p.at)).slice(0, 7); months[k] = (months[k] || 0) + p.amount; });
+        return `<div class="ad-kpi"><div><b>${peso(list.reduce((s, p) => s + p.amount, 0))}</b><span>Total recorded</span></div>${Object.entries(months).map(([k, v]) => `<div><b>${peso(v)}</b><span>${k}</span></div>`).join("")}</div>
+          <section class="card"><h3>Payments (${list.length})</h3>${list.map((p) => `<div class="rowl"><div><b>${esc(p.name || p.id)}</b><br><small class="muted">${new Date(p.at).toLocaleDateString()} · ${esc(p.method)} · ${esc(p.ref)}</small></div>${reused(p.ref) ? `<span class="chip sm bad">Reused reference</span>` : ""}<b>${peso(p.amount)}</b></div>`).join("") || `<p class="muted">No payments recorded yet.</p>`}</section>`;
+      }
+      const idle = () => (AD.rows || []).filter((r) => (r.last || 0) < Date.now() - 7 * 864e5).sort((a, b) => b.last - a.last);
+      function adInactive() {
+        if (!AD.rows) return needData;
+        const list = idle();
+        return `<section class="card"><div class="row-h"><h3>No sync in 7 days (${list.length})</h3><button class="btn sm primary" data-act="adcopyidle">Copy emails</button></div>${list.map((r) => `<div class="rowl"><div><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || r.id)}</button><br><small class="muted">${esc(r.email || "")}</small></div><small>${r.last ? new Date(r.last).toLocaleDateString() : "never"}</small></div>`).join("") || `<p class="muted">Everyone has been active.</p>`}</section>`;
+      }
+      function adMuted() {
+        return `<section class="card"><h3>Muted in chat (${AD.muted.length})</h3>${AD.muted.map((m) => `<div class="rowl"><div>${esc(m.name || m.id)}</div><button class="btn sm" data-act="adunmute" data-id="${esc(m.id)}">Unmute</button></div>`).join("") || `<p class="muted">Nobody is muted. Use Mute on a chat message.</p>`}</section>`;
+      }
+      A.adcopyidle = () => navigator.clipboard?.writeText(idle().map((r) => r.email).filter(Boolean).join(", ")).then(() => toast("Emails copied. Paste them in BCC."));
+      A.adstudent = (el) => {
+        const r = (AD.rows || []).find((x) => x.id === el.dataset.uid); if (!r) return;
+        const weak = Object.entries(r.top || {}).filter(([, [a, c]]) => a >= 3 && pct(c, a) < CFG.passingScore).sort((a, b) => pct(a[1][1], a[1][0]) - pct(b[1][1], b[1][0])).slice(0, 8);
+        modal(esc(r.name || "Student"), `<p class="muted">${esc(r.email || "")}<br>${r.a || 0} answered, ${pct(r.c, r.a)}% accuracy</p><h3>Weak topics</h3>${weak.map(([k, [a, c]]) => bar(Bank.label(k), pct(c, a), `${c}/${a}`)).join("") || `<p class="muted">None yet.</p>`}<h3 class="mt12">Mock history</h3>${(r.mocks || []).slice().reverse().map((m) => `<div class="rowl"><div>${new Date(m.t).toLocaleDateString()}</div><span class="chip sm ${m.p ? "ok" : "bad"}">${pct(m.c, m.n)}% (${m.c}/${m.n})</span></div>`).join("") || `<p class="muted">No mock results synced yet.</p>`}`);
+      };
+      A.admute = async (el) => {
+        if (!Cloud.admin || !confirm("Mute " + (el.dataset.name || "this user") + " in chat?")) return;
+        const { F, db } = Cloud.fb, m = { name: el.dataset.name, at: Date.now() };
+        try { await F.setDoc(F.doc(db, "muted", el.dataset.id), m); AD.muted = [...AD.muted.filter((x) => x.id !== el.dataset.id), { id: el.dataset.id, ...m }]; toast("Muted."); } catch (e) { toast(e.message); }
+      };
+      A.adunmute = async (el) => {
+        try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "muted", el.dataset.id)); AD.muted = AD.muted.filter((x) => x.id !== el.dataset.id); rerender(); } catch (e) { toast(e.message); }
+      };
+      A.adunpub = async (el) => {
+        const key = el.dataset.key;
+        if (!confirm("Unpublish this file? Students will lose access to it.")) return;
+        const { F, db } = Cloud.fb;
+        try {
+          await F.updateDoc(F.doc(db, "config", "premium"), new F.FieldPath("files", key), F.deleteField());
+          await F.deleteDoc(F.doc(db, "premium", key));
+          delete AD.premium[key]; delete Bank.cache[key]; Bank.topics = Bank.topics.filter((x) => x.key !== key); await IDB.set(key, null);
+          toast("Unpublished."); rerender();
+        } catch (e) { toast(e.message); }
+      };
+
       /* BOOT */
       async function boot() {
         setLang(lang);
@@ -2652,6 +2779,99 @@
         if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
       }
       boot();
+    </script>
+    <script>
+/* TARA-LETS upgrade: question-format, home and style layer */
+"use strict";
+(() => {
+  /* 1. 17-column generator format */
+  const oldParse = parseTsv, oldQs = toQuestions;
+  parseTsv = (text) => {
+    const s = text.replace(/^\uFEFF/, "");
+    if (!/^[^\n]*Flashcard Front \(/.test(s)) return oldParse(s);
+    // plain tab split, so a stem that starts with a quotation mark stays intact
+    const cell = (c) => (/^"(?:[^"]|"")*"$/.test(c) && c.includes('""') ? c.slice(1, -1).replace(/""/g, '"') : c);
+    return s.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split("\t").map(cell));
+  };
+  toQuestions = (rows, f) => {
+    const head = (rows[0] || []).map((h) => h.trim().replace(/^(flashcard (front|back))\s*\(.*$/i, "$1"));
+    const res = oldQs(rows.length ? [head, ...rows.slice(1)] : rows, f);
+    const fi = head.findIndex((h) => /^flashcard front$/i.test(h)), bi = head.findIndex((h) => /^flashcard back$/i.test(h));
+    res.qs.forEach((q) => { q.card = fi < 0 || !!((rows[q.n][fi] || "").trim() && (rows[q.n][bi] || "").trim()); });
+    return res;
+  };
+
+  /* Chapter titles come from the Subject column */
+  const titles = lsGet("let_titles", {});
+  const retitle = (k) => {
+    const tp = Bank.topic(k), sub = Bank.cache[k]?.[0]?.sub;
+    if (tp && sub) { tp.label = titles[k] = sub; lsSet("let_titles", titles); }
+  };
+  const init = Bank.init, load = Bank.load, many = Bank.loadMany;
+  Bank.init = async function () {
+    await init.call(this);
+    this.version += "+f17"; // re-parse banks cached by the old parser
+    this.topics.forEach((tp) => { if (titles[tp.key]) tp.label = titles[tp.key]; });
+  };
+  Bank.load = async function (k, n) { const r = await load.call(this, k, n); retitle(k); return r; };
+  Bank.loadMany = async function (keys, cb) { const r = await many.call(this, keys, cb); keys.forEach(retitle); return r; };
+
+  /* Flashcards: only rows that have a front and a back */
+  startCards = async function () {
+    const s = S.setup.cards; let qs;
+    if (s.pool === "mis") { loading(); qs = await Bank.byIds(Object.keys(Store.d.mis)).catch(() => []); }
+    else {
+      if (s.cat === "EngMajor" && !canEngMajor()) return toast(ENG_LOCK_MSG);
+      const pool = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
+      const keys = s.pool === "sel" ? s.topics : shuffle(pool.map((x) => x.key)).slice(0, CFG.randomTopics);
+      const pools = await gather(keys); if (!pools) return; qs = pools.flat();
+    }
+    qs = qs.filter((q) => q.lv === "LOTS" && q.card && (!s.unknown || Store.d.fc[q.id]));
+    qs = shuffle(qs).sort((a, b) => fcDue(b.id) - fcDue(a.id) || fcBox(a.id) - fcBox(b.id)).slice(0, s.n);
+    if (!qs.length) { toast(t("none_yet")); return route(); }
+    S.cards = { qs, i: 0, flip: false, knew: 0, didnt: 0, hard: 0, miss: [], repeated: {}, flags: {} };
+    go("cardrun");
+  };
+
+  /* 2. Home: Daily 5 beside Question of the Day */
+  const home = VIEWS.home;
+  VIEWS.home = () => {
+    const d = document.createElement("div"); d.innerHTML = home();
+    const row = d.querySelector(".home-utility-row"), strip = d.querySelector(".daily-strip");
+    if (row && strip) {
+      const resume = row.querySelector('[data-act="rresume"]')?.closest(".card");
+      strip.classList.remove("mt12"); row.prepend(strip);
+      if (resume) { resume.classList.add("full-span"); row.append(resume); }
+    }
+    return d.innerHTML;
+  };
+
+  /* 3. Unified buttons, theme and loader */
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  :root{--btn-r:12px}
+  .btn,.pillbtn,.pill,.getstarted,.acct-gbtn,.icbtn,.home-search .btn,#btnAcct.signin-pill,.timer-pill{border-radius:var(--btn-r)}
+  .btn,.getstarted,.acct-gbtn{min-height:44px;height:auto;line-height:1.2}
+  .btn.sm,.pill,.pillbtn{min-height:38px}
+  .round,.icbtn{width:38px;height:38px;border-radius:var(--btn-r)}
+  .btn.primary,.getstarted,.acct-gbtn,#btnAcct.signin-pill{background:var(--flat-yellow);color:#101B3D;border-color:transparent}
+  :root[data-theme="light"] #app .btn.primary{background:var(--flat-navy);color:var(--flat-yellow)}
+  @media(hover:hover){.btn:hover:not(:disabled),.pill:hover:not(:disabled),.acct-gbtn:hover{filter:brightness(1.08)}}
+  .btn.big{display:flex;width:min(100%,420px);margin-inline:auto}
+  #modalDialog>.mt12>button,#modalDialog .welcome-modal>button{display:flex;width:fit-content;max-width:100%;height:auto;flex:none;align-self:center;justify-self:center;margin:12px auto 0;padding:10px 24px}
+  .home-utility-row{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .home-utility-row>.daily-strip{flex-direction:column;align-items:flex-start}
+  @media(max-width:560px){.home-utility-row{grid-template-columns:minmax(0,1fr)}}
+  .center:has(>.spin){min-height:55dvh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .spin{position:relative;width:112px;height:28px;border:0;border-radius:0;animation:none;
+    background:radial-gradient(circle,transparent 7px,var(--flat-muted) 8px 9px,transparent 10px) 0 0/28px 28px}
+  .spin::after{content:"";position:absolute;left:7px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--flat-yellow);animation:shade 1.2s steps(4) infinite}
+  @keyframes shade{to{transform:translateX(112px)}}
+  .jtabs{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+  @media(max-width:460px){.top-in{padding:8px}.top-in .tools{gap:4px}#btnAcct.signin-pill span{display:none}}
+  </style>`);
+  const boot = document.querySelector("#app .spin");
+  if (boot) boot.insertAdjacentHTML("afterend", '<p role="status">Preparing your reviewer…</p>');
+})();
     </script>
   </body>
 </html>
