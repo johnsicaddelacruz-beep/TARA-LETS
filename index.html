@@ -534,8 +534,7 @@
       .payqr-qr img { max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px; }
       .poster-preview { background: linear-gradient(145deg, #0A1128 0%, #0F1B3D 55%, #121C3A 100%); border: 1.5px solid rgba(250, 204, 21, 0.55); border-radius: 16px; padding: 14px; text-align: center; box-shadow: var(--flat-shadow-raised); }
       .poster-preview img { display: block; width: 100%; max-width: 440px; aspect-ratio: 1 / 1; margin: 0 auto; border-radius: 12px; border: 1px solid var(--flat-border); object-fit: contain; background: #0A1128; }
-      .poster-caption { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--flat-bg); border: 1px solid var(--flat-border); font-size: 12.5px; color: var(--flat-muted); text-align: center; white-space: pre-wrap; word-break: break-word; }
-      dialog.sheet .poster-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
+      .poster-caption { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--flat-bg); border: 1px solid var(--flat-border); font-size: 12.5px; color: var(--flat-muted); text-align: left; white-space: pre-wrap; word-break: break-word; }      dialog.sheet .poster-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
       dialog.sheet .poster-actions .btn { width: fit-content; min-width: 170px; margin: 0; }
       .fb-kit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
       @media (max-width: 520px) { .fb-kit-grid { grid-template-columns: 1fr; } }
@@ -2133,42 +2132,50 @@
         ctx.strokeStyle = "rgba(250, 204, 21, 0.45)"; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.roundRect(28, 28, size - 56, size - 56, 36); ctx.stroke();
 
-        ctx.fillStyle = "#FACC15"; ctx.beginPath(); ctx.roundRect(72, 68, 250, 56, 14); ctx.fill();
+        const cx = size / 2;
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+
+        // Centered Header: Tara-Lets! by Sir JC
+        ctx.fillStyle = "#FACC15"; ctx.beginPath(); ctx.roundRect(cx - 210, 62, 420, 58, 16); ctx.fill();
         ctx.fillStyle = "#101B3D"; ctx.font = "900 32px Inter, system-ui, sans-serif";
-        ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("TARA-LETS!", 94, 97);
-        ctx.fillStyle = "#F1F4FF"; ctx.font = "700 30px Inter, system-ui, sans-serif"; ctx.fillText("by Sir JC", 342, 98);
+        ctx.fillText("TARA-LETS!", cx, 92);
+        ctx.fillStyle = "#F1F4FF"; ctx.font = "700 28px Inter, system-ui, sans-serif";
+        ctx.fillText("by Sir JC", cx, 146);
 
+        // Centered Category + Topic pill
         ctx.fillStyle = "#1A2750"; ctx.strokeStyle = "#2A3A68"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(72, 152, size - 144, 64, 18); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(72, 182, size - 144, 58, 18); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#FACC15"; ctx.font = "800 22px Inter, system-ui, sans-serif";
-        ctx.fillText(`${catLabel}  •  ${topicLabel}`.slice(0, 74), 98, 185);
+        ctx.fillText(`${catLabel}  •  ${topicLabel}`.slice(0, 74), cx, 212);
 
+        // Centered Question of the day
         ctx.fillStyle = "#A5B1D2"; ctx.font = "800 24px Inter, system-ui, sans-serif";
-        ctx.fillText("Question of the day:", 72, 266);
+        ctx.fillText("Question of the day:", cx, 282);
 
         ctx.fillStyle = "#F1F4FF"; ctx.font = "700 36px Inter, system-ui, sans-serif";
-        const qLines = wrapCanvasLines(ctx, q.q, size - 144).slice(0, 5);
-        let y = 324;
-        for (const ln of qLines) { ctx.fillText(ln, 72, y); y += 50; }
+        const qLines = wrapCanvasLines(ctx, q.q, size - 160).slice(0, 5);
+        let y = 338;
+        for (const ln of qLines) { ctx.fillText(ln, cx, y); y += 50; }
 
-        const choiceTop = Math.max(540, y + 18);
+        // Centered Choices
+        const choiceTop = Math.max(545, y + 18);
         ctx.fillStyle = "#A5B1D2"; ctx.font = "800 22px Inter, system-ui, sans-serif";
-        ctx.fillText("Choices:", 72, choiceTop);
+        ctx.fillText("Choices:", cx, choiceTop);
 
-        let cy = choiceTop + 24;
+        let cy = choiceTop + 26;
         (q.o || []).slice(0, 4).forEach((optText, idx) => {
-          const lines = wrapCanvasLines(ctx, optText, size - 250).slice(0, 2);
+          const lines = wrapCanvasLines(ctx, optText, size - 240).slice(0, 2);
           const boxH = lines.length > 1 ? 96 : 74;
           ctx.fillStyle = "#121C3A"; ctx.strokeStyle = "#2A3A68"; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.roundRect(72, cy, size - 144, boxH, 18); ctx.fill(); ctx.stroke();
 
-          ctx.fillStyle = "#FACC15"; ctx.beginPath(); ctx.arc(116, cy + boxH / 2, 22, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#101B3D"; ctx.font = "900 24px Inter, system-ui, sans-serif"; ctx.textAlign = "center";
-          ctx.fillText("ABCD"[idx], 116, cy + boxH / 2 + 1);
+          ctx.fillStyle = "#FACC15"; ctx.font = "900 24px Inter, system-ui, sans-serif";
+          ctx.fillText(`${"ABCD"[idx]}.`, cx, lines.length === 1 ? cy + 22 : cy + 20);
 
-          ctx.textAlign = "left"; ctx.fillStyle = "#F1F4FF"; ctx.font = "600 28px Inter, system-ui, sans-serif";
-          if (lines.length === 1) ctx.fillText(lines[0], 158, cy + boxH / 2 + 1);
-          else { ctx.fillText(lines[0], 158, cy + 32); ctx.fillText(lines[1], 158, cy + 68); }
+          ctx.fillStyle = "#F1F4FF"; ctx.font = "600 27px Inter, system-ui, sans-serif";
+          if (lines.length === 1) ctx.fillText(lines[0], cx, cy + 52);
+          else { ctx.fillText(lines[0], cx, cy + 49); ctx.fillText(lines[1], cx, cy + 78); }
           cy += boxH + 14;
         });
 
@@ -2228,6 +2235,8 @@
         const s = 1200, cv = document.createElement("canvas");
         cv.width = cv.height = s;
         const ctx = cv.getContext("2d");
+        const cx = s / 2;
+
         const bg = ctx.createLinearGradient(0, 0, s, s);
         bg.addColorStop(0, "#0A1128"); bg.addColorStop(0.55, "#0F1B3D"); bg.addColorStop(1, "#121C3A");
         ctx.fillStyle = bg; ctx.fillRect(0, 0, s, s);
@@ -2235,28 +2244,27 @@
         ctx.strokeStyle = "#FACC15"; ctx.lineWidth = 10;
         ctx.beginPath(); ctx.roundRect(44, 44, s - 88, s - 88, 96); ctx.stroke();
 
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
         ctx.fillStyle = "#FACC15";
-        ctx.beginPath(); ctx.roundRect(230, 290, 740, 210, 44); ctx.fill();
-        ctx.fillStyle = "#101B3D"; ctx.font = "900 112px Inter, system-ui, sans-serif";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText("TARA-LETS!", s / 2, 398);
+        ctx.beginPath(); ctx.roundRect(cx - 370, 340, 740, 190, 44); ctx.fill();
+        ctx.fillStyle = "#101B3D"; ctx.font = "900 108px Inter, system-ui, sans-serif";
+        ctx.fillText("TARA-LETS!", cx, 437);
 
-        ctx.fillStyle = "#F1F4FF"; ctx.font = "800 68px Inter, system-ui, sans-serif";
-        ctx.fillText("BY SIR JC", s / 2, 610);
+        ctx.fillStyle = "#F1F4FF"; ctx.font = "800 66px Inter, system-ui, sans-serif";
+        ctx.fillText("By Sir JC", cx, 635);
 
-        ctx.fillStyle = "#A5B1D2"; ctx.font = "700 38px Inter, system-ui, sans-serif";
-        ctx.fillText("LET / LEPT REVIEWER", s / 2, 725);
-
-        ctx.fillStyle = "#1A2750"; ctx.strokeStyle = "rgba(250,204,21,0.5)"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.roundRect(350, 825, 500, 84, 42); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#FACC15"; ctx.font = "800 32px Inter, system-ui, sans-serif";
-        ctx.fillText("GENED • PROFED • ENGMAJOR", s / 2, 869);
+        ctx.fillStyle = "#A5B1D2"; ctx.font = "700 44px Inter, system-ui, sans-serif";
+        ctx.fillText("A LET Board Exam Reviewer", cx, 745);
         return cv;
       }
       function buildFbCoverCanvas() {
         const w = 1640, h = 624, cv = document.createElement("canvas");
         cv.width = w; cv.height = h;
         const ctx = cv.getContext("2d");
+        const cx = w / 2;
+
         const bg = ctx.createLinearGradient(0, 0, w, h);
         bg.addColorStop(0, "#0A1128"); bg.addColorStop(0.6, "#0F1B3D"); bg.addColorStop(1, "#17275A");
         ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
@@ -2264,25 +2272,27 @@
         ctx.strokeStyle = "rgba(250,204,21,0.45)"; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.roundRect(24, 24, w - 48, h - 48, 28); ctx.stroke();
 
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
         ctx.fillStyle = "#FACC15";
-        ctx.beginPath(); ctx.roundRect(96, 128, 360, 96, 22); ctx.fill();
-        ctx.fillStyle = "#101B3D"; ctx.font = "900 52px Inter, system-ui, sans-serif";
-        ctx.textAlign = "left"; ctx.textBaseline = "middle";
-        ctx.fillText("TARA-LETS!", 126, 178);
+        ctx.beginPath(); ctx.roundRect(cx - 210, 82, 420, 74, 18); ctx.fill();
+        ctx.fillStyle = "#101B3D"; ctx.font = "900 44px Inter, system-ui, sans-serif";
+        ctx.fillText("TARA-LETS!", cx, 120);
 
-        ctx.fillStyle = "#F1F4FF"; ctx.font = "800 44px Inter, system-ui, sans-serif";
-        ctx.fillText("by Sir JC", 482, 180);
+        ctx.fillStyle = "#F1F4FF"; ctx.font = "700 32px Inter, system-ui, sans-serif";
+        ctx.fillText("by Sir JC", cx, 194);
 
-        ctx.fillStyle = "#FFFFFF"; ctx.font = "800 56px Inter, system-ui, sans-serif";
-        ctx.fillText("From “LPT Cutie!” to Licensed Professional Teacher.", 96, 308);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "800 54px Inter, system-ui, sans-serif";
+        ctx.fillText("From “LPT Cutie!” to Licensed Professional Teacher.", cx, 294);
 
-        ctx.fillStyle = "#A5B1D2"; ctx.font = "600 30px Inter, system-ui, sans-serif";
-        ctx.fillText("TOS-based drills, rationalized practice tests, flashcards & 150-item mock exams.", 96, 382);
+        ctx.fillStyle = "#A5B1D2"; ctx.font = "600 28px Inter, system-ui, sans-serif";
+        ctx.fillText("TOS-based drills, rationalized practice tests, flashcards & 150-item mock exams.", cx, 368);
 
         ctx.fillStyle = "#1A2750"; ctx.strokeStyle = "#FACC15"; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.roundRect(96, 444, 520, 66, 33); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#FACC15"; ctx.font = "800 26px Inter, system-ui, sans-serif";
-        ctx.fillText("GenEd & ProfEd Free  •  EngMajor ₱50", 132, 478);
+        ctx.beginPath(); ctx.roundRect(cx - 560, 434, 1120, 74, 37); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#FACC15"; ctx.font = "800 30px Inter, system-ui, sans-serif";
+        ctx.fillText("General Education - Professional Education - English Majorship", cx, 472);
         return cv;
       }
       A.fbkit = () => {
