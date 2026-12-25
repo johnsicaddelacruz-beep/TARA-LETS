@@ -138,7 +138,14 @@
       .brand { font-weight: 800; text-decoration: none; color: var(--flat-text); display: flex; align-items: center; gap: 8px; font-size: 16px; }
       .logo { background: var(--flat-yellow); color: #101B3D; border-radius: 8px; padding: 5px 11px; font-size: 15px; letter-spacing: -0.02em; }
       .top-in .tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
-      .burger-btn { display: none; width: 42px; height: 40px; border-radius: 12px; border: 1px solid var(--flat-border); background: var(--flat-soft); color: var(--flat-text); align-items: center; justify-content: center; cursor: pointer; flex: none; }
+      @media (min-width: 641px) {
+        .top-in { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .top-in .tools { flex: none; flex-wrap: nowrap; }
+        .top-in .tools > button:not([hidden]) { flex: none; width: auto; white-space: nowrap; }
+        .top-in .tools > .round { width: 38px; height: 38px; min-width: 38px; padding: 0; border-radius: 50%; }
+        .top-in .tools > .round img { width: 100%; height: 100%; border-radius: 50%; }
+        .top-in .tools > .pillbtn { height: 38px; padding: 0 12px; border-radius: 12px; }
+      }      .burger-btn { display: none; width: 42px; height: 40px; border-radius: 12px; border: 1px solid var(--flat-border); background: var(--flat-soft); color: var(--flat-text); align-items: center; justify-content: center; cursor: pointer; flex: none; }
       .nav-lbl, .drawer-sec, .drawer-chev, .drawer-profile { display: none; }
       .top-in .tools .tool-sub { font-size: 12px; font-weight: 600; color: var(--flat-muted); margin-left: auto; }
       @media (max-width: 640px) {
@@ -1361,6 +1368,7 @@
         search: { cat: "*", topic: "*", query: "", results: null, ms: 0, offline: false },
         savedFilter: "all", savedQuery: "",
         jtab: "overview",
+        modeStep: { practice: false, drills: false, mock: false, cards: false },
         focusMode: !!lsGet("let_study_focus", false),
       };
       const VIEWS = {}, A = {};
@@ -1455,6 +1463,14 @@
       /* Setup widgets */
       const lvPills = (mode) => `<div class="pills">${["ALL", "LOTS", "HOTS"].map((v) => { const on = (S.setup[mode].lv || "ALL") === v; return `<button type="button" class="pill${on ? " on" : ""}" aria-pressed="${on}" data-act="lvfilter" data-mode="${mode}" data-v="${v}">${v === "ALL" ? "All levels" : v}</button>`; }).join("")}</div>`;
       A.lvfilter = (el) => { S.setup[el.dataset.mode].lv = el.dataset.v; savePrefs(); rerender(); };
+      A.modeproceed = (el) => {
+        const m = el.dataset.mode;
+        if (!m) return;
+        S.modeStep[m] = true;
+        rerender();
+        const catEl = $("#modeCatStep");
+        if (catEl) catEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
       const pills = (mode, withAll) => {
         sanitizeSetupCats();
         const cur = S.setup[mode].cat, unlocked = canEngMajor();
@@ -1603,10 +1619,12 @@
       A.getstarted = () => { const m = $("#modes"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
       /* Modes with Clear Process Instructions */
+      const proceedBtn = (mode) => S.modeStep[mode] ? "" : `<button type="button" class="btn primary big prog-fade" data-act="modeproceed" data-mode="${mode}">Proceed ${ico("arrowRight", "sm")}</button>`;
+
       VIEWS.practice = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.practice, rnd_ = (s.mode || "random") === "random", st = selectedStats("practice");
-        const showCog = rnd_ || s.topics.length > 0;
+        const opened = !!S.modeStep.practice, showCog = opened && (rnd_ || s.topics.length > 0);
         return `${modeTabs("practice")}
           <section class="card mode-head"><h1>${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p>
             ${modeSteps([
@@ -1615,16 +1633,17 @@
               ["Save & Note", "Bookmark tricky items or add short personal study notes."],
             ])}
           </section>
-          <section class="card prog-fade"><h3>1. ${t("category")}</h3>${pills("practice", true)}${modeSeg("practice")}</section>
+          ${proceedBtn("practice")}
+          ${opened ? `<section id="modeCatStep" class="card prog-fade"><h3>1. ${t("category")}</h3>${pills("practice", true)}${modeSeg("practice")}</section>
           ${rnd_ ? "" : topicPicker("practice")}
           ${showCog ? `<section class="card prog-fade"><h3>${rnd_ ? "2." : "4."} Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}`;
+          <button class="btn primary big prog-fade" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}`;
       };
 
       VIEWS.drills = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.drills, rnd_ = (s.mode || "random") === "random", st = selectedStats("drills");
-        const showCog = rnd_ || s.topics.length > 0;
+        const opened = !!S.modeStep.drills, showCog = opened && (rnd_ || s.topics.length > 0);
         return `${modeTabs("drills")}
           <section class="card mode-head"><h1>${t("drills_t")}</h1><p class="muted">${t("drills_d", { min: CFG.drill.min, max: CFG.drill.max })}</p>
             ${modeSteps([
@@ -1633,15 +1652,17 @@
               ["Retry Missed", "Immediately re-drill any missed items at the end of the set."],
             ])}
           </section>
-          <section class="card prog-fade"><h3>1. ${t("category")}</h3>${pills("drills", true)}${modeSeg("drills")}</section>
+          ${proceedBtn("drills")}
+          ${opened ? `<section id="modeCatStep" class="card prog-fade"><h3>1. ${t("category")}</h3>${pills("drills", true)}${modeSeg("drills")}</section>
           ${rnd_ ? "" : topicPicker("drills")}
           ${showCog ? `<section class="card prog-fade"><h3>${rnd_ ? "2." : "4."} Cognitive level</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}> ${t("survival_mode")}</label></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}`;
+          <button class="btn primary big prog-fade" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}`;
       };
 
       VIEWS.mock = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.mock, list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
+        const opened = !!S.modeStep.mock;
         return `${modeTabs("mock")}
           <section class="card mode-head"><h1>${t("mock_t")}</h1><p class="muted">${t("mock_rules")}</p>
             ${modeSteps([
@@ -1650,15 +1671,16 @@
               ["Full Breakdown", "Submit to see pass/fail status, topic scores, and full rationales."],
             ])}
           </section>
-          <section class="card prog-fade"><h3>1. ${t("category")}</h3>${pills("mock", true)}${s.cat === "*" ? `<label>Track (mix for All categories)<select data-chg="set" data-path="mock.track"><option value="secondary"${sel(s.track || "secondary", "secondary")}>Secondary, English: 20 / 40 / 40</option><option value="elementary"${sel(s.track, "elementary")}>Elementary: GenEd 40 / ProfEd 60</option></select></label>` : ""}</section>
+          ${proceedBtn("mock")}
+          ${opened ? `<section id="modeCatStep" class="card prog-fade"><h3>1. ${t("category")}</h3>${pills("mock", true)}${s.cat === "*" ? `<label>Track (mix for All categories)<select data-chg="set" data-path="mock.track"><option value="secondary"${sel(s.track || "secondary", "secondary")}>Secondary, English: 20 / 40 / 40</option><option value="elementary"${sel(s.track, "elementary")}>Elementary: GenEd 40 / ProfEd 60</option></select></label>` : ""}</section>
           <section class="card prog-fade"><div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div><p class="muted center">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="mock">${t("start_exam")}</button>`;
+          <button class="btn primary big prog-fade" data-act="start" data-mode="mock">${t("start_exam")}</button>` : ""}`;
       };
 
       VIEWS.cards = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.cards, mis = Object.keys(Store.d.mis).length, st = selectedStats("cards");
-        const isSel = s.pool === "sel", showDeck = !isSel || s.topics.length > 0;
+        const opened = !!S.modeStep.cards, isSel = s.pool === "sel", showDeck = opened && (!isSel || s.topics.length > 0);
         const radio = (v, lab) => `<label class="${s.pool === v ? "on" : ""}"><input type="radio" name="cp" data-chg="set" data-path="cards.pool" value="${v}"${s.pool === v ? " checked" : ""}>${lab}</label>`;
         return `${modeTabs("cards")}
           <section class="card mode-head"><h1>${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p>
@@ -1668,10 +1690,11 @@
               ["Spaced Review", "Grade Again, Hard, or Got it so weak cards return sooner."],
             ])}
           </section>
-          <section class="card prog-fade"><h3>1. ${t("category")}</h3>${s.pool === "mis" ? "" : pills("cards", true)}<div class="seg">${radio("all", t("random_topics"))}${radio("sel", t("selected_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div></section>
+          ${proceedBtn("cards")}
+          ${opened ? `<section id="modeCatStep" class="card prog-fade"><h3>1. ${t("category")}</h3>${s.pool === "mis" ? "" : pills("cards", true)}<div class="seg">${radio("all", t("random_topics"))}${radio("sel", t("selected_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div></section>
           ${isSel ? topicPicker("cards") : ""}
           ${showDeck ? `<section class="card grid2 prog-fade"><label>${t("cards_n")}${selectNum("cards.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label><label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="cards"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}`;
+          <button class="btn primary big prog-fade" data-act="start" data-mode="cards"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}`;
       };
 
       /* Upgraded Search Screen (Fast IndexedDB offline lookup + highlighted matches + expandable rationales) */
