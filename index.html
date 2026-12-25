@@ -534,8 +534,16 @@
       .payqr-qr img { max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px; }
       .poster-preview { background: linear-gradient(145deg, #0A1128 0%, #0F1B3D 55%, #121C3A 100%); border: 1.5px solid rgba(250, 204, 21, 0.55); border-radius: 16px; padding: 14px; text-align: center; box-shadow: var(--flat-shadow-raised); }
       .poster-preview img { display: block; width: 100%; max-width: 440px; aspect-ratio: 1 / 1; margin: 0 auto; border-radius: 12px; border: 1px solid var(--flat-border); object-fit: contain; background: #0A1128; }
-      .poster-caption { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--flat-bg); border: 1px solid var(--flat-border); font-size: 12.5px; color: var(--flat-muted); text-align: left; white-space: pre-wrap; word-break: break-word; }      @media print {
-        .top, .bottom, .jtools, .jtabs, .journey-save, .btn, .sticky-next { display: none !important; }
+      .poster-caption { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--flat-bg); border: 1px solid var(--flat-border); font-size: 12.5px; color: var(--flat-muted); text-align: center; white-space: pre-wrap; word-break: break-word; }
+      dialog.sheet .poster-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
+      dialog.sheet .poster-actions .btn { width: fit-content; min-width: 170px; margin: 0; }
+      .fb-kit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+      @media (max-width: 520px) { .fb-kit-grid { grid-template-columns: 1fr; } }
+      .fb-kit-card { background: var(--flat-bg); border: 1px solid var(--flat-border); border-radius: 14px; padding: 12px; text-align: center; display: grid; gap: 8px; }
+      .fb-kit-card img { width: 100%; border-radius: 10px; border: 1px solid var(--flat-border); background: #0A1128; object-fit: cover; }
+      .fb-kit-card .logo-img { aspect-ratio: 1 / 1; max-width: 220px; margin: 0 auto; }
+      .fb-kit-card .cover-img { aspect-ratio: 1640 / 624; }
+      @media print {        .top, .bottom, .jtools, .jtabs, .journey-save, .btn, .sticky-next { display: none !important; }
         body { background: #fff !important; color: #000 !important; }
         .card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
       }
@@ -1292,7 +1300,7 @@
       const closeModal = () => { const d = dlgEl(); if (d && d.open) d.close(); };
       function modal(title, bodyHtml) {
         const d = dlgEl(); if (!d) return;
-        d.innerHTML = `<div class="row-h"><h1 id="modalTitle">${title}</h1><button type="button" class="icbtn" data-act="mclose" aria-label="${t("close")}">${ico("x", "sm")}</button></div><div class="mt12">${bodyHtml}</div>`;
+        d.innerHTML = `<div class="row-h" style="justify-content:center;position:relative"><h1 id="modalTitle" style="text-align:center;width:100%">${title}</h1><button type="button" class="icbtn" style="position:absolute;right:0" data-act="mclose" aria-label="${t("close")}">${ico("x", "sm")}</button></div><div class="mt12" style="text-align:center">${bodyHtml}</div>`;
         if (!d.open) d.showModal();
       }
       if (!("closedBy" in HTMLDialogElement.prototype)) {
@@ -2170,13 +2178,29 @@
         ctx.fillText("Try Tara-LETs! now using the link in the comments!", size / 2, size - 108);
         return cv;
       }
-      A.qotdposter = async () => {
+            A.qotdposter = async () => {
         if (!Cloud.admin) return toast("Admins only.");
         const q = await ensureQotd(); if (!q) return toast("No Question of the Day available yet.");
         const cv = buildQotdPosterCanvas(q), tp = Bank.topic(q.f);
         const meta = tp ? `${Bank.catName(tp.cat)} • ${tp.label}` : q.f;
-        XT.qotdCaption = ["Tara-Lets! by Sir JC", meta, `Question of the day: ${q.q}`, "Choices:", ...(q.o || []).map((o, i) => `${"ABCD"[i]}. ${o}`), "Try Tara-LETs! now using the link in the comments!"].join("\n");
-        modal("QOTD Social Poster", `<div class="poster-preview"><img src="${cv.toDataURL("image/png")}" alt="Tara-Lets QOTD Poster"></div><div class="poster-caption">${esc(XT.qotdCaption)}</div><div class="row"><button type="button" class="btn primary" style="flex:1" data-act="qotdshare">${ico("share", "sm")} Share / Save PNG</button><button type="button" class="btn" data-act="qotdcopy">${ico("copy", "sm")} Copy Caption</button></div>`);      };
+        XT.qotdCaption = [
+          "Tara-Lets! by Sir JC — Daily LEPT Drop",
+          meta,
+          `Question of the day: ${q.q}`,
+          "Choices:",
+          ...(q.o || []).map((o, i) => `${"ABCD"[i]}. ${o}`),
+          "",
+          "Future LPTs — quick, lowkey kwento lang.",
+          "I’m JC (BSEd English, PLMun) building Tara-LETs! as a solo self-reviewee for March 2027 LEPT because long PDFs and marathon videos kept breaking my focus.",
+          "Independent project, no review-center affiliation — GenEd & ProfEd stay free for budget-conscious takers, while EngMajor has a ₱50 access fee to help cover hosting and bank updates.",
+          "Still in progress and opening early beta feedback from fellow takers.",
+          "Try Tara-LETs! now using the link in the comments!",
+        ].join("\n");
+        modal(
+          `<span style="display:block;width:100%;text-align:center">QOTD Social Poster</span>`,
+          `<div class="poster-preview"><img src="${cv.toDataURL("image/png")}" alt="Tara-Lets QOTD Poster"></div><div class="poster-caption">${esc(XT.qotdCaption)}</div><div class="poster-actions"><button type="button" class="btn primary" data-act="qotdshare">${ico("share", "sm")} Share / Save PNG</button><button type="button" class="btn" data-act="qotdcopy">${ico("copy", "sm")} Copy Caption</button></div>`
+        );
+      };
       A.qotdshare = async () => {
         if (!Cloud.admin) return toast("Admins only.");
         const q = await ensureQotd(); if (!q) return;
@@ -2188,7 +2212,101 @@
           setTimeout(() => URL.revokeObjectURL(a.href), 1200); toast("Poster PNG downloaded.");
         }, "image/png");
       };
-            A.qotdcopy = () => { if (!Cloud.admin) return toast("Admins only."); if (XT.qotdCaption) navigator.clipboard?.writeText(XT.qotdCaption).then(() => toast("Caption copied!")); };A.qotdcopy = () => { if (XT.qotdCaption) navigator.clipboard?.writeText(XT.qotdCaption).then(() => toast("Caption copied!")); };
+      A.qotdcopy = () => { if (!Cloud.admin) return toast("Admins only."); if (XT.qotdCaption) navigator.clipboard?.writeText(XT.qotdCaption).then(() => toast("Caption copied!")); };
+      function downloadCanvasPng(cv, filename) {
+        cv.toBlob((b) => {
+          if (!b) return;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(b);
+          a.download = filename;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1200);
+          toast(`Downloaded ${filename}`);
+        }, "image/png");
+      }
+      function buildFbLogoCanvas() {
+        const s = 1200, cv = document.createElement("canvas");
+        cv.width = cv.height = s;
+        const ctx = cv.getContext("2d");
+        const bg = ctx.createLinearGradient(0, 0, s, s);
+        bg.addColorStop(0, "#0A1128"); bg.addColorStop(0.55, "#0F1B3D"); bg.addColorStop(1, "#121C3A");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, s, s);
+
+        ctx.strokeStyle = "#FACC15"; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.roundRect(44, 44, s - 88, s - 88, 96); ctx.stroke();
+
+        ctx.fillStyle = "#FACC15";
+        ctx.beginPath(); ctx.roundRect(230, 290, 740, 210, 44); ctx.fill();
+        ctx.fillStyle = "#101B3D"; ctx.font = "900 112px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("TARA-LETS!", s / 2, 398);
+
+        ctx.fillStyle = "#F1F4FF"; ctx.font = "800 68px Inter, system-ui, sans-serif";
+        ctx.fillText("BY SIR JC", s / 2, 610);
+
+        ctx.fillStyle = "#A5B1D2"; ctx.font = "700 38px Inter, system-ui, sans-serif";
+        ctx.fillText("LET / LEPT REVIEWER", s / 2, 725);
+
+        ctx.fillStyle = "#1A2750"; ctx.strokeStyle = "rgba(250,204,21,0.5)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(350, 825, 500, 84, 42); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#FACC15"; ctx.font = "800 32px Inter, system-ui, sans-serif";
+        ctx.fillText("GENED • PROFED • ENGMAJOR", s / 2, 869);
+        return cv;
+      }
+      function buildFbCoverCanvas() {
+        const w = 1640, h = 624, cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, "#0A1128"); bg.addColorStop(0.6, "#0F1B3D"); bg.addColorStop(1, "#17275A");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "rgba(250,204,21,0.45)"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(24, 24, w - 48, h - 48, 28); ctx.stroke();
+
+        ctx.fillStyle = "#FACC15";
+        ctx.beginPath(); ctx.roundRect(96, 128, 360, 96, 22); ctx.fill();
+        ctx.fillStyle = "#101B3D"; ctx.font = "900 52px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        ctx.fillText("TARA-LETS!", 126, 178);
+
+        ctx.fillStyle = "#F1F4FF"; ctx.font = "800 44px Inter, system-ui, sans-serif";
+        ctx.fillText("by Sir JC", 482, 180);
+
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "800 56px Inter, system-ui, sans-serif";
+        ctx.fillText("From “LPT Cutie!” to Licensed Professional Teacher.", 96, 308);
+
+        ctx.fillStyle = "#A5B1D2"; ctx.font = "600 30px Inter, system-ui, sans-serif";
+        ctx.fillText("TOS-based drills, rationalized practice tests, flashcards & 150-item mock exams.", 96, 382);
+
+        ctx.fillStyle = "#1A2750"; ctx.strokeStyle = "#FACC15"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(96, 444, 520, 66, 33); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#FACC15"; ctx.font = "800 26px Inter, system-ui, sans-serif";
+        ctx.fillText("GenEd & ProfEd Free  •  EngMajor ₱50", 132, 478);
+        return cv;
+      }
+      A.fbkit = () => {
+        if (!Cloud.admin) return toast("Admins only.");
+        const logoUrl = buildFbLogoCanvas().toDataURL("image/png");
+        const coverUrl = buildFbCoverCanvas().toDataURL("image/png");
+        modal(
+          `<span style="display:block;width:100%;text-align:center">Facebook Branding Kit (Admin)</span>`,
+          `<div class="fb-kit-grid">
+            <div class="fb-kit-card">
+              <b>Logo (1200×1200)</b>
+              <img class="logo-img" src="${logoUrl}" alt="Tara-Lets Facebook Logo 1200x1200">
+              <button type="button" class="btn sm primary" data-act="dlfblogo">${ico("download", "sm")} Download Logo</button>
+            </div>
+            <div class="fb-kit-card">
+              <b>Cover Photo (1640×624)</b>
+              <img class="cover-img" src="${coverUrl}" alt="Tara-Lets Facebook Cover">
+              <button type="button" class="btn sm primary" data-act="dlfbcover">${ico("download", "sm")} Download Cover</button>
+            </div>
+          </div>`
+        );
+      };
+      A.dlfblogo = () => { if (!Cloud.admin) return toast("Admins only."); downloadCanvasPng(buildFbLogoCanvas(), `tara-lets-fb-logo-1200x1200-${dayKey()}.png`); };
+      A.dlfbcover = () => { if (!Cloud.admin) return toast("Admins only."); downloadCanvasPng(buildFbCoverCanvas(), `tara-lets-fb-cover-1640x624-${dayKey()}.png`); };
       A.daily5 = async () => { const pool = Bank.topics.filter((x) => !isEngKey(x.key)); if (!pool.length) return; const seed = dayNum(dayKey()), keys = [...new Set([0, 1, 2, 3, 4].map((i) => pool[(seed + i * 7) % pool.length].key))]; const pools = await gather(keys); if (!pools) return; const all = pools.flat(), picked = Array.from({ length: Math.min(5, all.length) }, (_, i) => all[(seed * 3 + i * 11) % all.length]); beginRun("daily", [...new Map(picked.map((q) => [q.id, q])).values()], 0); };
       A.sharedaily = () => { const r = S.run; if (!r) return; const grid = r.res.filter(Boolean).map((x) => (x.ok ? "[O]" : "[X]")).join(" "), c = r.res.filter((x) => x?.ok).length; const txt = `TARA-LETS! Daily ${dayKey()} — ${c}/${r.res.filter(Boolean).length}\n${grid}`; navigator.clipboard?.writeText(txt).then(() => toast("Daily result copied!")).catch(() => toast(txt)); };
       A.printmissed = async () => { const ids = Object.keys(Store.d.mis || {}); if (!ids.length) return toast("No missed items."); loading(); const qs = await Bank.byIds(ids.slice(0, 60)).catch(() => []); if (!qs.length) return route(); $("#app").innerHTML = `<h1>Mistakes Bank — Printable Sheet</h1>${qs.map((q, i) => `<section class="card"><b>${i + 1}. ${esc(q.q)}</b><p class="okc"><b>Answer:</b> ${esc(q.o[q.a])}</p><p class="muted">${esc((q.r[q.a] || q.kw || "").replace(/^correct[.:]\s*/i, ""))}</p></section>`).join("")}`; setTimeout(() => window.print(), 250); };
@@ -2433,7 +2551,7 @@
           ["settings", "Settings"],
         ].map(([k, l]) => `<button class="pill${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`).join("");
         const body = AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
-        return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Analytics, students, EngMajor access, reports, and TSV tools.</p></div><div class="row m0"><button class="btn sm accent" data-act="qotdposter">${ico("share", "sm")} QOTD Poster</button><button class="btn sm primary" data-act="adload"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} Refresh</button></div></header><div class="ad-tabs">${tabs}</div>${body}`;
+        return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Analytics, students, EngMajor access, reports, and TSV tools.</p></div><div class="row m0"><button class="btn sm accent" data-act="qotdposter">${ico("share", "sm")} QOTD Poster</button><button class="btn sm accent" data-act="fbkit">${ico("download", "sm")} FB Logo &amp; Cover</button><button class="btn sm primary" data-act="adload"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} Refresh</button></div></header><div class="ad-tabs">${tabs}</div>${body}`;
       };
       A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); };
       A.adload = async () => {
