@@ -138,46 +138,56 @@
       .brand { font-weight: 800; text-decoration: none; color: var(--flat-text); display: flex; align-items: center; gap: 8px; font-size: 16px; }
       .logo { background: var(--flat-yellow); color: #101B3D; border-radius: 8px; padding: 5px 11px; font-size: 15px; letter-spacing: -0.02em; }
       .top-in .tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
-      .burger-btn { display: none; width: 40px; height: 38px; border-radius: var(--btn-r, 12px); border: 1px solid var(--flat-border); background: var(--flat-soft); color: var(--flat-text); align-items: center; justify-content: center; cursor: pointer; flex: none; }
+      .burger-btn { display: none; width: 42px; height: 40px; border-radius: 12px; border: 1px solid var(--flat-border); background: var(--flat-soft); color: var(--flat-text); align-items: center; justify-content: center; cursor: pointer; flex: none; }
+      .nav-lbl { display: none; }
+      .top-in .tools .tool-sub { font-size: 11px; font-weight: 800; opacity: 0.72; margin-left: auto; }
       @media (max-width: 640px) {
-        .top-in { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
-        .brand { width: 100%; justify-content: center; }
-        .brand .logo { width: 100%; text-align: center; padding: 8px 14px; font-size: 15.5px; }
+        .top-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 12px; }
+        .brand { min-width: 0; width: 100%; justify-content: center; }
+        .brand .logo { width: 100%; text-align: center; padding: 9px 14px; font-size: 15px; border-radius: 12px; }
         .burger-btn { display: inline-flex; }
         .top-in .tools {
           display: none;
           position: fixed;
-          top: 56px;
+          top: 64px;
           left: 12px;
           right: 12px;
-          z-index: 45;
+          z-index: 50;
           flex-direction: column;
           align-items: stretch;
-          gap: 8px;
-          padding: 12px;
+          gap: 6px;
+          padding: 10px;
           border-radius: 16px;
           background: var(--flat-surface);
-          border: 1px solid var(--flat-border);
+          border: 1.5px solid var(--flat-border);
           box-shadow: var(--flat-shadow-raised);
         }
         .top-in.menu-open .tools { display: flex; }
-        .top-in .tools > .round,
-        .top-in .tools > .pillbtn,
-        .top-in .tools > #btnAcct.signin-pill {
+        .top-in .tools > button:not([hidden]) {
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 12px;
           width: 100%;
           height: auto;
-          min-height: 42px;
+          min-height: 48px;
+          padding: 10px 14px;
           border-radius: 12px;
-          justify-content: center;
-          padding: 9px 14px;
+          background: var(--flat-bg);
+          border: 1px solid var(--flat-border);
+          color: var(--flat-text);
+          box-shadow: none !important;
+          text-align: left;
         }
-        .top-in .tools > .round img { width: 24px; height: 24px; border-radius: 50%; margin-right: 0; flex: none; }
-        .top-in .tools .nav-lbl { display: inline; font-size: 13.5px; font-weight: 700; margin-left: 8px; }
-      }
-      @media (min-width: 641px) {
-        .top-in .tools .nav-lbl { display: none; }
-      }
-      .prog-fade { animation: progFade 180ms ease; }
+        .top-in .tools > button:active { background: var(--flat-soft); }
+        .top-in .tools > #btnAcct.signin-pill { background: var(--flat-yellow); color: #101B3D; border-color: transparent; }
+        .top-in .tools > button svg { width: 19px; height: 19px; flex: none; }
+        .top-in .tools > button .sun,
+        .top-in .tools > button .moon { display: none; }
+        .top-in .tools > button img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; }
+        .top-in .tools .tool-short { display: none; }
+        .top-in .tools .nav-lbl { display: inline; font-size: 13.5px; font-weight: 700; flex: 1; }
+      }      .prog-fade { animation: progFade 180ms ease; }
       @keyframes progFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
       .row:has(> :only-child),
       .poster-actions:has(> :only-child) {
@@ -618,13 +628,14 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14" /></svg>
             <span class="nav-lbl">Invite Friends to Review</span>
           </button>
-          <button id="btnLang" class="pillbtn" type="button" aria-label="Language">EN</button>
+          <button id="btnLang" class="pillbtn" type="button" aria-label="Language"></button>
           <button id="btnTheme" class="round" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">
             <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
             <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-            <span class="nav-lbl">Toggle Theme (Light/Dark)</span>
+            <span class="nav-lbl">Toggle Theme</span>
+            <span class="nav-lbl tool-sub" id="themeStateLbl"></span>
           </button>
-          <button id="btnAcct" class="round" type="button" aria-label="Sign In">Sign In</button>
+          <button id="btnAcct" class="round" type="button" aria-label="Sign In"></button>
         </div>
       </div>
     </header>
@@ -2832,19 +2843,23 @@
           <a href="#/drills" class="nv${isStudy ? " on" : ""}">${ico("study")}<span>${t("study")}</span></a>
           <a href="#/chat" class="nv${rt === "chat" ? " on" : ""}">${ico("chat")}<span>${t("chat")}</span></a>
           <a href="#/progress" class="nv${isJourney ? " on" : ""}">${ico("progress")}<span>${t("journey")}</span></a>`;
-        $("#btnLang").innerHTML = `${ico("type", "sm")} <span>${lang === "fil" ? "FIL" : "EN"}</span><span class="nav-lbl">Choose Language</span>`;
+        const langCode = lang === "fil" ? "FIL" : "EN";
+        $("#btnLang").innerHTML = `${ico("type", "sm")}<span class="tool-short">${langCode}</span><span class="nav-lbl">Choose Language</span><span class="nav-lbl tool-sub">${langCode}</span>`;
+        const curTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "Dark" : "Light";
+        const themeSub = $("#themeStateLbl");
+        if (themeSub) themeSub.textContent = curTheme;
         const u = Cloud.user, acct = $("#btnAcct");
         if (u) {
           acct.classList.remove("signin-pill");
-          acct.innerHTML = `${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc((u.name || "?")[0].toUpperCase())}<span class="nav-lbl">${esc(u.name || "Account")}</span>`;
+          acct.innerHTML = `${u.photo ? `<img src="${esc(u.photo)}" alt="">` : `<span>${esc((u.name || "?")[0].toUpperCase())}</span>`}<span class="nav-lbl">Account</span><span class="nav-lbl tool-sub">${esc((u.name || "").split(" ")[0])}</span>`;
           acct.setAttribute("aria-label", t("account"));
         } else {
           acct.classList.add("signin-pill");
-          acct.innerHTML = `${GOOGLE_G}<span>Sign In</span><span class="nav-lbl">Sign In Account</span>`;
+          acct.innerHTML = `${GOOGLE_G}<span class="tool-short">Sign In</span><span class="nav-lbl">Sign In Account</span><span class="nav-lbl tool-sub">Google</span>`;
           acct.setAttribute("aria-label", t("signin"));
         }
         $("#btnInstall").hidden = matchMedia("(display-mode: standalone)").matches || !deferredInstall;
-        $("#btnInstall").innerHTML = `${ico("download", "sm")} <span>${t("install")}</span><span class="nav-lbl">Install App on your Phone</span>`;
+        $("#btnInstall").innerHTML = `${ico("download", "sm")}<span class="tool-short">${t("install")}</span><span class="nav-lbl">Install App on your Phone</span>`;
       }
 
       A.lang = () => { setLang(lang === "en" ? "fil" : "en"); chrome(); view(); };
@@ -2854,6 +2869,7 @@
         const sys = window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         if (target === sys) { lsDel("let_theme"); applyTheme(null); }
         else { lsSet("let_theme", target); applyTheme(target); }
+        chrome();
       };
       A.install = async () => { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; chrome(); } };
       A.share = async () => { const data = { title: "TARA-LETS!", text: t("share_text"), url: location.href.split("#")[0] }; if (navigator.share) return navigator.share(data).catch(() => {}); navigator.clipboard?.writeText(data.url).then(() => toast(t("copied"))); };
@@ -3122,6 +3138,9 @@
         document.addEventListener("click", (e) => {
           if (!topIn?.classList.contains("menu-open")) return;
           if (!e.target.closest(".top-in")) setMenu(false);
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && topIn?.classList.contains("menu-open")) setMenu(false);
         });
         $("#btnLang").onclick = () => { A.lang(); setMenu(false); };
         $("#btnTheme").onclick = () => { A.theme(); setMenu(false); };
