@@ -798,48 +798,145 @@
       .ad-head { border-width: 2px; border-radius: 18px; background: linear-gradient(145deg, #0A1128, #0F1B3D 55%, #121C3A); }
       .ad-tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--flat-bg); padding: 8px 0; scroll-snap-type: x proximity; }
       .ad-tabs .pill { min-height: 44px; scroll-snap-align: start; }
-      #present { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); background: var(--flat-bg); color: var(--flat-text); border: 4px solid var(--flat-yellow); }
-      .pr-top, .pr-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .pr-top span, .pr-nav span { flex: 1; } .pr-top b { background: var(--flat-yellow); color: #101B3D; padding: 8px 12px; border-radius: 12px; }
-      .pr-btn { min-height: 44px; padding: 8px 16px; border-radius: 99px; border: 2px solid var(--flat-border); background: var(--flat-surface); color: var(--flat-text); font: inherit; font-weight: 800; }
-      .pr-btn.main, .pr-btn.on { background: var(--flat-yellow); border-color: var(--flat-yellow); color: #101B3D; }
-      .pr-body { flex: 1; overflow: auto; width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; justify-content: safe center; gap: 16px; }
-      .pr-body h1 { font-size: clamp(22px, 4vw, 48px); margin: 0; }
-      .pr-opts { display: grid; gap: 10px; font-size: clamp(17px, 2.6vw, 32px); } .pr-opts div { padding: 12px 18px; border-radius: 16px; background: var(--flat-surface); border: 2px solid var(--flat-border); }
-      .pr-opts div.ok { border-color: #22c55e; box-shadow: inset 0 0 0 3px #22c55e; }
-      .pr-row { display: flex; gap: 8px; } .pr-row .pr-opt { flex: 1; text-align: left; font: inherit; color: inherit; padding: 12px 18px; border-radius: 16px; background: var(--flat-surface); border: 2px solid var(--flat-border); }
-      .pr-row .pick { border-color: var(--flat-yellow); box-shadow: inset 0 0 0 3px var(--flat-yellow); } .pr-row .x { text-decoration: line-through; opacity: .45; }
-      .pr-row .ok { border-color: #22c55e; box-shadow: inset 0 0 0 3px #22c55e; } .pr-row .bad { border-color: #ef4444; box-shadow: inset 0 0 0 3px #ef4444; }
-      .step-h, .step-c h3 { text-align: center; } .step-h + .pills .pill { flex: 1 1 auto; }
-      .step-c .row-h { justify-content: center; flex-wrap: wrap; }
-      .syl { display: grid; gap: 10px; min-width: 0; } .syl h3 { margin: 4px 0 0; } .syl .pill.on { box-shadow: 0 0 0 3px var(--flat-yellow); }
-      .syl-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow: auto; } .syl-list .pill[hidden] { display: none; }
-      .trend-take { font-weight: 800; margin: 0; } .trend-keys { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .trend-keys span { border-left: 4px solid var(--c); padding: 2px 8px; font-size: 13px; }
-      .jmore > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 800; } .jmore .journey-grid { margin-top: 8px; }
-      .ad-sub { font-size: 12.5px; margin: 0 0 10px; } .low { color: #dc2626; }
-      .ad-list { list-style: none; margin: 0; padding: 0; } .ad-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--flat-border); }
-      .ad-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; } .ad-name small { display: block; font-weight: 400; color: var(--flat-muted); }
-      .ad-list i { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--flat-yellow) var(--w), var(--flat-soft) var(--w)); }
-      .ad-miss { border-bottom: 1px solid var(--flat-border); padding: 4px 0; overflow-wrap: anywhere; } .ad-miss summary { display: flex; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; } .ad-miss summary span { flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-      .ad-count { display: inline-block; min-width: 22px; padding: 0 6px; margin-left: 4px; border-radius: 99px; background: var(--flat-yellow); color: #101B3D; font-size: 12px; text-align: center; }
-      .ad-rep { overflow-wrap: anywhere; margin-top: 10px; } .ad-rep.done { opacity: .65; } .ad-rep-h { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-      @media (max-width: 640px) { .ad-stu thead { display: none; } .ad-stu table, .ad-stu tbody { display: block; min-width: 0; width: 100%; } .ad-stu tr { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--flat-border); border-radius: 14px; margin-bottom: 10px; padding: 8px; } .ad-stu td { border: 0; min-width: 0; overflow-wrap: anywhere; } .ad-stu td:first-child { grid-column: 1 / -1; } .ad-stu td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--flat-muted); } }
-      #btnBadges[hidden] { display: none !important; }
-      .jhelp { font-size: 12.5px; opacity: .85; margin: 8px 0 0; }
-      .pr-top b { white-space: nowrap; } .pr-nav .pr-btn { min-width: 96px; } .pr-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } #prTime { font-style: normal; }
+      .ad-studio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+      .ad-ppt { border: 1.5px solid var(--flat-border); border-top: 4px solid var(--flat-yellow); border-radius: 16px; display: flex; flex-direction: column; gap: 10px; justify-content: space-between; margin: 0; }
+      .ad-ppt h3 { margin: 0; }
+      .ad-ppt p { margin: 0; font-size: 13.5px; line-height: 1.45; flex: 1; }
+      .ad-panel { display: grid; gap: 10px; align-content: start; }
+      .ad-panel-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .ad-panel-h h3 { margin: 0; }
+      .ad-sub { font-size: 12.5px; margin: 3px 0 0; }
+      .ad-rank { width: 24px; height: 24px; border-radius: 8px; background: var(--flat-soft); color: var(--flat-muted); font-size: 12px; font-weight: 800; display: grid; place-items: center; flex: none; }
+      .ad-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      .ad-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 10px 12px; border: 1px solid var(--flat-border); border-radius: 12px; background: var(--flat-bg); }
+      .ad-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; font-size: 13.5px; }
+      .ad-name small { display: block; font-weight: 500; font-size: 12px; color: var(--flat-muted); margin-top: 1px; }
+      .ad-list i { grid-column: 1 / -1; height: 5px; border-radius: 99px; background: linear-gradient(90deg, var(--ok) var(--w), var(--flat-soft) var(--w)); }
+      .ad-list i.low { background: linear-gradient(90deg, var(--bad) var(--w), var(--flat-soft) var(--w)); }
+      .ad-miss-list { display: grid; gap: 8px; }
+      .ad-miss { border: 1px solid var(--flat-border); border-radius: 12px; background: var(--flat-bg); padding: 4px 12px; overflow-wrap: anywhere; }
+      .ad-miss summary { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; list-style: none; }
+      .ad-miss summary::-webkit-details-marker { display: none; }
+      .ad-miss-q { flex: 1; font-size: 13.5px; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .ad-miss-cnt { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: rgba(239, 68, 68, 0.14); color: var(--bad); white-space: nowrap; }
+      .ad-miss-body { border-top: 1px solid var(--flat-border); padding: 10px 0 8px; display: grid; gap: 6px; font-size: 13px; }
+      .ad-miss-id { font-size: 12px; }
+      .ad-toolbar-card { display: grid; gap: 10px; }
+      .ad-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .ad-stu-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+      .ad-stu-meta { font-size: 11.5px; display: grid; gap: 2px; margin-top: 2px; }
+      .ad-rep-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+      .ad-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px; margin-left: 5px; border-radius: 99px; background: var(--flat-soft); color: var(--flat-text); font-size: 11.5px; font-weight: 800; }
+      .pill.on .ad-count { background: #101B3D; color: var(--flat-yellow); }
+      .ad-rep { overflow-wrap: anywhere; margin-top: 10px; display: grid; gap: 10px; border-left: 4px solid var(--flat-yellow); }
+      .ad-rep.done { opacity: .7; border-left-color: var(--ok); }
+      .ad-rep-h { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .ad-rep-note { margin: 0; font-size: 14px; line-height: 1.45; }
+      .ad-rep-q { background: var(--flat-bg); border: 1px solid var(--flat-border); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+      .ad-rep-opts { display: grid; gap: 4px; margin: 8px 0 6px; }
+      .ad-rep-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--flat-border); }
+      .low { color: var(--bad); }
+
+      /* Presentation Mode */
+      #present { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); background: var(--flat-bg); color: var(--flat-text); border: 3px solid var(--flat-yellow); }
+      .pr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--flat-border); }
+      .pr-logo { background: var(--flat-yellow); color: #101B3D; padding: 8px 14px; border-radius: 12px; font-weight: 900; white-space: nowrap; font-size: 14px; letter-spacing: .01em; }
+      .pr-top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .pr-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--flat-border); }
+      .pr-counter { text-align: center; font-weight: 800; font-size: 15px; color: var(--flat-muted); }
+      .pr-nav-right { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+      .pr-btn { min-height: 42px; padding: 8px 14px; border-radius: 12px; border: 1.5px solid var(--flat-border); background: var(--flat-surface); color: var(--flat-text); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: border-color .15s, background-color .15s; }
+      .pr-btn:disabled { opacity: .45; cursor: not-allowed; }
+      .pr-btn.main, .pr-btn.on { background: var(--flat-yellow); border-color: var(--flat-yellow); color: #101B3D; font-weight: 800; }
+      .pr-btn.pr-exit { border-color: rgba(239, 68, 68, 0.45); color: var(--bad); }
+      .pr-body { flex: 1; overflow: auto; width: 100%; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; justify-content: safe center; gap: 16px; padding: 4px 2px; }
       .pr-body > * { flex-shrink: 0; }
-      .pr-pick { border: 1px solid var(--flat-border); border-radius: 16px; display: grid; gap: 8px; min-width: 0; } .pr-pick legend { font-weight: 800; } .pr-pick input[type=search] { width: 100%; }
-      .pr-list { max-height: 150px; overflow: auto; display: flex; flex-wrap: wrap; gap: 6px; } .pr-btn[hidden] { display: none; }
-      .pr-key .ok { border-color: #22c55e; } .pr-key .bad { border-color: #ef4444; }
-      @media (max-width: 560px) { .pr-top span { display: none; } .pr-top b { width: 100%; } .pr-top .pr-btn { flex: 1; padding: 6px; } .pr-nav .pr-btn { min-width: 0; flex: 1; padding: 6px; } .pr-nav span { flex: none; } }
-      .pr-why { font-size: clamp(15px, 2vw, 24px); color: var(--flat-muted); margin: 0; }
-      .pr-setup { max-width: 520px; } .pr-setup label { display: grid; gap: 4px; font-weight: 700; } .pr-modes { display: flex; flex-wrap: wrap; gap: 8px; }
-      .pr-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; font-size: 20px; }
-      .ad-ppt { border: 2px solid var(--flat-yellow); border-radius: 18px; }
-      @media (max-width: 560px) { .ad-kpi { grid-template-columns: 1fr 1fr; } .ad-head .row { width: 100%; } .ad-head .btn { flex: 1; } }
-      .tablewrap { overflow-x: auto; border: 1px solid var(--flat-border); border-radius: 10px; background: var(--flat-surface); }
-      table { width: 100%; border-collapse: collapse; font-size: 13px; }
-      th, td { padding: 9px 10px; border-bottom: 1px solid var(--flat-border); text-align: left; vertical-align: middle; }
+      .pr-body h1 { font-size: clamp(21px, 3.6vw, 42px); line-height: 1.25; margin: 0; }
+      .pr-opts { display: grid; gap: 10px; font-size: clamp(16px, 2.3vw, 28px); }
+      .pr-row { display: flex; gap: 8px; align-items: stretch; }
+      .pr-row .pr-opt { flex: 1; display: flex; align-items: flex-start; gap: 12px; text-align: left; font: inherit; color: inherit; padding: 13px 16px; border-radius: 14px; background: var(--flat-surface); border: 2px solid var(--flat-border); cursor: pointer; transition: border-color .15s, background-color .15s; }
+      .pr-row .pr-opt b { flex: none; width: 1.55em; height: 1.55em; border-radius: 10px; background: var(--flat-soft); color: var(--flat-text); display: grid; place-items: center; font-size: .85em; }
+      .pr-row .pr-opt.pick { border-color: var(--flat-yellow); box-shadow: inset 0 0 0 2px var(--flat-yellow); }
+      .pr-row .pr-opt.pick b { background: var(--flat-yellow); color: #101B3D; }
+      .pr-row .pr-opt.x { text-decoration: line-through; opacity: .42; }
+      .pr-row .pr-opt.ok { border-color: #22c55e; box-shadow: inset 0 0 0 2px #22c55e; background: rgba(34, 197, 94, 0.1); }
+      .pr-row .pr-opt.bad { border-color: #ef4444; box-shadow: inset 0 0 0 2px #ef4444; background: rgba(239, 68, 68, 0.1); }
+      .pr-xbtn { flex: none; min-width: 44px; padding: 0 12px; }
+      .pr-why-box { padding: 14px 18px; border-radius: 14px; background: var(--flat-surface); border: 1.5px solid var(--ok); display: grid; gap: 6px; }
+      .pr-why { font-size: clamp(14px, 1.8vw, 21px); color: var(--flat-muted); margin: 0; line-height: 1.45; }
+      .pr-card-face { padding: 28px 24px; border-radius: 20px; background: var(--flat-surface); border: 2px solid var(--flat-border); display: grid; gap: 14px; text-align: center; justify-items: center; }
+      .pr-card-face.flipped { border-color: var(--flat-yellow); }
+      .pr-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+      #prTime { font-style: normal; font-variant-numeric: tabular-nums; }
+      .pr-setup { max-width: 600px; }
+      .pr-setup-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+      .pr-setup label { display: grid; gap: 4px; font-weight: 700; font-size: 13.5px; }
+      .pr-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+      .pr-modes .pr-btn { flex: 1 1 auto; }
+      .pr-pick { border: 1px solid var(--flat-border); border-radius: 14px; padding: 12px; background: var(--flat-surface); display: grid; gap: 8px; min-width: 0; margin: 0; }
+      .pr-pick legend { font-weight: 800; padding: 0 6px; font-size: 13.5px; }
+      .pr-pick input[type=search] { width: 100%; margin: 0; }
+      .pr-list { max-height: 150px; overflow: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+      .pr-list .pr-btn { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+      .pr-btn[hidden] { display: none; }
+      .pr-start { width: 100%; min-height: 48px; font-size: 16px; }
+      .pr-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+      .pr-key .ok { border-color: #22c55e; }
+      .pr-key .bad { border-color: #ef4444; }
+      @media (max-width: 560px) {
+        .pr-logo { width: 100%; text-align: center; }
+        .pr-top-actions { width: 100%; }
+        .pr-top-actions .pr-btn { flex: 1; padding: 6px 8px; font-size: 12.5px; }
+        .pr-nav { grid-template-columns: 1fr auto 1fr; gap: 6px; }
+        .pr-nav .pr-btn { padding: 6px 10px; font-size: 13px; }
+      }
+
+      /* Modes Step Alignment, Syllabus, Score Trend, Tools & Badges */
+      .step-h, .step-c h3 { text-align: center; margin-bottom: 6px; }
+      .step-actions { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+      .step-h + .pills .pill { flex: 1 1 auto; justify-content: center; text-align: center; }
+      .mode-seg-card { padding: 12px; }
+      .badges-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 0 11px; border-radius: 10px; border: 1px solid rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.14); color: var(--flat-yellow); font-weight: 800; font-size: 12.5px; }
+      #btnBadges[hidden] { display: none !important; }
+      .jhelp { font-size: 12.5px; line-height: 1.45; margin: 10px 0 0; padding: 8px 11px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: #e2e8f0; }
+      .syl { display: grid; gap: 14px; min-width: 0; }
+      .syl-sec { display: grid; gap: 6px; }
+      .syl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .syl-head h3 { margin: 0; font-size: 14.5px; }
+      .syl-cats .pill { flex: 1 1 auto; justify-content: center; }
+      .syl .pill.on { box-shadow: 0 0 0 2.5px var(--flat-yellow); font-weight: 800; }
+      .syl-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow: auto; padding: 2px; }
+      .syl-list .pill[hidden] { display: none; }
+      .trend-banner { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 700; margin-bottom: 10px; border: 1px solid var(--flat-border); background: var(--flat-bg); }
+      .trend-banner.ok { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.08); }
+      .trend-banner.warn { border-color: rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.1); }
+      .trend-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 10px; }
+      .trend-pill { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--flat-border); border-left: 4px solid var(--c); background: var(--flat-bg); font-size: 12.5px; }
+      .trend-pill b { font-size: 15px; }
+      .trend-pill small { font-weight: 700; color: var(--flat-muted); }
+      .trend-pill small.up { color: var(--ok); }
+      .trend-pill small.dn { color: var(--bad); }
+      .tool-group { display: grid; gap: 8px; margin-bottom: 16px; }
+      .tool-group:last-child { margin-bottom: 0; }
+      .tool-group h4 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--flat-muted); }
+      .jmore > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 800; }
+      .jmore .journey-grid { margin-top: 8px; }
+
+      /* Accessible Responsive Tables (Container-Query Adaptive + Sticky Headers) */
+      .tablewrap { overflow: auto; max-inline-size: 100%; border: 1px solid var(--flat-border); border-radius: 12px; background: var(--flat-surface); container-type: inline-size; }
+      table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+      th, td { padding: 10px 12px; border-bottom: 1px solid var(--flat-border); text-align: left; vertical-align: middle; }
+      thead { position: sticky; inset-block-start: 0; z-index: 1; }
       th { background: var(--flat-soft); font-weight: 700; white-space: nowrap; }
+      @container (width < 600px) {
+        .ad-stu thead { display: none; }
+        .ad-stu table, .ad-stu tbody { display: block; min-width: 0; width: 100%; }
+        .ad-stu tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border: 1px solid var(--flat-border); border-radius: 14px; margin: 8px; padding: 10px; background: var(--flat-bg); }
+        .ad-stu td { border: 0; padding: 4px 6px; min-width: 0; overflow-wrap: anywhere; }
+        .ad-stu td:first-child { grid-column: 1 / -1; padding-bottom: 6px; border-bottom: 1px solid var(--flat-border); }
+        .ad-stu td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--flat-muted); margin-bottom: 2px; }
+      }
+      @media (max-width: 560px) { .ad-kpi { grid-template-columns: 1fr 1fr; } .ad-head .row { width: 100%; } .ad-head .btn { flex: 1; } }
       .uid-box { display: flex; align-items: center; gap: 8px; background: var(--flat-bg); border: 1px solid var(--flat-border); border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
 
       /* Native Modal Dialog, Welcome Modal Fix, Toasts, Spinners, Print */
@@ -915,7 +1012,10 @@
       <div class="top-in">
         <a class="brand" href="#/home"><span class="logo">TARA-LETS!</span></a>
         <div class="top-actions">
-          <button id="btnBadges" class="btn sm" type="button" data-act="badges" hidden>🏅 Badges</button>
+          <button id="btnBadges" class="btn sm badges-btn" type="button" data-act="badges" title="Milestones &amp; Badges" aria-label="Milestones &amp; Badges" hidden>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <span>Badges</span>
+          </button>
           <button id="btnDeskAcct" class="desk-signin" type="button" aria-label="Sign In"></button>
           <button id="btnBurger" class="burger-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="headerTools">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -997,10 +1097,10 @@
           drills_t: "Fast Drills", drills_d: "Quick {min}–{max} item sets. Random or selected subtopics.",
           mock_t: "Mock Exam", mock_d: "{n} items, timed, {p}% to pass.",
           cards_t: "Flashcards", cards_d: "LOTS-only cards. Flip to see the answer and keyword.",
-          prog_t: "My Journey", category: "Category", topics: "Subtopics", select_all: "Select all", clear: "Clear",
+          prog_t: "My Journey", category: "Category", topics: "Topics", select_all: "Select all", clear: "Clear",
           items: "Items", timer: "Timer per item", off: "Off", sec: "{n} sec", start: "Start",
           loading: "Loading…", loading_n: "Loading topics {a}/{b}…", pick_topic: "Pick at least one topic.",
-          random_topics: "Random subtopics", selected_topics: "Selected subtopics",
+          random_topics: "Random subtopics", selected_topics: "Selected topics",
           all_cats: "All categories", all_topics: "All topics", search_action: "Search", get_started: "Get Started",
           ready_t: "Exam readiness", ready_gap: "{n} points below the {p}% passing score",
           ready_ok: "At or above the {p}% passing score", ready_none: "Answer some questions to see where you stand.",
@@ -1015,7 +1115,7 @@
           review_missed: "Review Missed Items", retry_missed: "Retry Missed", new_session: "New Session",
           back_home: "Back to Home", missed: "Missed",
           mock_rules: "No feedback until you submit. TOS-balanced sampling with pause, flagging, and review grid.",
-          start_exam: "Start exam", resume_exam: "Resume exam", pause: "Pause", resume: "Resume",
+          start_exam: "Start exam", pause: "Pause", resume: "Resume",
           submit: "Submit", flag: "Flag", flagged: "Flagged", unanswered: "Unanswered", answered: "Answered",
           confirm_submit: "You have {n} unanswered item(s). Submit now?", paused: "Exam paused",
           minutes: "{n} min", pass_mark: "Pass mark", all: "All", wrong: "Wrong", blank: "Blank", grid: "Item grid", by_topic_r: "Result by topic",
@@ -1031,7 +1131,7 @@
           syncing: "Syncing…", sync_err: "Sync failed", offline: "Offline",
           guest_note: "Progress is saved on this device. Sign in to sync across devices.",
           cloud_off: "Cloud sync is not set up yet.", admin: "Admin", install: "Install app",
-          resume_card: "You have an exam in progress.", bank: "{q} questions · {t} topics",
+          bank: "{q} questions · {t} topics",
           only_have: "Only {n} questions are available for this selection.",
           load_fail: "Could not load the questions. Check your connection and try again.",
           account: "Account", close: "Close", share: "Share", journey: "My Journey",
@@ -1054,13 +1154,13 @@
         fil: {
           home: "Home", study: "Aral", chat: "Chat", practice: "Praktis", drills: "Drills", mock: "Mock", cards: "Kard", progress: "Progreso",
           practice_t: "Practice Test", practice_d: "Sagutan ang mga tanong at basahin agad ang rationale pagkatapos ng bawat aytem.",
-          drills_t: "Mabilisang Drills", drills_d: "Mabilis na set ng {min}–{max} aytem. Random o piling subtopic.",
+          drills_t: "Mabilisang Drills", drills_d: "Mabilis na set ng {min}–{max} aytem. Random o piling paksa.",
           mock_t: "Mock Exam", mock_d: "{n} aytem, may oras, {p}% para pumasa.",
           cards_t: "Flashcards", cards_d: "Mga LOTS card lang. I-flip para makita ang sagot at keyword.",
-          prog_t: "Aking Paglalakbay", category: "Kategorya", topics: "Mga subtopic", select_all: "Piliin lahat", clear: "Alisin",
+          prog_t: "Aking Paglalakbay", category: "Kategorya", topics: "Mga paksa", select_all: "Piliin lahat", clear: "Alisin",
           items: "Bilang ng aytem", timer: "Timer bawat aytem", off: "Wala", sec: "{n} seg", start: "Simulan",
           loading: "Naglo-load…", loading_n: "Naglo-load ng paksa {a}/{b}…", pick_topic: "Pumili ng kahit isang paksa.",
-          random_topics: "Random na subtopic", selected_topics: "Piling subtopic",
+          random_topics: "Random na subtopic", selected_topics: "Piling paksa",
           all_cats: "Lahat ng kategorya", all_topics: "Lahat ng paksa", search_action: "Maghanap", get_started: "Magsimula",
           ready_t: "Kahandaan sa exam", ready_gap: "{n} puntos pa bago ang {p}% na pasadong marka",
           ready_ok: "Abot o lampas na sa {p}% na pasadong marka", ready_none: "Sumagot muna ng mga tanong para makita ang lagay mo.",
@@ -1075,7 +1175,7 @@
           review_missed: "Suriin ang mga mali", retry_missed: "Ulitin ang mga mali", new_session: "Bagong session",
           back_home: "Bumalik sa home", missed: "Mali",
           mock_rules: "Walang feedback hanggang mag-submit. May pause, flag, at review grid.",
-          start_exam: "Simulan ang exam", resume_exam: "Ituloy ang exam", pause: "I-pause", resume: "Ituloy",
+          start_exam: "Simulan ang exam", pause: "I-pause", resume: "Ituloy",
           submit: "Isumite", flag: "I-flag", flagged: "Naka-flag", unanswered: "Hindi pa nasasagot", answered: "Nasagot",
           confirm_submit: "May {n} aytem na hindi pa nasasagot. Isumite na ba?", paused: "Naka-pause ang exam",
           minutes: "{n} min", pass_mark: "Pasadong iskor", all: "Lahat", wrong: "Mali", blank: "Blangko", grid: "Talaan ng aytem", by_topic_r: "Resulta ayon sa paksa",
@@ -1091,7 +1191,7 @@
           syncing: "Nagsi-sync…", sync_err: "Hindi na-sync", offline: "Offline",
           guest_note: "Naka-save ang progreso sa device na ito. Mag-sign in para magamit sa ibang device.",
           cloud_off: "Hindi pa naka-set up ang cloud sync.", admin: "Admin", install: "I-install ang app",
-          resume_card: "May exam kang kasalukuyang ginagawa.", bank: "{q} tanong · {t} paksa",
+          bank: "{q} tanong · {t} paksa",
           only_have: "{n} tanong lang ang available sa napiling set.",
           load_fail: "Hindi ma-load ang mga tanong. Suriin ang koneksyon at subukan ulit.",
           account: "Account", close: "Isara", share: "Ibahagi", journey: "Aking Paglalakbay",
@@ -1108,7 +1208,7 @@
           focus_mode: "Focus mode", focus_exit: "Umalis sa focus mode", hard: "Mahirap", again: "Ulitin",
           got_it: "Alam ko na", hard_count: "Mahirap na kard", session_summary: "Buod ng session",
           share_text: "Mag-review tayo para sa LET sa TARA-LETS!", copied: "Nakopya!",
-          live_questions: "{n} Aktibong Tanong · {t} Subtopic",
+          live_questions: "{n} Aktibong Tanong · {t} Paksa",
           report_q: "I-report", survival_mode: "Survival mode (3 buhay — tapos kapag 0)",
         },
       };
@@ -1550,7 +1650,7 @@
           this.uid = u.uid; this.user = { name: u.displayName || "", email: u.email || "", photo: u.photoURL || "" };
           lsSet("let_signed", true);
           const guest = Store.peek("guest"); Store.load(); this.setStatus("syncing"); refreshChrome();
-          try { await this.pull(guest); await this.checkAdmin(); await this.refreshAccess(); await this.pullConfig(); syncPeerTopStats(); this.setStatus("ok"); }
+          try { await this.pull(guest); await this.checkAdmin(); await this.refreshAccess(); await this.pullConfig(); this.setStatus("ok"); }
           catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
           refreshChrome();
         },
@@ -1612,7 +1712,7 @@
       window.addEventListener("online", () => { if (Cloud.uid) Cloud.queue(true); });
 
       /* SECTION 5: SCREENS */
-      const MK = "let_mock_v1"; lsDel("let_run_v1");
+      lsDel("let_run_v1"); lsDel("let_mock_v1");
       const S = {
         setup: {
           practice: { cat: "*", mode: "random", topics: [], groups: [], subQuery: "", n: 20, lv: "ALL" },
@@ -1761,35 +1861,6 @@
         };
       }
 
-      const PEER_TOP_KEY = "let_peer_top_v1";
-      const peerTopCache = () => lsGet(PEER_TOP_KEY, {});
-      function peerPassRate(topicKey) {
-        const rec = peerTopCache()[topicKey];
-        if (!rec || !rec[0]) return null;
-        return pct(rec[1], rec[0]);
-      }
-      async function syncPeerTopStats() {
-        if (!Cloud.fb || !Cloud.admin) return;
-        try {
-          const { F, db } = Cloud.fb;
-          const snap = await F.getDocs(F.query(F.collection(db, "stats"), F.limit(200)));
-          const agg = {};
-          snap.docs.forEach((doc) => {
-            const top = doc.data()?.top || {};
-            for (const [k, pair] of Object.entries(top)) {
-              if (!Array.isArray(pair)) continue;
-              agg[k] = agg[k] || [0, 0];
-              agg[k][0] += Number(pair[0]) || 0;
-              agg[k][1] += Number(pair[1]) || 0;
-            }
-          });
-          if (Object.keys(agg).length) {
-            lsSet(PEER_TOP_KEY, agg);
-            if (["practice", "drills", "cards"].includes(curRoute())) rerender();
-          }
-        } catch (_) {}
-      }
-
       const renderSubtopicChips = (mode) => {
         const s = S.setup[mode], list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
         const name = (tp) => tp.group || tp.label;
@@ -1798,28 +1869,30 @@
         const q = (s.subQuery || "").trim().toLowerCase();
         const activeSubList = list.filter((tp) => tp.group && groupActive(tp.group)).sort((a, b) => azSort(a.label, b.label));
         const filteredSubs = q ? activeSubList.filter((tp) => tp.label.toLowerCase().includes(q) || tp.group.toLowerCase().includes(q)) : activeSubList;
-        const chip = (on, attrs, text, n, rate) => `<label class="chip${on ? " on" : ""}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><div><span>${esc(text)}</span></div><small>${n}</small></label>`;
+        const chip = (on, attrs, text, n) => `<label class="chip${on ? " on" : ""}"><input type="checkbox" ${attrs}${on ? " checked" : ""}><div><span>${esc(text)}</span></div><small>${n}</small></label>`;
         return {
           count: filteredSubs.length,
           activeCount: activeSubList.length,
-          html: filteredSubs.map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0, peerPassRate(tp.key))).join("") || `<p class="muted">${q ? "No subtopics match your search." : "Select a Topic above to choose specific subtopics."}</p>`,
+          html: filteredSubs.map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0)).join("") || `<p class="muted">${q ? "No subtopics match your search." : "Select a Topic above to choose specific subtopics."}</p>`,
         };
-      }
+      };
 
       function topicPicker(mode) {
         const s = S.setup[mode]; s.groups = s.groups || [];
         if (s.cat === "EngMajor" && !canEngMajor()) return `<section class="card"><b>English Majorship is locked</b><p class="muted">Sign in with Google + ₱50 admin approval.</p><button class="btn sm primary" data-act="payqr">${ico("lock", "sm")} Unlock EngMajor</button></section>`;
         const tp = renderTopicChips(mode);
         const sub = renderSubtopicChips(mode);
-        return `<section class="card step-c">
-            <div class="row-h"><h3>2: Topics <small class="muted" id="tpCnt">(${tp.count} · A–Z)</small></h3><div><button type="button" class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div></div>
+        return `<section class="card step-c prog-fade">
+            <h3 class="step-h">2: Topics <small class="muted" id="tpCnt">(${tp.count} · A–Z)</small></h3>
+            <div class="step-actions"><button type="button" class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div>
             ${tp.total ? `<input type="search" class="subtopic-search" data-tpsearch="${mode}" value="${esc(s.tpQuery || "")}" placeholder="Search topics (A–Z)…" autocomplete="off">` : ""}
             <div id="tpPickList" class="chips pick sub-scroll" data-pscroll="tpSlider">${tp.html}</div>
             ${tp.total > 4 ? `<div class="slider-bar"><span>A</span><input id="tpSlider" type="range" min="0" max="100" value="0" data-pslider="tpPickList" aria-label="Slide through topics A to Z"><span>Z</span></div>` : ""}
           </section>
-          ${sub.activeCount ? `<section class="card step-c">
-            <div class="row-h"><h3>3: Subtopics <small class="muted" id="subCnt">(${sub.count} · A–Z)</small></h3>${sub.activeCount ? `<div><button type="button" class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>` : ""}</div>
-            ${sub.activeCount ? `<input type="search" class="subtopic-search" data-subsearch="${mode}" value="${esc(s.subQuery || "")}" placeholder="Search subtopics (A–Z)…" autocomplete="off">` : ""}
+          ${sub.activeCount ? `<section class="card step-c prog-fade">
+            <h3 class="step-h">3: Subtopics <small class="muted" id="subCnt">(${sub.count} · A–Z)</small></h3>
+            <div class="step-actions"><button type="button" class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>
+            <input type="search" class="subtopic-search" data-subsearch="${mode}" value="${esc(s.subQuery || "")}" placeholder="Search subtopics (A–Z)…" autocomplete="off">
             <div id="subPickList" class="chips pick sub-scroll" data-pscroll="subSlider">${sub.html}</div>
             ${sub.activeCount > 4 ? `<div class="slider-bar"><span>A</span><input id="subSlider" type="range" min="0" max="100" value="0" data-pslider="subPickList" aria-label="Slide through subtopics A to Z"><span>Z</span></div>` : ""}
           </section>` : ""}`;
@@ -1841,11 +1914,12 @@
       A.tgroup = (el) => {
         const s = S.setup[el.dataset.mode]; s.groups = s.groups || [];
         const g = el.dataset.key, files = Bank.byCat(s.cat).filter((tp) => (tp.group || tp.label) === g && (canEngMajor() || !isEngKey(tp.key)));
+        const ks = files.map((x) => x.key);
         if (files.some((tp) => tp.group)) {
-          if (s.groups.includes(g)) { s.groups = s.groups.filter((x) => x !== g); const ks = files.map((x) => x.key); s.topics = s.topics.filter((k) => !ks.includes(k)); }
-          else s.groups.push(g);
+          if (s.groups.includes(g)) { s.groups = s.groups.filter((x) => x !== g); s.topics = s.topics.filter((k) => !ks.includes(k)); }
+          else { s.groups.push(g); ks.forEach((k) => { if (!s.topics.includes(k)) s.topics.push(k); }); }
         } else {
-          const ks = files.map((x) => x.key), any = ks.some((k) => s.topics.includes(k));
+          const any = ks.some((k) => s.topics.includes(k));
           s.topics = s.topics.filter((k) => !ks.includes(k)); if (!any) s.topics.push(...ks);
         }
         savePrefs(); rerender();
@@ -1875,7 +1949,7 @@
               <p>${t("hero_sub")}</p>
               <div class="hero-cta-row">
                 <button type="button" class="getstarted" data-act="getstarted">${t("get_started")} ${ico("arrowDown", "sm")}</button>
-                <div class="hero-live-count" data-live-q-count><span class="hero-live-dot"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).length })}</span></div>
+                <div class="hero-live-count" data-live-q-count><span class="hero-live-dot"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: new Set(Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).map((tp) => tp.group || tp.label)).size })}</span></div>
               </div>
             </div>
           </section>
@@ -1907,33 +1981,35 @@
       };
       A.getstarted = () => { const m = $("#modes"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
-      /* Modes with Clear Process Instructions */
+      /* Modes with Clear Process Instructions & Progressive Reveal */
       const proceedBtn = (mode) => S.modeStep[mode] ? "" : `<button type="button" class="btn primary big prog-fade" data-act="modeproceed" data-mode="${mode}">Proceed ${ico("arrowRight", "sm")}</button>`;
 
       VIEWS.practice = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.practice, rnd_ = (s.mode || "random") === "random", st = selectedStats("practice");
-        const opened = !!S.modeStep.practice, showCog = opened && S.catPicked.practice && (rnd_ || s.topics.length > 0 || (s.groups || []).length > 0);
+        const opened = !!S.modeStep.practice, catOk = !!S.catPicked.practice;
+        const showCog = opened && catOk && (rnd_ || s.topics.length > 0 || (s.groups || []).length > 0);
         return `${modeTabs("practice")}
           <section class="card mode-head"><h1>${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p>
             ${modeSteps([
-              ["Select Scope", "Pick a category and either random or specific subtopics."],
+              ["Select Scope", "Pick a category and either random or specific topics."],
               ["Answer & Learn", "Read why the right answer is correct and why wrong picks fail."],
               ["Save & Note", "Bookmark tricky items or add short personal study notes."],
             ])}
           </section>
           ${proceedBtn("practice")}
           ${opened ? `<section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("practice", true)}</section>
-          <section class="card prog-fade">${modeSeg("practice")}</section>
-          ${rnd_ || !S.catPicked.practice ? "" : topicPicker("practice")}
-          ${showCog ? `<section class="card prog-fade"><h3>${rnd_ ? "2." : "4."} Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}`;
+          ${catOk ? `<section class="card prog-fade mode-seg-card">${modeSeg("practice")}</section>
+          ${rnd_ ? "" : topicPicker("practice")}
+          ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
+          <button class="btn primary big prog-fade" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
       };
 
       VIEWS.drills = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.drills, rnd_ = (s.mode || "random") === "random", st = selectedStats("drills");
-        const opened = !!S.modeStep.drills, showCog = opened && S.catPicked.drills && (rnd_ || s.topics.length > 0 || (s.groups || []).length > 0);
+        const opened = !!S.modeStep.drills, catOk = !!S.catPicked.drills;
+        const showCog = opened && catOk && (rnd_ || s.topics.length > 0 || (s.groups || []).length > 0);
         return `${modeTabs("drills")}
           <section class="card mode-head"><h1>${t("drills_t")}</h1><p class="muted">${t("drills_d", { min: CFG.drill.min, max: CFG.drill.max })}</p>
             ${modeSteps([
@@ -1944,10 +2020,10 @@
           </section>
           ${proceedBtn("drills")}
           ${opened ? `<section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("drills", true)}</section>
-          <section class="card prog-fade">${modeSeg("drills")}</section>
-          ${rnd_ || !S.catPicked.drills ? "" : topicPicker("drills")}
-          ${showCog ? `<section class="card prog-fade"><h3>${rnd_ ? "2." : "4."} Cognitive level</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}> ${t("survival_mode")}</label></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}`;
+          ${catOk ? `<section class="card prog-fade mode-seg-card">${modeSeg("drills")}</section>
+          ${rnd_ ? "" : topicPicker("drills")}
+          ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}> ${t("survival_mode")}</label></section>
+          <button class="btn primary big prog-fade" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
       };
 
       VIEWS.mock = () => {
@@ -1964,26 +2040,28 @@
           </section>
           ${proceedBtn("mock")}
           ${opened ? `<section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("mock", true)}${s.cat === "*" ? `<label>Track (mix for All categories)<select data-chg="set" data-path="mock.track"><option value="secondary"${sel(s.track || "secondary", "secondary")}>Secondary, English: 20 / 40 / 40</option><option value="elementary"${sel(s.track, "elementary")}>Elementary: GenEd 40 / ProfEd 60</option></select></label>` : ""}</section>
-          <section class="card prog-fade"><div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div><p class="muted center">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p></section>
-          ${S.catPicked.mock ? `<button class="btn primary big prog-fade" data-act="start" data-mode="mock">${t("start_exam")}</button>` : ""}` : ""}`;
+          ${S.catPicked.mock ? `<section class="card prog-fade"><div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div><p class="muted center">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p></section>
+          <button class="btn primary big prog-fade" data-act="start" data-mode="mock">${t("start_exam")}</button>` : ""}` : ""}`;
       };
 
       VIEWS.cards = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.cards, mis = Object.keys(Store.d.mis).length, st = selectedStats("cards");
-        const opened = !!S.modeStep.cards, isSel = s.pool === "sel", showDeck = opened && (S.catPicked.cards || s.pool === "mis") && (!isSel || s.topics.length > 0);
+        const opened = !!S.modeStep.cards, isSel = s.pool === "sel", catOk = !!S.catPicked.cards;
+        const showDeck = opened && (s.pool === "mis" || (catOk && (!isSel || s.topics.length > 0 || (s.groups || []).length > 0)));
         const radio = (v, lab) => `<label class="${s.pool === v ? "on" : ""}"><input type="radio" name="cp" data-chg="set" data-path="cards.pool" value="${v}"${s.pool === v ? " checked" : ""}>${lab}</label>`;
         return `${modeTabs("cards")}
           <section class="card mode-head"><h1>${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p>
             ${modeSteps([
-              ["Pick Deck", "Study random LOTS topics, selected subtopics, or your Mistakes Bank."],
+              ["Pick Deck", "Study random LOTS topics, selected topics, or your Mistakes Bank."],
               ["Tap to Flip", "Recall the answer first, then flip to check the answer and keyword."],
               ["Spaced Review", "Grade Again, Hard, or Got it so weak cards return sooner."],
             ])}
           </section>
           ${proceedBtn("cards")}
-          ${opened ? `<section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${s.pool === "mis" ? "" : pills("cards", true)}<div class="seg">${radio("all", t("random_topics"))}${radio("sel", t("selected_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div></section>
-          ${isSel ? topicPicker("cards") : ""}
+          ${opened ? `${s.pool === "mis" ? "" : `<section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("cards", true)}</section>`}
+          ${catOk || s.pool === "mis" ? `<section class="card prog-fade mode-seg-card"><div class="seg">${radio("all", t("random_topics"))}${radio("sel", t("selected_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div></section>` : ""}
+          ${isSel && catOk ? topicPicker("cards") : ""}
           ${showDeck ? `<section class="card grid2 prog-fade"><label>${t("cards_n")}${selectNum("cards.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label><label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label></section>
           <button class="btn primary big prog-fade" data-act="start" data-mode="cards"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}`;
       };
@@ -2183,7 +2261,6 @@
 
       /* Mock Exam */
       const mLeft = () => (S.mock.paused ? S.mock.left : Math.max(0, Math.ceil((S.mock.endAt - Date.now()) / 1000)));
-      function mSave() { const M = S.mock; M.left = mLeft(); const rest = { ...M }; delete rest.items; delete rest.endAt; lsSet(MK, rest); }
       function tosSample(pools, keys, want) {
         const byTopic = pools.map((arr, idx) => ({ key: keys[idx], qs: shuffle(arr) })).filter((x) => x.qs.length);
         const total = byTopic.reduce((s, x) => s + x.qs.length, 0);
@@ -2214,18 +2291,8 @@
         if (all.length < want) { const used = new Set(all.map((q) => q.id)); all.push(...shuffle(plan.flatMap((p) => p.keys.flatMap((k) => Bank.cache[k])).filter((q) => !used.has(q.id))).slice(0, want - all.length)); toast("Some categories are short, so this mix is not exact."); }
         const items = shuffle(all).slice(0, want).map(makeItem), limit = CFG.mock.minutes * 60;
         S.mock = { id: Date.now().toString(36), cat, ids: items.map((i) => i.q.id), ord: Object.fromEntries(items.map((i) => [i.q.id, i.ord])), ans: items.map(() => -1), flag: [], i: 0, left: limit, limit, paused: false, endAt: Date.now() + limit * 1000, items };
-        mSave(); go("exam");
+        go("exam");
       }
-      A.mresume = async () => {
-        closeModal();
-        const saved = lsGet(MK, null); if (!saved) return; loading();
-        try {
-          const qs = await Bank.byIds(saved.ids), map = new Map(qs.map((q) => [q.id, q]));
-          const keep = saved.ids.map((id, i) => (map.has(id) ? i : -1)).filter((i) => i >= 0);
-          S.mock = Object.assign(saved, { ids: keep.map((i) => saved.ids[i]), ans: keep.map((i) => saved.ans[i]), flag: saved.flag.map((i) => keep.indexOf(i)).filter((i) => i >= 0), i: Math.min(saved.i, keep.length - 1), paused: true, items: keep.map((i) => ({ q: map.get(saved.ids[i]), ord: saved.ord[saved.ids[i]] })) });
-          go("exam");
-        } catch (_) { toast(t("load_fail")); route(); }
-      };
       function startClock() {
         clearInterval(clockTimer); if (!S.mock || S.mock.paused) return;
         clockTimer = setInterval(() => { if (!S.mock) return clearInterval(clockTimer); const l = mLeft(), c = $("#clock"); if (c) c.textContent = fmtDur(l); if (l <= 0) { clearInterval(clockTimer); finishMock(); } }, 1000);
@@ -2240,10 +2307,10 @@
         const grid = gridIndices.map((i) => `<button class="gn${M.ans[i] >= 0 ? " a" : ""}${M.flag.includes(i) ? " f" : ""}${i === M.i ? " c" : ""}" data-act="mgo" data-i="${i}">${i + 1}</button>`).join("");
         return `${barHtml}<div class="progressbar"><i style="width:${(ans / n) * 100}%"></i></div><p class="muted">${t("q_of", { i: M.i + 1, n })}</p><section class="q-surface"><h2 class="qtext">${esc(q.q)}</h2><div class="opts">${it.ord.map((oi, di) => `<button class="opt${cur === oi ? " sel" : ""}" aria-pressed="${cur === oi}" data-act="mpick" data-d="${di}"><b>${letter(di)}</b><span>${esc(q.o[oi])}</span></button>`).join("")}</div></section>${navbar({ back: "mprev", skip: "mskip", flag: "mflag", noBack: !M.i, flagged: M.flag.includes(M.i) })}<button class="btn primary big" data-act="mnext"${M.i < n - 1 ? "" : " disabled"}>${t("next")} ${ico("arrowRight", "sm")}</button><button class="link" data-act="mgrid">${t("grid")} ${S.gridOpen ? "▴" : "▾"}</button>${S.gridOpen ? `<div class="pills">${[["all", t("all")], ["blank", `${t("unanswered")} (${n - ans})`], ["flag", `${t("flagged")} (${M.flag.length})`]].map(([k, l]) => `<button class="pill${gf === k ? " on" : ""}" data-act="mgfilter" data-v="${k}">${l}</button>`).join("")}</div><div class="grid-legend"><span><i class="c"></i>Current</span><span><i class="a"></i>Answered</span><span><i class="f"></i>Flagged</span><span><i></i>Unanswered</span></div><div class="ngrid">${grid || `<p class="muted">${t("none_yet")}</p>`}</div>` : ""}`;
       };
-      const mMove = (d) => { S.mock.i = Math.max(0, Math.min(S.mock.items.length - 1, d)); mSave(); view(); window.scrollTo(0, 0); };
-      A.mpick = (el) => { const M = S.mock, oi = M.items[M.i].ord[Number(el.dataset.d)]; M.ans[M.i] = M.ans[M.i] === oi ? -1 : oi; mSave(); rerender(); };
+      const mMove = (d) => { S.mock.i = Math.max(0, Math.min(S.mock.items.length - 1, d)); view(); window.scrollTo(0, 0); };
+      A.mpick = (el) => { const M = S.mock, oi = M.items[M.i].ord[Number(el.dataset.d)]; M.ans[M.i] = M.ans[M.i] === oi ? -1 : oi; rerender(); };
       A.mprev = () => mMove(S.mock.i - 1); A.mnext = () => mMove(S.mock.i + 1); A.mgo = (el) => mMove(Number(el.dataset.i));
-      A.mflag = () => { const i = S.mock.flag.indexOf(S.mock.i); if (i >= 0) S.mock.flag.splice(i, 1); else S.mock.flag.push(S.mock.i); mSave(); rerender(); };
+      A.mflag = () => { const i = S.mock.flag.indexOf(S.mock.i); if (i >= 0) S.mock.flag.splice(i, 1); else S.mock.flag.push(S.mock.i); rerender(); };
       A.mgrid = () => { S.gridOpen = !S.gridOpen; rerender(); };
       A.mgfilter = (el) => { S.gridFilter = el.dataset.v; rerender(); };
       A.mskip = () => { const M = S.mock, n = M.items.length; for (let k = 1; k < n; k++) { const x = (M.i + k) % n; if (M.ans[x] < 0) return mMove(x); } if (M.i < n - 1) mMove(M.i + 1); };
@@ -2252,10 +2319,10 @@
         const inv = new Map(o.map((oldIdx, newIdx) => [oldIdx, newIdx]));
         M.items = reorder(M.items, o); M.ids = reorder(M.ids, o); M.ans = reorder(M.ans, o);
         M.flag = M.flag.map((oldIdx) => inv.get(oldIdx)).filter((x) => x !== undefined);
-        mSave(); rerender();
+        rerender();
       };
-      A.mpause = () => { S.mock.left = mLeft(); S.mock.paused = true; clearInterval(clockTimer); mSave(); view(); };
-      A.mplay = () => { S.mock.paused = false; S.mock.endAt = Date.now() + S.mock.left * 1000; mSave(); view(); startClock(); };
+      A.mpause = () => { S.mock.left = mLeft(); S.mock.paused = true; clearInterval(clockTimer); view(); };
+      A.mplay = () => { S.mock.paused = false; S.mock.endAt = Date.now() + S.mock.left * 1000; view(); startClock(); };
       A.msubmit = () => { const un = S.mock.ans.filter((x) => x < 0).length; if (!un || confirm(t("confirm_submit", { n: un }))) finishMock(); };
       function finishMock() {
         const M = S.mock; clearInterval(clockTimer);
@@ -2268,7 +2335,6 @@
         Store.d.mock.push({ id: M.id, t: Date.now(), k: M.cat, n, c, ms: used * 1000, p: pass });
         Store.logSession({ m: "mock", k: M.cat, n, c, ms: used * 1000 });
         S.mockRes = { rows, n, c, used, pass }; S.mock = null; S.filter = "all";
-        lsDel(MK);
         go("mresult");
       }
       VIEWS.mresult = () => {
@@ -2323,7 +2389,7 @@
         Store.save(); C.i++; C.flip = false; view();
       };
 
-      /* Tabbed My Journey (Clean, uncluttered UX: Overview · Analytics · Study Bank · Tools) */
+      /* Tabbed My Journey (Clean, uncluttered UX: Overview · Analytics · Syllabus · Study Bank · Tools) */
       function trendSVG() {
         const meta = [["GenEd", "#EAB308"], ["ProfEd", "#0EA5E9"], ["EngMajor", "#22C55E"]], pass = CFG.passingScore;
         const lines = meta.map(([id, col]) => ({ id, col, pts: Store.d.sess.filter((s) => s.k === id).slice(-10).map((s) => pct(s.c, s.n)) })).filter((s) => s.pts.length);
@@ -2331,26 +2397,62 @@
         const avg = (a) => Math.round(a.reduce((s, v) => s + v, 0) / a.length);
         const info = lines.map((l) => { const last = l.pts.at(-1), before = l.pts.slice(0, -1), diff = before.length ? last - avg(before) : null; return { ...l, last, diff, name: Bank.catName(l.id) }; });
         const low = [...info].sort((a, b) => a.last - b.last)[0];
-        const take = low.last >= pass ? `Your latest scores are all at or above the ${pass}% passing mark.` : `Focus on ${low.name}: your latest score is ${pass - low.last} points below the ${pass}% passing mark.`;
-        const W = 320, H = 170, px = 34, x = (k, len) => px + (len === 1 ? (W - px - 10) / 2 : (k * (W - px - 10)) / (len - 1)), y = (v) => 8 + ((100 - v) / 100) * (H - 30);
-        const grid = [0, 25, 50, 100].map((v) => `<line class="grid" x1="${px}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="2" y="${y(v) + 3}">${v}%</text>`).join("");
-        const plot = lines.map((l) => `<polyline fill="none" stroke="${l.col}" stroke-width="2.5" points="${l.pts.map((v, k) => `${x(k, l.pts.length)},${y(v)}`).join(" ")}"/>` + l.pts.map((v, k) => `<circle cx="${x(k, l.pts.length)}" cy="${y(v)}" r="3.5" fill="${l.col}"/>`).join("")).join("");
-        return `<p class="trend-take">${esc(take)}</p><div class="trend-keys">${info.map((s) => `<span style="--c:${s.col}">${esc(s.name)} <b>${s.last}%</b> <small>${s.diff === null ? "first session" : s.diff > 0 ? `▲ ${s.diff} pts` : s.diff < 0 ? `▼ ${-s.diff} pts` : "no change"}</small></span>`).join("")}</div>
-          <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(take)}">${grid}<line x1="${px}" x2="${W - 10}" y1="${y(pass)}" y2="${y(pass)}" stroke="#EF4444" stroke-dasharray="5 4"/><text class="axis" x="2" y="${y(pass) + 3}">${pass}%</text>${plot}<text class="axis" x="${px}" y="${H - 6}">Older</text><text class="axis" x="${W - 10}" y="${H - 6}" text-anchor="end">Latest (last 10 sessions)</text></svg>
-          <p class="muted" style="font-size:12px;margin:0">The change compares your latest session with the average of the earlier ones shown.</p>`;
+        const take = low.last >= pass
+          ? `On track: all your latest category scores are at or above the ${pass}% passing mark.`
+          : `Priority focus — ${low.name}: your latest score (${low.last}%) is ${pass - low.last} pts below the ${pass}% passing mark.`;
+        const W = 360, H = 188, px = 38, pr = 14, pt = 14, pb = 26;
+        const x = (k, len) => px + (len === 1 ? (W - px - pr) / 2 : (k * (W - px - pr)) / (len - 1));
+        const y = (v) => pt + ((100 - v) / 100) * (H - pt - pb);
+        const grid = [0, 25, 50, 100].map((v) => `<line class="grid" x1="${px}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${px - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}%</text>`).join("");
+        const plot = lines.map((l) => {
+          const pts = l.pts.map((v, k) => `${x(k, l.pts.length).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+          return `<polyline fill="none" stroke="${l.col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>` +
+            l.pts.map((v, k) => `<circle cx="${x(k, l.pts.length).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${k === l.pts.length - 1 ? 4.5 : 3}" fill="${l.col}" stroke="var(--flat-surface)" stroke-width="1.5"><title>${esc(Bank.catName(l.id))}: ${v}%</title></circle>`).join("");
+        }).join("");
+        return `<div class="trend-banner ${low.last >= pass ? "ok" : "warn"}">${ico(low.last >= pass ? "check" : "target", "sm")}<span>${esc(take)}</span></div>
+          <div class="trend-keys">${info.map((s) => {
+            const cls = s.diff === null ? "" : s.diff > 0 ? "up" : s.diff < 0 ? "dn" : "";
+            const delta = s.diff === null ? "First" : s.diff > 0 ? `▲ +${s.diff}` : s.diff < 0 ? `▼ ${s.diff}` : "— 0";
+            return `<div class="trend-pill" style="--c:${s.col}"><span>${esc(s.name)}</span><b>${s.last}%</b><small class="${cls}">${delta}</small></div>`;
+          }).join("")}</div>
+          <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(take)}">${grid}
+            <line x1="${px}" x2="${W - pr}" y1="${y(pass)}" y2="${y(pass)}" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <text class="axis" x="${px - 6}" y="${y(pass) + 3.5}" text-anchor="end" fill="#EF4444" font-weight="700">${pass}%</text>
+            <text class="axis" x="${W - pr}" y="${y(pass) - 4}" text-anchor="end" fill="#EF4444">Passing mark</text>
+            ${plot}
+            <text class="axis" x="${px}" y="${H - 6}">Older sessions</text>
+            <text class="axis" x="${W - pr}" y="${H - 6}" text-anchor="end">Latest (up to 10)</text>
+          </svg>
+          <p class="muted" style="font-size:12px;margin:4px 0 0">Trend delta compares your latest session against the average of earlier sessions shown.</p>`;
       }
       A.sylpick = (el) => { const s = (S.syl ||= {}), f = el.dataset.f; s[f] = el.dataset.v; if (f === "cat") { s.grp = ""; s.sub = ""; } if (f === "grp") s.sub = ""; rerender(); };
-      window.sylFind = (el) => { const q = el.value.trim().toLowerCase(); el.nextElementSibling.querySelectorAll("button").forEach((b) => { b.hidden = !!q && !b.textContent.toLowerCase().includes(q); }); };
+      window.sylFind = (el) => {
+        const q = el.value.trim().toLowerCase(), box = el.nextElementSibling;
+        if (!box) return;
+        box.querySelectorAll("button").forEach((b) => { b.hidden = !!q && !b.textContent.toLowerCase().includes(q); });
+        box.scrollTop = 0;
+        const sl = box.dataset.pscroll ? $("#" + box.dataset.pscroll) : null;
+        if (sl) sl.value = 0;
+      };
       function syllabusHTML(d) {
         const s = (S.syl ||= {}), all = Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)), name = (tp) => tp.group || tp.label;
         const cats = [...new Set(all.map((tp) => tp.cat))]; if (!cats.includes(s.cat)) s.cat = cats[0];
-        const inCat = all.filter((tp) => tp.cat === s.cat), groups = [...new Set(inCat.map(name))].sort();
+        const inCat = all.filter((tp) => tp.cat === s.cat), groups = [...new Set(inCat.map(name))].sort(azSort);
         if (!groups.includes(s.grp)) s.grp = groups[0];
-        const inGrp = inCat.filter((tp) => name(tp) === s.grp), shown = s.sub ? inGrp.filter((tp) => tp.key === s.sub) : inGrp;
+        const inGrp = inCat.filter((tp) => name(tp) === s.grp).sort((a, b) => azSort(a.label, b.label));
+        const shown = s.sub ? inGrp.filter((tp) => tp.key === s.sub) : inGrp;
         const btn = (f, v, label) => `<button type="button" class="pill${(s[f] || "") === v ? " on" : ""}" aria-pressed="${(s[f] || "") === v}" data-act="sylpick" data-f="${f}" data-v="${esc(v)}">${esc(label)}</button>`;
-        const pick = (f, id, title, list) => `<h3>${title}</h3><input type="search" class="subtopic-search" placeholder="Search ${title.toLowerCase()}" aria-label="Search ${title.toLowerCase()}" oninput="sylFind(this)"><div id="${id}" class="syl-list">${list.map(([v, l]) => btn(f, v, l)).join("")}</div><div class="slider-bar"><span>A</span><input type="range" min="0" max="100" value="0" data-pslider="${id}" aria-label="Scroll ${title.toLowerCase()}"><span>Z</span></div>`;
-        return `<section class="card syl"><div class="pills">${cats.map((c) => btn("cat", c, Bank.catName(c))).join("")}</div>${pick("grp", "sylTopics", "Topic", groups.map((g) => [g, g]))}${inGrp.some((tp) => tp.group) ? pick("sub", "sylSubs", "Subtopic", [["", "All subtopics"], ...inGrp.map((tp) => [tp.key, tp.label]).sort((a, b) => azSort(a[1], b[1]))]) : ""}</section>
-          <section class="card"><h3>${esc(s.grp || "")}</h3>${shown.map((tp) => { const [a, c] = d.top[tp.key] || [0, 0], [cls, lab] = !a ? ["", "Not started"] : pct(c, a) < CFG.passingScore ? ["bad", "Weak"] : a >= 20 ? ["ok", "Mastered"] : ["", "In progress"]; return `<div class="rowl"><div><b>${esc(tp.label)}</b></div><span class="chip sm ${cls}">${lab}</span><button class="btn sm" data-act="drilltopic" data-key="${esc(tp.key)}">${t("drill_this")}</button></div>`; }).join("")}</section>`;
+        const pick = (f, id, slId, title, list) => `<div class="syl-sec"><div class="syl-head"><h3>${title}</h3><small class="muted">${list.length} items · A–Z</small></div><input type="search" class="subtopic-search" placeholder="Search ${title.toLowerCase()}…" aria-label="Search ${title.toLowerCase()}" oninput="sylFind(this)"><div id="${id}" class="syl-list" data-pscroll="${slId}">${list.map(([v, l]) => btn(f, v, l)).join("")}</div>${list.length > 4 ? `<div class="slider-bar"><span>A</span><input id="${slId}" type="range" min="0" max="100" value="0" data-pslider="${id}" aria-label="Scroll ${title.toLowerCase()}"><span>Z</span></div>` : ""}</div>`;
+        return `<section class="card syl">
+            <div class="syl-sec"><div class="syl-head"><h3>1. Category</h3><span class="chip sm ok">${esc(Bank.catName(s.cat))}</span></div><div class="pills syl-cats">${cats.map((c) => btn("cat", c, Bank.catName(c))).join("")}</div></div>
+            ${pick("grp", "sylTopics", "sylTopicsSl", "2. Topic", groups.map((g) => [g, g]))}
+            ${inGrp.some((tp) => tp.group) ? pick("sub", "sylSubs", "sylSubsSl", "3. Subtopic", [["", "All subtopics"], ...inGrp.map((tp) => [tp.key, tp.label])]) : ""}
+          </section>
+          <section class="card"><div class="row-h"><h3>${esc(s.grp || "")}</h3><small class="muted">${shown.length} subtopic${shown.length === 1 ? "" : "s"}</small></div>${shown.map((tp) => {
+            const [a, c] = d.top[tp.key] || [0, 0], p = pct(c, a);
+            const [cls, lab] = !a ? ["", "Not started"] : p < CFG.passingScore ? ["bad", "Weak"] : a >= 20 ? ["ok", "Mastered"] : ["", "In progress"];
+            return `<div class="rowl"><div><b>${esc(tp.label)}</b><div class="muted" style="font-size:12px">${a ? `${c}/${a} correct (${p}%)` : "No attempts yet"}</div></div><div class="row m0"><span class="chip sm ${cls}">${lab}</span><button class="btn sm primary" data-act="drilltopic" data-key="${esc(tp.key)}">${t("drill_this")}</button></div></div>`;
+          }).join("")}</section>`;
       }
       A.jtab = (el) => { S.jtab = el.dataset.v; rerender(); };
       VIEWS.progress = () => {
@@ -2427,19 +2529,34 @@
         } else {
           const hcOn = !!lsGet("let_hc", false), dysOn = !!lsGet("let_dys", false);
           tabBody = `<div class="journey-grid">
-            <section class="card span2"><h3>Study Tools &amp; Accessibility</h3><div class="jtools">
-              <button type="button" class="tool-btn${X2.timer ? " active" : ""}" data-act="timer"><b>${ico("clock", "sm")} ${X2.timer ? "Stop timer" : "25-min timer"}</b><span>Pomodoro focus countdown with a 5-minute break alert.</span></button>
-              <button type="button" class="tool-btn${FX.on ? " active" : ""}" data-act="sfx"><b>${ico(FX.on ? "volume" : "mute", "sm")} Sound: ${FX.on ? "On" : "Off"}</b><span>Audio tones and haptics when answering questions.</span></button>
-              <button type="button" class="tool-btn${FX.ambient ? " active" : ""}" data-act="noise"><b>${ico("cloud", "sm")} Noise: ${FX.ambient ? "On" : "Off"}</b><span>Soft ambient brown noise to block distractions.</span></button>
-              <button type="button" class="tool-btn" data-act="ics"><b>${ico("calendar", "sm")} Reminders</b><span>Export a daily .ics calendar reminder until exam day.</span></button>
-              <button type="button" class="tool-btn" data-act="printmissed"><b>${ico("printer", "sm")} Print missed</b><span>Create a clean printable sheet of your Mistakes Bank.</span></button>
-              <button type="button" class="tool-btn${hcOn ? " active" : ""}" data-act="pref" data-k="let_hc"><b>${ico("contrast", "sm")} High contrast${hcOn ? " (On)" : ""}</b><span>Boost visual contrast for sharper text readability.</span></button>
-              <button type="button" class="tool-btn${dysOn ? " active" : ""}" data-act="pref" data-k="let_dys"><b>${ico("type", "sm")} Easy-read${dysOn ? " (On)" : ""}</b><span>Wider letter and line spacing for comfortable reading.</span></button>
-              <button type="button" class="tool-btn" data-act="shortcuts"><b>${ico("keyboard", "sm")} Shortcuts</b><span>View keyboard hotkeys for faster desktop review.</span></button>
-              <label class="tool-btn"><b>${ico("upload", "sm")} Import backup</b><span>Restore your saved progress from a .json backup file.</span><input type="file" accept=".json" data-chg="imp" hidden></label>
-              <button type="button" class="tool-btn" data-act="forceupdate"><b>${ico("refresh", "sm")} Clear cache</b><span>Refresh offline question files and reload latest updates.</span></button>
-              <button type="button" class="tool-btn" data-act="welcome"><b>${ico("sparkles", "sm")} What’s new</b><span>See the latest features and study modes in TARA-LETS!.</span></button>
-            </div></section>
+            <section class="card span2">
+              <div class="tool-group">
+                <h4>Focus &amp; Audio</h4>
+                <div class="jtools">
+                  <button type="button" class="tool-btn${X2.timer ? " active" : ""}" data-act="timer"><b>${ico("clock", "sm")} ${X2.timer ? "Stop timer" : "25-min timer"}</b><span>Pomodoro focus countdown with a 5-minute break alert.</span></button>
+                  <button type="button" class="tool-btn${FX.on ? " active" : ""}" data-act="sfx"><b>${ico(FX.on ? "volume" : "mute", "sm")} Sound: ${FX.on ? "On" : "Off"}</b><span>Audio tones and haptics when answering questions.</span></button>
+                  <button type="button" class="tool-btn${FX.ambient ? " active" : ""}" data-act="noise"><b>${ico("cloud", "sm")} Noise: ${FX.ambient ? "On" : "Off"}</b><span>Soft ambient brown noise to block distractions.</span></button>
+                  <button type="button" class="tool-btn" data-act="ics"><b>${ico("calendar", "sm")} Reminders</b><span>Export a daily .ics calendar reminder until exam day.</span></button>
+                </div>
+              </div>
+              <div class="tool-group">
+                <h4>Reading &amp; Accessibility</h4>
+                <div class="jtools">
+                  <button type="button" class="tool-btn${hcOn ? " active" : ""}" data-act="pref" data-k="let_hc"><b>${ico("contrast", "sm")} High contrast${hcOn ? " (On)" : ""}</b><span>Boost visual contrast for sharper text readability.</span></button>
+                  <button type="button" class="tool-btn${dysOn ? " active" : ""}" data-act="pref" data-k="let_dys"><b>${ico("type", "sm")} Easy-read${dysOn ? " (On)" : ""}</b><span>Wider letter and line spacing for comfortable reading.</span></button>
+                  <button type="button" class="tool-btn" data-act="shortcuts"><b>${ico("keyboard", "sm")} Shortcuts</b><span>View keyboard hotkeys for faster desktop review.</span></button>
+                  <button type="button" class="tool-btn" data-act="printmissed"><b>${ico("printer", "sm")} Print missed</b><span>Create a clean printable sheet of your Mistakes Bank.</span></button>
+                </div>
+              </div>
+              <div class="tool-group">
+                <h4>Backup &amp; App Data</h4>
+                <div class="jtools">
+                  <label class="tool-btn"><b>${ico("upload", "sm")} Import backup</b><span>Restore your saved progress from a .json backup file.</span><input type="file" accept=".json" data-chg="imp" hidden></label>
+                  <button type="button" class="tool-btn" data-act="forceupdate"><b>${ico("refresh", "sm")} Clear cache</b><span>Refresh offline question files and reload latest updates.</span></button>
+                  <button type="button" class="tool-btn" data-act="welcome"><b>${ico("sparkles", "sm")} What’s new</b><span>See the latest features and study modes in TARA-LETS!.</span></button>
+                </div>
+              </div>
+            </section>
           </div>
           <section class="journey-save"><div><b>${Cloud.uid ? `Cloud Save · ${esc(Cloud.user?.email || "")}` : t("guest_note")}</b></div><div class="journey-save-actions">${Cloud.uid ? `<button class="btn sm primary" data-act="sync">${t("sync_now")}</button>` : Cloud.enabled() ? `<button class="btn sm primary" data-act="signin">${t("signin")}</button>` : ""}<button class="btn sm" data-act="export">${t("export_data")}</button><button class="btn sm bad" data-act="reset">${t("reset")}</button></div></section>`;
         }
@@ -2525,7 +2642,7 @@
       A.ics = () => { const exam = (Store.d.examDate || "").replaceAll("-", ""); if (!exam) return toast("Set your LET exam date first."); const today = dayKey().replaceAll("-", ""); dloadText("let-study.ics", ["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", `DTSTART:${today}T190000`, "DURATION:PT30M", `RRULE:FREQ=DAILY;UNTIL=${exam}T235959`, "SUMMARY:TARA-LETS review", "END:VEVENT", "END:VCALENDAR"].join("\r\n"), "text/calendar"); };
       A.imp = async (el) => { try { const d = JSON.parse(await el.files[0].text()); if (!Array.isArray(d.tot)) throw 0; if (!confirm("Replace progress with backup?")) return; Store.d = Object.assign(Store.blank(), d); Store.save(true); view(); toast("Backup imported."); } catch (_) { toast("Invalid backup file."); } };
       A.export = () => dloadText("let-progress-" + dayKey() + ".json", JSON.stringify(Store.d, null, 1), "application/json");
-      A.reset = () => { if (!confirm(t("confirm_reset"))) return; Store.d = Store.blank(); Store.save(true); lsDel(MK); rerender(); };
+      A.reset = () => { if (!confirm(t("confirm_reset"))) return; Store.d = Store.blank(); Store.save(true); rerender(); };
       A.misdrill = async () => { loading(); const qs = shuffle(await Bank.byIds(Object.keys(Store.d.mis)).catch(() => [])).slice(0, CFG.drill.max); if (!qs.length) { toast(t("none_yet")); return route(); } beginRun("mistakes", qs, 0); };
       A.saveddrill = async () => { loading(); const qs = shuffle(await Bank.byIds(Object.keys(Store.d.saved || {}).filter(isSaved)).catch(() => [])); if (!qs.length) { toast(t("none_yet")); return route(); } beginRun("saved", qs, 0); };
       A.drilltopic = async (el) => { const k = el.dataset.key; const pools = await gather([k]); if (!pools) return; beginRun("drills", shuffle(pools.flat()).slice(0, 15), 0); };
@@ -3097,24 +3214,34 @@
         const body = AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
         return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Analytics, students, EngMajor access, reports, and TSV tools.</p></div><div class="row m0"><button class="btn sm accent" data-act="qotdposter">${ico("share", "sm")} QOTD Poster</button><button class="btn sm accent" data-act="fbkit">${ico("download", "sm")} FB Logo &amp; Cover</button><button class="btn sm primary" data-act="adload"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} Refresh</button></div></header><div class="ad-tabs">${tabs}</div>${body}`;
       };
-      const adPpt = () => `<section class="card ad-ppt"><h3>PPT drills</h3><p class="muted">Make slides from a TSV file. Download as PPTX, PDF or PNG ZIP.</p><button class="btn primary" data-act="pptopen" data-tool="ppt">Open PPT drills</button></section>
-        <section class="card ad-ppt"><h3>Video drills</h3><p class="muted">Turn the same questions into a drill video.</p><button class="btn primary" data-act="pptopen" data-tool="video">Open video drills</button></section>
-        <section class="card ad-ppt"><h3>Presentation</h3><p class="muted">Show questions full screen for a class or a live session.</p><button class="btn primary" data-act="present">Start presentation</button></section>`;
+      const adPpt = () => `<div class="ad-studio-grid">
+        <section class="card ad-ppt"><span class="eyebrow">Slides</span><h3>PPT Drills</h3><p class="muted">Build clean drill slides directly from the TARA-LETS question bank. Export as PPTX, PDF, or PNG ZIP.</p><button class="btn primary" data-act="pptopen" data-tool="ppt">Open PPT Drills</button></section>
+        <section class="card ad-ppt"><span class="eyebrow">Video</span><h3>Video Drills</h3><p class="muted">Turn the same database questions into timed drill videos with custom branding.</p><button class="btn primary" data-act="pptopen" data-tool="video">Open Video Drills</button></section>
+        <section class="card ad-ppt"><span class="eyebrow">Live Class</span><h3>Presentation</h3><p class="muted">Run interactive full-screen questions with answer reveal, cross-out, timers, and mode parity.</p><button class="btn primary" data-act="present">Setup Presentation</button></section>
+      </div>`;
       window.TARA_ADMIN = () => !!Cloud.admin;
       /* Question database bridge for Studio (admins only) */
       window.TARA_BANK = {
         cats: () => Bank.cats().map((c) => ({ id: c.id, name: Bank.catName(c.id) })),
-        topics: (cat) => Bank.byCat(cat).map((x) => ({ key: x.key, label: x.label })),
-        async tsv({ mode, cat, key, lv, n }) {
+        groups: (cat) => [...new Set(Bank.byCat(cat).map((x) => x.group || x.label))].sort(azSort),
+        topics: (cat) => Bank.byCat(cat).map((x) => ({ key: x.key, label: x.label, group: x.group || x.label })).sort((a, b) => azSort(a.label, b.label)),
+        async tsv({ mode, cat, grp, key, lv, n }) {
           if (!Cloud.admin) throw new Error("Admins only.");
           const pick = (list) => shuffle(list.map((x) => x.key)).slice(0, Math.max(CFG.randomTopics, Math.ceil(n / 5)));
           const level = mode === "cards" ? "LOTS" : lv;
           const fetchQs = async (keys) => { await Bank.loadMany(keys); return shuffle(keys.flatMap((k) => Bank.cache[k] || []).filter((q) => level === "ALL" || q.lv === level)); };
           let qs;
-          if (mode === "mock" && cat === "*" && !key) {
+          if (mode === "mock" && cat === "*" && !grp && !key) {
             const mix = Object.entries(TRACKS.secondary).filter(([c]) => Bank.byCat(c).length), sum = mix.reduce((s, m) => s + m[1], 0);
             qs = shuffle((await Promise.all(mix.map(async ([c, w]) => (await fetchQs(pick(Bank.byCat(c)))).slice(0, Math.round(n * w / sum))))).flat());
-          } else qs = await fetchQs(key ? [key] : pick(Bank.byCat(cat)));
+          } else if (key) {
+            qs = await fetchQs([key]);
+          } else if (grp) {
+            const grpFiles = Bank.byCat(cat).filter((x) => (x.group || x.label) === grp);
+            qs = await fetchQs(grpFiles.map((x) => x.key));
+          } else {
+            qs = await fetchQs(pick(Bank.byCat(cat)));
+          }
           const clean = (v) => String(v ?? "").replace(/[\t\r\n]+/g, " ");
           const L = ["A", "B", "C", "D"];
           const head = ["Item No.", "Cognitive Level", "Question", "Keyword", ...L.map((l) => "Option " + l), "Correct Answer", ...L.map((l) => "Rationale: Option " + l)];
@@ -3137,42 +3264,76 @@
       };
       window.addEventListener("hashchange", () => { window.TARA_CLOSE_PPT(); closePresent(); });
       /* Presentation screen (admins only) */
-      const PR = { mode: "practice", cat: "*", grp: "", key: "", q: {}, n: 20, lv: "ALL", sec: 30, items: [], i: 0, show: false, pick: null, x: {}, ans: {}, flag: {}, left: 0, timer: 0, paused: false };
+      const PR = { mode: "practice", cat: "*", grp: "", key: "", q: {}, n: 20, lv: "ALL", sec: 30, survival: false, lives: 3, crossMode: false, items: [], i: 0, show: false, pick: null, x: {}, ans: {}, flag: {}, left: 0, timer: 0, paused: false };
       const prEl = () => $("#present");
       function closePresent() { clearInterval(PR.timer); const el = prEl(); if (!el) return; el.remove(); document.removeEventListener("keydown", prKey); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
-      const prBtn = (v, label, cls = "") => `<button type="button" class="pr-btn ${cls}" data-pr="${v}">${label}</button>`;
+      const prBtn = (v, label, cls = "", extra = "") => `<button type="button" class="pr-btn ${cls}" data-pr="${v}"${extra}>${label}</button>`;
       const prTopics = () => Bank.byCat(PR.cat);
       const prGroup = (x) => x.group || x.label;
-      const prPick = (f, title, list) => `<fieldset class="pr-pick"><legend>${title}</legend><input type="search" data-q="${f}" placeholder="Search ${title.toLowerCase()}" value="${esc(PR.q[f] || "")}"><div class="pr-list">${list.map(([v, l]) => prBtn(`set:${f}:${esc(v)}`, esc(l), PR[f] === v ? "on" : "")).join("")}</div><input type="range" data-scroll min="0" max="100" value="0" aria-label="Scroll ${title.toLowerCase()}"></fieldset>`;
-      const prFilter = (el) => { const q = el.value.trim().toLowerCase(); el.nextElementSibling.querySelectorAll("button").forEach((b) => { b.hidden = !!q && !b.textContent.toLowerCase().includes(q); }); };
+      const prPick = (f, title, list) => `<fieldset class="pr-pick"><legend>${title} <small class="muted">(${list.length})</small></legend><input type="search" data-q="${f}" placeholder="Search ${title.toLowerCase()}…" aria-label="Search ${title.toLowerCase()}" value="${esc(PR.q[f] || "")}" autocomplete="off"><div id="prList_${f}" class="pr-list" data-pscroll="prSl_${f}">${list.map(([v, l]) => prBtn(`set:${f}:${esc(v)}`, esc(l), PR[f] === v ? "on" : "")).join("")}</div><div class="slider-bar"><span>A</span><input id="prSl_${f}" type="range" data-scroll min="0" max="100" value="0" aria-label="Scroll ${title.toLowerCase()}"><span>Z</span></div></fieldset>`;
+      const prFilter = (el) => {
+        const q = el.value.trim().toLowerCase(), box = el.nextElementSibling;
+        if (!box) return;
+        box.querySelectorAll("button").forEach((b) => { b.hidden = !!q && !b.textContent.toLowerCase().includes(q); });
+        box.scrollTop = 0;
+        const sl = box.nextElementSibling?.querySelector("input[type=range]");
+        if (sl) sl.value = 0;
+      };
       const prClock = () => `${PR.mode === "mock" ? `${Math.floor(PR.left / 60)}:${String(PR.left % 60).padStart(2, "0")}` : `${PR.left}s`}`;
       const prScore = () => PR.items.filter((x, i) => PR.ans[i] !== undefined && x.ord[PR.ans[i]] === x.q.a).length;
       function prDraw() {
         const el = prEl(); if (!el) return;
-        const top = `<header class="pr-top"><b>TARA-LETS! by Sir JC</b><span></span>${prBtn("theme", "◐ Theme")}${prBtn("full", document.fullscreenElement ? "Exit full screen" : "⛶ Fullscreen")}${prBtn("exit", "✕ Exit")}</header>`;
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const top = `<header class="pr-top"><b class="pr-logo">TARA-LETS! by Sir JC</b><div class="pr-top-actions">${prBtn("theme", `${isDark ? "☀ Light" : "☾ Dark"}`)}${prBtn("full", document.fullscreenElement ? "✕ Exit Fullscreen" : "⛶ Fullscreen")}${prBtn("exit", "✕ Exit", "pr-exit")}</div></header>`;
         if (!PR.items.length) {
-          const tps = prTopics(), groups = [...new Set(tps.map(prGroup))].sort();
-          const subs = tps.filter((x) => x.group && x.group === PR.grp).map((x) => [x.key, x.label]);
-          el.innerHTML = `${top}<div class="pr-body pr-setup"><h1>Set up the presentation</h1>
-            <div class="pr-modes">${[["practice", "Practice"], ["drills", "Fast drills"], ["mock", "Mock exam"], ["cards", "Flashcards"]].map(([v, l]) => prBtn("set:mode:" + v, l, PR.mode === v ? "on" : "")).join("")}</div>
-            ${prPick("cat", "Category", [["*", "All categories"], ...Bank.cats().map((c) => [c.id, Bank.catName(c.id)])])}
+          const tps = prTopics(), groups = [...new Set(tps.map(prGroup))].sort(azSort);
+          const subs = tps.filter((x) => x.group && x.group === PR.grp).sort((a, b) => azSort(a.label, b.label)).map((x) => [x.key, x.label]);
+          const catList = [["*", "All categories"], ...Bank.cats().map((c) => [c.id, Bank.catName(c.id)])];
+          el.innerHTML = `${top}<div class="pr-body pr-setup"><h1>Setup Presentation</h1>
+            <div class="pr-modes" role="group" aria-label="Study mode">${[["practice", "Practice"], ["drills", "Fast drills"], ["mock", "Mock exam"], ["cards", "Flashcards"]].map(([v, l]) => prBtn("set:mode:" + v, l, PR.mode === v ? "on" : "")).join("")}</div>
+            ${prPick("cat", "Category", catList)}
             ${prPick("grp", "Topic", [["", "Random topics"], ...groups.map((g) => [g, g])])}
-            ${subs.length ? prPick("key", "Subtopic", [["", "All subtopics"], ...subs]) : ""}
-            <div class="pr-modes">${PR.mode === "cards" ? "<span>LOTS cards only</span>" : ["ALL", "LOTS", "HOTS"].map((v) => prBtn("set:lv:" + v, v === "ALL" ? "All levels" : v, PR.lv === v ? "on" : "")).join("")}</div>
-            <label>Items <input type="number" data-num="n" min="1" max="300" value="${PR.n}"></label>
-            ${PR.mode === "drills" ? `<label>Seconds per item <input type="number" data-num="sec" min="5" max="180" value="${PR.sec}"></label>` : ""}
-            ${prBtn("gen", "Generate questions", "main")}</div>`;
+            ${subs.length ? prPick("key", "Subtopics", [["", "All subtopics"], ...subs]) : ""}
+            <div class="pr-modes">${PR.mode === "cards" ? `<span class="chip sm lv">LOTS flashcards only</span>` : ["ALL", "LOTS", "HOTS"].map((v) => prBtn("set:lv:" + v, v === "ALL" ? "All levels" : v, PR.lv === v ? "on" : "")).join("")}</div>
+            <div class="pr-setup-row">
+              <label>Items <input type="number" data-num="n" min="1" max="300" value="${PR.n}"></label>
+              ${PR.mode === "drills" ? `<label>Seconds per item <input type="number" data-num="sec" min="5" max="180" value="${PR.sec}"></label>` : ""}
+            </div>
+            ${PR.mode === "drills" ? `<label class="check" style="margin:0"><input type="checkbox" data-prchk="survival"${PR.survival ? " checked" : ""}> Survival mode (3 lives)</label>` : ""}
+            ${prBtn("gen", "Start Presentation", "main pr-start")}</div>`;
           el.querySelectorAll("[data-q]").forEach(prFilter);
           return;
         }
         const end = PR.i >= PR.items.length, it = PR.items[PR.i], cards = PR.mode === "cards", mock = PR.mode === "mock";
         let body;
-        if (end) body = `<h1>${cards ? "Deck finished" : `Score: ${prScore()} / ${PR.items.length}`}</h1>${cards ? "" : `<p class="pr-why">Green = correct pick. Tap a number to review it.</p><div class="pr-key">${PR.items.map((x, i) => prBtn("go:" + i, `${i + 1}. ${"ABCD"[x.ord.indexOf(x.q.a)]}`, PR.ans[i] === undefined ? "" : x.ord[PR.ans[i]] === x.q.a ? "ok" : "bad")).join("")}</div>`}`;
-        else if (cards) body = `<h1>${esc(PR.show ? it.q.cardBack : it.q.cardFront)}</h1>`;
-        else body = `<h1>${esc(it.q.q)}</h1><div class="pr-opts">${it.ord.map((o, k) => `<div class="pr-row"><button type="button" data-pr="p:${k}" class="pr-opt${PR.pick === k ? " pick" : ""}${PR.x[k] ? " x" : ""}${PR.show && o === it.q.a ? " ok" : PR.show && PR.pick === k ? " bad" : ""}">${"ABCD"[k]}. ${esc(it.q.o[o])}</button>${prBtn("x:" + k, PR.x[k] ? "↺" : "✕")}</div>`).join("")}</div>${PR.show ? `<p class="pr-why">${it.q.kw ? `<b>${esc(it.q.kw)}.</b> ` : ""}${esc(it.q.r[it.q.a] || "")}</p>` : ""}`;
+        if (end) {
+          body = `<h1>${cards ? "Deck finished" : PR.survival && PR.lives === 0 ? `Out of Lives · Score: ${prScore()} / ${PR.items.length}` : `Score: ${prScore()} / ${PR.items.length}`}</h1>${cards ? "" : `<p class="pr-why">Green = correct pick, red = missed. Tap any item to review.</p><div class="pr-key">${PR.items.map((x, i) => prBtn("go:" + i, `${i + 1}. ${"ABCD"[x.ord.indexOf(x.q.a)]}`, PR.ans[i] === undefined ? "" : x.ord[PR.ans[i]] === x.q.a ? "ok" : "bad")).join("")}</div>`}`;
+        } else if (cards) {
+          body = `<div class="pr-card-face${PR.show ? " flipped" : ""}">${qMeta(it.q)}<h1>${esc(PR.show ? (it.q.cardBack || it.q.o[it.q.a]) : (it.q.cardFront || it.q.q))}</h1>${PR.show && it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}</div>`;
+        } else {
+          const cleanRat = (it.q.r[it.q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
+          body = `${qMeta(it.q)}<h1>${esc(it.q.q)}</h1>
+            <div class="pr-opts">${it.ord.map((o, k) => `<div class="pr-row"><button type="button" data-pr="p:${k}" class="pr-opt${PR.pick === k ? " pick" : ""}${PR.x[k] ? " x" : ""}${PR.show && o === it.q.a ? " ok" : PR.show && PR.pick === k ? " bad" : ""}"><b>${"ABCD"[k]}</b><span>${esc(it.q.o[o])}</span></button>${prBtn("x:" + k, PR.x[k] ? "↺" : "✕", PR.x[k] ? "pr-xbtn on" : "pr-xbtn", ` title="${PR.x[k] ? "Restore option" : "Cross out option"}" aria-label="${PR.x[k] ? "Restore option" : "Cross out option"}"`)}</div>`).join("")}</div>
+            ${PR.show ? `<div class="pr-why-box"><b>${"ABCD"[it.ord.indexOf(it.q.a)]}. ${esc(it.q.o[it.q.a])}</b>${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}${cleanRat ? `<p class="pr-why">${esc(cleanRat)}</p>` : ""}</div>` : ""}`;
+        }
         const grid = mock && PR.grid ? `<div class="pr-key">${PR.items.map((_, i) => prBtn("go:" + i, (PR.flag[i] ? "⚑ " : "") + (i + 1), PR.ans[i] === undefined ? "" : "on")).join("")}</div>` : "";
-        const tools = end ? "" : [PR.left ? prBtn("pause", `${PR.paused ? "▶" : "⏸"} <em id="prTime">${prClock()}</em>`) : "", mock ? prBtn("flag", PR.flag[PR.i] ? "⚑ Unflag" : "⚑ Flag") + prBtn("grid", "Item grid") + prBtn("submit", "Submit") : "", cards ? prBtn("again", "Again later") : ""].join("");
-        el.innerHTML = `${top}<div class="pr-body">${grid || body}</div>${tools ? `<div class="pr-tools">${tools}</div>` : ""}<nav class="pr-nav">${prBtn("prev", "← Back")}<span>${end ? "" : `${PR.i + 1} / ${PR.items.length}`}</span>${end || mock ? "" : prBtn("show", cards ? "Flip" : PR.show ? "Hide answer" : "Show answer")}${end ? prBtn("new", "New set", "main") : prBtn("next", "Next →", "main")}</nav>`;
+        const tools = end ? "" : [
+          PR.left ? prBtn("pause", `${PR.paused ? "▶" : "⏸"} <em id="prTime">${prClock()}</em>`) : "",
+          PR.mode === "drills" && PR.survival ? `<span class="life-hud">${ico("heart", "sm")} ${PR.lives}/3</span>` : "",
+          !cards ? prBtn("xmode", `${ico("scissors", "sm")} ${PR.crossMode ? "Cross-out: On" : "Cross-out"}`, PR.crossMode ? "on" : "") : "",
+          !cards && !mock && !PR.show ? prBtn("hint", `${ico("bulb", "sm")} Hint`) : "",
+          mock ? prBtn("flag", PR.flag[PR.i] ? "⚑ Unflag" : "⚑ Flag", PR.flag[PR.i] ? "on" : "") + prBtn("grid", PR.grid ? "Hide Grid" : "Item Grid") + prBtn("submit", "Submit", "main") : "",
+          cards ? prBtn("again", "Again later") : "",
+          prBtn("shuf", `${ico("shuffle", "sm")} Shuffle`),
+        ].filter(Boolean).join("");
+        el.innerHTML = `${top}<div class="pr-body">${grid || body}</div>${tools ? `<div class="pr-tools">${tools}</div>` : ""}<nav class="pr-nav">
+          ${prBtn("prev", "← Back", "", PR.i <= 0 ? " disabled" : "")}
+          <span class="pr-counter">${end ? "Summary" : `${PR.i + 1} / ${PR.items.length}`}</span>
+          <div class="pr-nav-right">
+            ${end || mock ? "" : prBtn("show", cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Show Answer"))}
+            ${end ? prBtn("new", "New Set", "main") : prBtn("next", PR.i === PR.items.length - 1 ? "Finish →" : "Next →", "main")}
+          </div>
+        </nav>`;
       }
       function prRun() {
         clearInterval(PR.timer);
@@ -3184,7 +3345,8 @@
       }
       function prGo(i) {
         PR.i = Math.max(0, Math.min(PR.items.length, i)); PR.show = false; PR.grid = false; PR.x = {}; PR.pick = PR.ans[PR.i] ?? null;
-        if (PR.mode === "drills") { PR.left = PR.sec; PR.paused = false; prRun(); }
+        if (PR.mode === "drills" && PR.i < PR.items.length) { PR.left = PR.sec; PR.paused = false; prRun(); }
+        else if (PR.i >= PR.items.length) clearInterval(PR.timer);
         prDraw();
       }
       async function prGenerate() {
@@ -3196,7 +3358,7 @@
           const lv = PR.mode === "cards" ? "LOTS" : PR.lv;
           const qs = shuffle(keys.flatMap((k) => Bank.cache[k] || []).filter((q) => lv === "ALL" || q.lv === lv)).slice(0, PR.n);
           if (!qs.length) { toast("No questions match. Change the topic or level."); return prDraw(); }
-          PR.items = qs.map(makeItem); PR.ans = {}; PR.flag = {}; PR.paused = false; PR.left = 0;
+          PR.items = qs.map(makeItem); PR.ans = {}; PR.flag = {}; PR.paused = false; PR.left = 0; PR.lives = 3; PR.crossMode = false;
           if (PR.mode === "mock") { PR.left = Math.round(CFG.mock.minutes * 60 * qs.length / CFG.mock.items); prRun(); }
           prGo(0);
         } catch (_) { toast("Couldn't load questions. Check your connection and try again."); prDraw(); }
@@ -3205,18 +3367,45 @@
         const [cmd, a, ...rest] = v.split(":");
         if (cmd === "set") {
           PR[a] = rest.join(":");
-          if (a === "cat") { PR.grp = ""; PR.key = ""; PR.q.grp = ""; }
+          if (a === "cat") { PR.grp = ""; PR.key = ""; PR.q.grp = ""; PR.q.key = ""; }
           if (a === "grp") { PR.key = ""; PR.q.key = ""; }
           if (a === "mode") PR.n = { practice: 20, drills: 10, mock: 150, cards: 20 }[PR.mode];
           const top = prEl().querySelector(".pr-body").scrollTop; prDraw(); prEl().querySelector(".pr-body").scrollTop = top; return;
         }
         if (cmd === "exit") return closePresent();
-        if (cmd === "theme") return A.theme();
+        if (cmd === "theme") { A.theme(); return prDraw(); }
         if (cmd === "full") { const el = prEl(); if (document.fullscreenElement) return document.exitFullscreen(); return el.requestFullscreen ? el.requestFullscreen().catch(() => toast("Full screen was blocked.")) : toast("This browser can't go full screen. Try adding the app to your Home Screen."); }
         if (cmd === "gen") return prGenerate();
         if (cmd === "new") { clearInterval(PR.timer); PR.items = []; return prDraw(); }
-        if (cmd === "p") { PR.pick = Number(a); PR.ans[PR.i] = PR.pick; delete PR.x[a]; if (PR.mode === "practice") PR.show = true; return prDraw(); }
-        if (cmd === "x") { PR.x[a] = !PR.x[a]; if (PR.pick === Number(a)) { PR.pick = null; delete PR.ans[PR.i]; } return prDraw(); }
+        if (cmd === "xmode") { PR.crossMode = !PR.crossMode; return prDraw(); }
+        if (cmd === "hint") {
+          const it = PR.items[PR.i]; if (!it) return;
+          const wrong = [0, 1, 2, 3].filter((k) => it.ord[k] !== it.q.a && !PR.x[k]);
+          if (wrong.length) { PR.x[wrong[Math.floor(Math.random() * wrong.length)]] = true; prDraw(); }
+          return;
+        }
+        if (cmd === "shuf") {
+          if (PR.items.length <= 1 || PR.i >= PR.items.length) return;
+          const o = shufOrder(PR.i, PR.items.length);
+          PR.items = reorder(PR.items, o);
+          toast("Remaining items shuffled.");
+          return prDraw();
+        }
+        if (cmd === "p") {
+          const k = Number(a);
+          if (PR.crossMode) { PR.x[k] = !PR.x[k]; if (PR.pick === k) { PR.pick = null; delete PR.ans[PR.i]; } return prDraw(); }
+          PR.pick = k; PR.ans[PR.i] = k; delete PR.x[k];
+          const it = PR.items[PR.i], ok = it && it.ord[k] === it.q.a;
+          if (PR.mode === "practice" || PR.mode === "drills") {
+            PR.show = true;
+            if (PR.mode === "drills" && PR.survival && !ok) {
+              PR.lives = Math.max(0, PR.lives - 1);
+              if (PR.lives === 0) return prGo(PR.items.length);
+            }
+          }
+          return prDraw();
+        }
+        if (cmd === "x") { const k = Number(a); PR.x[k] = !PR.x[k]; if (PR.pick === k) { PR.pick = null; delete PR.ans[PR.i]; } return prDraw(); }
         if (cmd === "show") { if (PR.mode !== "mock") { PR.show = !PR.show; prDraw(); } return; }
         if (cmd === "pause") { PR.paused = !PR.paused; return prDraw(); }
         if (cmd === "flag") { PR.flag[PR.i] = !PR.flag[PR.i]; return prDraw(); }
@@ -3238,7 +3427,13 @@
         closePresent();
         const el = document.createElement("div"); el.id = "present";
         el.onclick = (e) => { const b = e.target.closest("[data-pr]"); if (b) { e.stopPropagation(); b.blur(); prAct(b.dataset.pr); } };
-        el.oninput = (e) => { const t = e.target, d = t.dataset; if (d.q) { PR.q[d.q] = t.value; prFilter(t); } else if (d.num) PR[d.num] = Math.max(1, Math.min(300, Number(t.value) || 1)); else if ("scroll" in d) { const l = t.previousElementSibling; l.scrollTop = (l.scrollHeight - l.clientHeight) * t.value / 100; } };
+        el.onchange = (e) => { const c = e.target.closest("[data-prchk]"); if (c) PR[c.dataset.prchk] = !!c.checked; };
+        el.oninput = (e) => {
+          const t = e.target, d = t.dataset;
+          if (d.q) { PR.q[d.q] = t.value; prFilter(t); }
+          else if (d.num) PR[d.num] = Math.max(1, Math.min(300, Number(t.value) || 1));
+          else if ("scroll" in d) { const bar = t.closest(".slider-bar"); const l = bar ? bar.previousElementSibling : t.previousElementSibling; if (l) l.scrollTop = (l.scrollHeight - l.clientHeight) * t.value / 100; }
+        };
         el.onfullscreenchange = prDraw;
         document.body.appendChild(el); document.body.style.overflow = "hidden"; document.addEventListener("keydown", prKey);
         PR.items = []; prDraw();
@@ -3303,9 +3498,15 @@
         const weakT = Object.entries(tAgg).filter(([, [ta]]) => ta >= 5).sort((x, y) => pct(x[1][1], x[1][0]) - pct(y[1][1], y[1][0])).slice(0, 8);
         const topMiss = Object.entries(mAgg).sort((x, y) => y[1] - x[1]).slice(0, 10);
         return `<div class="ad-kpi"><div><b>${R.length}</b><span>Students</span></div><div><b>${act}</b><span>Active (7d)</span></div><div><b>${pct(c, a)}%</b><span>Avg accuracy</span></div><div><b>${unlockedN}</b><span>EngMajor Unlocked</span></div></div>
-          <div class="journey-grid">
-            <section class="card"><h3>Hardest Topics (class-wide)</h3><p class="muted ad-sub">Lowest accuracy first, topics with at least 5 answers.</p>${weakT.length ? `<ol class="ad-list">${weakT.map(([k, [ta, tc]]) => { const p = pct(tc, ta); return `<li><span class="ad-name" title="${esc(Bank.label(k))}">${esc(Bank.label(k))}<small>${ta} answers</small></span><b class="${p < CFG.passingScore ? "low" : ""}">${p}%</b><i style="--w:${p}%"></i></li>`; }).join("")}</ol>` : `<p class="muted">${t("none_yet")}</p>`}</section>
-            <section class="card"><h3>Most Missed Questions</h3><p class="muted ad-sub">Tap a row to see the ID and key.</p>${topMiss.length ? topMiss.map(([qid, cnt]) => `<details class="ad-miss"><summary><span>${esc(AD.qmap?.[qid]?.q || qid)}</span><b>${cnt}×</b></summary><code>${esc(qid)}</code>${AD.qmap?.[qid] ? `<p class="okc">Key: ${esc(AD.qmap[qid].o[AD.qmap[qid].a])}</p>` : ""}</details>`).join("") : `<p class="muted">${t("none_yet")}</p>`}</section>
+          <div class="journey-grid ad-grid">
+            <section class="card ad-panel">
+              <div class="ad-panel-h"><div><h3>Hardest Topics (class-wide)</h3><p class="muted ad-sub">Lowest accuracy first · topics with at least 5 answers</p></div><span class="chip sm">${weakT.length} shown</span></div>
+              ${weakT.length ? `<ol class="ad-list">${weakT.map(([k, [ta, tc]], idx) => { const p = pct(tc, ta), low = p < CFG.passingScore; return `<li><span class="ad-rank">${idx + 1}</span><span class="ad-name" title="${esc(Bank.label(k))}">${esc(Bank.label(k))}<small>${tc}/${ta} correct · ${ta} answers</small></span><span class="chip sm ${low ? "bad" : "ok"}">${p}%</span><i class="${low ? "low" : ""}" style="--w:${p}%"></i></li>`; }).join("")}</ol>` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`}
+            </section>
+            <section class="card ad-panel">
+              <div class="ad-panel-h"><div><h3>Most Missed Questions</h3><p class="muted ad-sub">Tap any row to inspect the Question ID and answer key</p></div><span class="chip sm">${topMiss.length} shown</span></div>
+              ${topMiss.length ? `<div class="ad-miss-list">${topMiss.map(([qid, cnt], idx) => `<details class="ad-miss"><summary><span class="ad-rank">${idx + 1}</span><span class="ad-miss-q">${esc(AD.qmap?.[qid]?.q || qid)}</span><b class="ad-miss-cnt">${cnt}×</b></summary><div class="ad-miss-body"><div class="ad-miss-id"><span class="muted">ID:</span> <code>${esc(qid)}</code></div>${AD.qmap?.[qid] ? `<p class="okc m0"><b>Key:</b> ${esc(AD.qmap[qid].o[AD.qmap[qid].a])}</p>` : ""}</div></details>`).join("")}</div>` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`}
+            </section>
           </div>`;
       };
 
@@ -3316,11 +3517,23 @@
         filtered.sort((a, b) => AD.sort === "a" ? (b.a || 0) - (a.a || 0) : AD.sort === "acc" ? pct(b.c, b.a) - pct(a.c, a.a) : AD.sort === "streak" ? (b.streak || 0) - (a.streak || 0) : (b.last || 0) - (a.last || 0));
         const pageSize = 50, pages = Math.max(1, Math.ceil(filtered.length / pageSize)), pg = Math.min(AD.page, pages - 1);
         const slice = filtered.slice(pg * pageSize, (pg + 1) * pageSize);
-        return `<div class="row-h"><input type="search" style="flex:1;min-width:200px;margin:0" data-chg="adq" value="${esc(AD.q)}" placeholder="Search name, email, or UID…"><select style="width:auto;margin:0" data-chg="adsort"><option value="last"${sel(AD.sort, "last")}>Recent</option><option value="a"${sel(AD.sort, "a")}>Most Answered</option><option value="acc"${sel(AD.sort, "acc")}>Highest Accuracy</option><option value="streak"${sel(AD.sort, "streak")}>Best Streak</option></select><button class="btn sm" data-act="adcsv">${ico("download", "sm")} Export CSV</button></div>
-          <p class="muted ad-sub">${filtered.length} students · ${filtered.filter((r) => r.last > Date.now() - 7 * 864e5).length} active in 7 days · ${filtered.filter((r) => r.a && pct(r.c, r.a) < CFG.passingScore).length} below passing</p>
-          <div class="tablewrap mt12 ad-stu"><table><thead><tr><th>Student</th><th>Answered</th><th>Accuracy</th><th>Streak</th><th>EngMajor</th></tr></thead><tbody>${slice.map((r) => {
-            const on = !!AD.access[r.id];
-            return `<tr><td><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || "—")}</button><div class="muted" style="font-size:11.5px">${esc(r.email || "")}<br><code>${esc(r.id)}</code></div></td><td data-l="Answered">${r.a || 0}</td><td data-l="Accuracy"><b class="${r.a && pct(r.c, r.a) < CFG.passingScore ? "low" : ""}">${r.a ? pct(r.c, r.a) + "%" : "—"}</b></td><td data-l="Streak">${r.streak || 0}</td><td data-l="EngMajor"><button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " Unlocked" : ico("lock", "sm") + " Locked"}</button></td></tr>`;
+        const act7 = filtered.filter((r) => r.last > Date.now() - 7 * 864e5).length;
+        const below = filtered.filter((r) => r.a && pct(r.c, r.a) < CFG.passingScore).length;
+        return `<section class="card ad-toolbar-card">
+            <div class="ad-toolbar">
+              <input type="search" style="flex:1;min-width:200px;margin:0" data-chg="adq" value="${esc(AD.q)}" placeholder="Search name, email, or UID…">
+              <select style="width:auto;margin:0" data-chg="adsort" aria-label="Sort students"><option value="last"${sel(AD.sort, "last")}>Recent</option><option value="a"${sel(AD.sort, "a")}>Most Answered</option><option value="acc"${sel(AD.sort, "acc")}>Highest Accuracy</option><option value="streak"${sel(AD.sort, "streak")}>Best Streak</option></select>
+              <button class="btn sm" data-act="adcsv">${ico("download", "sm")} Export CSV</button>
+            </div>
+            <div class="ad-stu-summary">
+              <span class="chip sm">${filtered.length} students</span>
+              <span class="chip sm ok">${act7} active (7d)</span>
+              <span class="chip sm ${below ? "bad" : ""}">${below} below ${CFG.passingScore}%</span>
+            </div>
+          </section>
+          <div tabindex="0" role="region" aria-label="Students table" class="tablewrap mt12 ad-stu"><table><thead><tr><th>Student</th><th>Answered</th><th>Accuracy</th><th>Streak</th><th>EngMajor</th></tr></thead><tbody>${slice.map((r) => {
+            const on = !!AD.access[r.id], acc = r.a ? pct(r.c, r.a) : null;
+            return `<tr><td><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || "—")}</button><div class="muted ad-stu-meta">${esc(r.email || "")}<span><code>${esc(r.id)}</code></span></div></td><td data-l="Answered"><b>${r.a || 0}</b></td><td data-l="Accuracy"><span class="chip sm ${acc === null ? "" : acc < CFG.passingScore ? "bad" : "ok"}">${acc === null ? "—" : acc + "%"}</span></td><td data-l="Streak">${r.streak || 0}d</td><td data-l="EngMajor"><button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " Unlocked" : ico("lock", "sm") + " Locked"}</button></td></tr>`;
           }).join("")}</tbody></table></div>
           <div class="row-h mt8"><span class="muted">Showing ${slice.length} of ${filtered.length} (Page ${pg + 1}/${pages})</span><div class="row m0"><button class="btn sm" data-act="adpage" data-d="-1"${pg <= 0 ? " disabled" : ""}>${ico("arrowLeft", "sm")} Prev</button><button class="btn sm" data-act="adpage" data-d="1"${pg >= pages - 1 ? " disabled" : ""}>Next ${ico("arrowRight", "sm")}</button></div></div>`;
       };
@@ -3328,7 +3541,7 @@
       const adAccess = () => {
         if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
         return `<section class="card"><h3>Manual Unlock by UID</h3><form class="row m0" data-submit="adunlockuid"><input id="adUidInp" type="text" style="flex:1;margin:0" placeholder="Paste student UID…"><button class="btn primary sm" type="submit">Unlock EngMajor</button></form></section>
-          <section class="card"><h3>Payment / Access Requests (${AD.requests.length})</h3>${capNote(AD.requests.length)}${AD.requests.length ? `<div class="tablewrap"><table><thead><tr><th>Student</th><th>Method &amp; Ref</th><th>Status</th><th>Action</th></tr></thead><tbody>${[...AD.requests].sort((x, y) => (y.status === "pending") - (x.status === "pending")).slice(0, 100).map((r) => `<tr><td><b>${esc(r.name || "—")}</b><div class="muted" style="font-size:11.5px">${esc(r.email || "")}<br><code>${esc(r.id)}</code></div></td><td><b>${esc(r.method || "")}</b><br><code>${esc(r.ref || "")}</code></td><td><span class="chip sm ${r.status === "approved" ? "ok" : ""}">${esc(r.status || "pending")}</span></td><td>${reused(r.ref) ? `<span class="chip sm bad">Reused reference</span> ` : ""}${AD.payments.some((p) => p.id === r.id) ? "Recorded" : `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(r.id)}">${r.status === "approved" ? "Record payment" : "Approve"}</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No payment requests yet.</p>`}</section>`;
+          <section class="card"><h3>Payment / Access Requests (${AD.requests.length})</h3>${capNote(AD.requests.length)}${AD.requests.length ? `<div tabindex="0" role="region" aria-label="Access requests" class="tablewrap"><table><thead><tr><th>Student</th><th>Method &amp; Ref</th><th>Status</th><th>Action</th></tr></thead><tbody>${[...AD.requests].sort((x, y) => (y.status === "pending") - (x.status === "pending")).slice(0, 100).map((r) => `<tr><td><b>${esc(r.name || "—")}</b><div class="muted" style="font-size:11.5px">${esc(r.email || "")}<br><code>${esc(r.id)}</code></div></td><td><b>${esc(r.method || "")}</b><br><code>${esc(r.ref || "")}</code></td><td><span class="chip sm ${r.status === "approved" ? "ok" : ""}">${esc(r.status || "pending")}</span></td><td>${reused(r.ref) ? `<span class="chip sm bad">Reused reference</span> ` : ""}${AD.payments.some((p) => p.id === r.id) ? "Recorded" : `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(r.id)}">${r.status === "approved" ? "Record payment" : "Approve"}</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No payment requests yet.</p>`}</section>`;
       };
 
       A.adrf = (el) => { AD[el.dataset.k] = el.dataset.v; rerender(); };
@@ -3339,10 +3552,27 @@
         const done = (r) => r.status === "resolved", count = { open: AD.reports.filter((r) => !done(r)).length, resolved: AD.reports.filter(done).length, all: AD.reports.length };
         const list = AD.reports.filter((r) => f === "all" || done(r) === (f === "resolved")).sort((x, y) => (sort === "most" ? n[y.qid] - n[x.qid] : 0) || (sort === "old" ? (x.at || 0) - (y.at || 0) : (y.at || 0) - (x.at || 0)));
         const chip = (k, v, label, cur) => `<button type="button" class="pill${cur === v ? " on" : ""}" aria-pressed="${cur === v}" data-act="adrf" data-k="${k}" data-v="${v}">${label}</button>`;
-        return `<section class="card"><h3>Question Issue Reports</h3><div class="pills">${[["open", "Open"], ["resolved", "Resolved"], ["all", "All"]].map(([v, l]) => chip("rf", v, `${l} <span class="ad-count">${count[v]}</span>`, f)).join("")}</div><div class="pills">${[["new", "Newest"], ["old", "Oldest"], ["most", "Most reported"]].map(([v, l]) => chip("rs", v, l, sort)).join("")}</div></section>
-          ${capNote(list.length)}${list.length ? list.slice(0, 100).map((r) => { const q = AD.qmap?.[r.qid]; return `<article class="card ad-rep${done(r) ? " done" : ""}"><div class="ad-rep-h"><span class="chip sm">${esc(r.type)}</span>${n[r.qid] > 1 ? `<span class="chip sm bad">${n[r.qid]} reports</span>` : ""}<small class="muted">${r.at ? new Date(r.at).toLocaleDateString() : ""}</small></div><p>${esc(r.note || "No details")}</p>
-            ${q ? `<details><summary class="link">${esc(q.q)}</summary>${q.o.map((o, i) => `<div class="${i === q.a ? "okc" : ""}">${"ABCD"[i]}. ${esc(o)}${i === q.a ? " (key)" : ""}</div>`).join("")}<small class="muted">File: ${esc(Bank.topic(q.f)?.file || q.f)}, row ${q.n + 1}</small></details>` : `<p class="muted">Question not found. It may have been edited or removed.</p>`}
-            <small class="muted">${esc(r.email || r.uid)} · <code>${esc(r.qid)}</code></small><div class="row"><button class="btn sm${done(r) ? "" : " primary"}" data-act="adresrep" data-id="${esc(r.id)}">${done(r) ? "Reopen" : "Mark resolved"}</button><button class="btn sm bad" data-act="addelrep" data-id="${esc(r.id)}">Delete</button></div></article>`; }).join("") : `<div class="card center"><p class="muted">No ${f === "all" ? "" : f} reports.</p></div>`}`;
+        return `<section class="card ad-toolbar-card">
+            <div class="ad-panel-h"><div><h3>Question Issue Reports</h3><p class="muted ad-sub">Filter by status or sort by volume to fix high-impact questions first.</p></div><span class="chip sm ${count.open ? "bad" : "ok"}">${count.open} open</span></div>
+            <div class="ad-rep-controls">
+              <div class="pills">${[["open", "Open"], ["resolved", "Resolved"], ["all", "All"]].map(([v, l]) => chip("rf", v, `${l} <span class="ad-count">${count[v]}</span>`, f)).join("")}</div>
+              <div class="pills">${[["new", "Newest"], ["old", "Oldest"], ["most", "Most reported"]].map(([v, l]) => chip("rs", v, l, sort)).join("")}</div>
+            </div>
+          </section>
+          ${capNote(list.length)}${list.length ? list.slice(0, 100).map((r) => { const q = AD.qmap?.[r.qid], isDone = done(r); return `<article class="card ad-rep${isDone ? " done" : ""}">
+            <div class="ad-rep-h">
+              <span class="chip sm ${isDone ? "ok" : "bad"}">${isDone ? "Resolved" : "Open"}</span>
+              <span class="chip sm">${esc(r.type)}</span>
+              ${n[r.qid] > 1 ? `<span class="chip sm bad">${n[r.qid]} reports</span>` : ""}
+              <small class="muted" style="margin-left:auto">${r.at ? new Date(r.at).toLocaleDateString() : ""}</small>
+            </div>
+            <p class="ad-rep-note">${esc(r.note || "No details provided.")}</p>
+            ${q ? `<details class="ad-rep-q"><summary class="link">${esc(q.q)}</summary><div class="ad-rep-opts">${q.o.map((o, i) => `<div class="${i === q.a ? "okc" : ""}"><b>${"ABCD"[i]}.</b> ${esc(o)}${i === q.a ? " (key)" : ""}</div>`).join("")}</div><small class="muted">File: ${esc(Bank.topic(q.f)?.file || q.f)}, row ${q.n + 1}</small></details>` : `<p class="muted m0" style="font-size:12.5px">Question not found in current bank (may have been edited or removed).</p>`}
+            <div class="ad-rep-foot">
+              <small class="muted">${esc(r.email || r.uid)} · <code>${esc(r.qid)}</code></small>
+              <div class="row m0"><button class="btn sm${isDone ? "" : " primary"}" data-act="adresrep" data-id="${esc(r.id)}">${isDone ? "Reopen" : "Mark resolved"}</button><button class="btn sm bad" data-act="addelrep" data-id="${esc(r.id)}">Delete</button></div>
+            </div>
+          </article>`; }).join("") : `<div class="card center"><p class="muted">No ${f === "all" ? "" : f} reports.</p></div>`}`;
       };
 
       const adValidator = () => {
@@ -3569,14 +3799,25 @@
           </div>
         `);
       };
+      const readyRouteHint = (val) => val <= 5
+        ? `Score <b>${val}/10</b> → We’ll route you to <b>Practice Test</b> to build confidence with instant rationales.`
+        : `Score <b>${val}/10</b> → We’ll route you to <b>My Journey → Analytics</b> to review your weak spots.`;
+      window.updateReadyPreview = (val) => {
+        const n = Number(val) || 5;
+        EXAM_POP.rating = n;
+        const vEl = $("#readySliderVal"), hEl = $("#readyRoutePreview");
+        if (vEl) vEl.textContent = `${n} / 10`;
+        if (hEl) hEl.innerHTML = readyRouteHint(n);
+      };
       A.examcheck_rate = () => {
         EXAM_POP.rating = 5;
         modal("Rate Your Readiness", `
-          <p class="muted m0">Slide from 1 to 10 based on how confident you feel right now.</p>
+          <p class="muted m0">Pick a number from 1 to 10 based on how confident you feel right now.</p>
           <div id="readySliderVal" class="ready-slider-val">5 / 10</div>
-          <input id="readySlider" type="range" min="1" max="10" value="5" oninput="EXAM_POP.rating=Number(this.value);document.getElementById('readySliderVal').textContent=this.value+' / 10'">
+          <input id="readySlider" type="range" min="1" max="10" value="5" oninput="updateReadyPreview(this.value)">
+          <div id="readyRoutePreview" class="acct-box" style="margin:10px 0 4px;font-size:13.5px">${readyRouteHint(5)}</div>
           <div class="row" style="justify-content:center;margin-top:12px">
-            <button type="button" class="btn primary" data-act="examcheck_rate_go">Continue</button>
+            <button type="button" class="btn primary" data-act="examcheck_rate_go" autofocus>Continue</button>
             <button type="button" class="btn" data-act="examcheck">Back</button>
           </div>
         `);
@@ -3584,16 +3825,24 @@
       A.examcheck_rate_go = () => {
         const val = Number($("#readySlider")?.value ?? EXAM_POP.rating ?? 5);
         EXAM_POP.rating = val;
-        modal("Your next step", `<p>You rated <b>${val}/10</b>. ${val <= 5 ? "Next: a <b>Practice Test</b> invitation, to build confidence." : "Next: <b>My Journey → Analytics</b>, to check your weak spots."}</p>
-          <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-act="ready_go">Proceed</button><button type="button" class="btn" data-act="ready_cancel">Cancel</button></div>`);
+        const destName = val <= 5 ? "Practice Test" : "My Journey → Analytics";
+        modal("Confirm Your Next Step", `
+          <div class="acct-box" style="margin:6px 0 12px;font-size:14px">${readyRouteHint(val)}</div>
+          <p class="muted m0" style="font-size:13px">Proceed to <b>${destName}</b> now?</p>
+          <div class="row" style="justify-content:center;margin-top:14px">
+            <button type="button" class="btn primary" data-act="ready_go" autofocus>Proceed</button>
+            <button type="button" class="btn" data-act="ready_cancel">Cancel</button>
+          </div>
+        `);
       };
       A.ready_cancel = () => closeModal();
       A.ready_go = () => {
         const val = EXAM_POP.rating;
+        closeModal();
         if (val <= 5) {
-          A.examcheck_notyet();
+          S.modeStep.practice = true;
+          go("practice");
         } else {
-          closeModal();
           S.jtab = "analytics";
           go("progress");
         }
@@ -3642,24 +3891,6 @@
         }, () => {});
       }
 
-      function showMockResumeModal() {
-        const mk = lsGet(MK, null);
-        if (!mk || !mk.ids?.length) return;
-        const ans = (mk.ans || []).filter((x) => x >= 0).length;
-        modal("Mock Exam in Progress", `<div class="welcome-modal">
-          <span class="welcome-badge">${ico("hourglass", "sm")} In progress</span>
-          <p class="m0">${t("resume_card")}</p>
-          <div class="acct-box m0">
-            <p class="m0"><b>${ans} / ${mk.ids.length}</b> answered · <b>${fmtDur(mk.left || 0)}</b> remaining</p>
-          </div>
-          <div class="row m0">
-            <button type="button" class="btn primary" style="flex:1" data-act="mresume">${t("resume_exam")}</button>
-            <button type="button" class="btn bad" data-act="mdiscard">Discard</button>
-          </div>
-        </div>`);
-      }
-      A.mdiscard = () => { if (!confirm("Discard your saved mock exam progress?")) return; lsDel(MK); closeModal(); toast("Saved mock exam discarded."); };
-
       /* Router & Listeners */
       function view() {
         const r = curRoute(), app = $("#app");
@@ -3676,8 +3907,6 @@
         if (r === "run") startTimer();
         if (r === "exam") startClock();
         if (r === "chat") startChat(); else stopChat();
-        if (r === "mock") { if (!S.mockPrompted && lsGet(MK, null)) { S.mockPrompted = true; showMockResumeModal(); } }
-        else S.mockPrompted = false;
         const todayStr = dayKey();
         if (!lsGet("let_exam_popup_day", "") || lsGet("let_exam_popup_day", "") !== todayStr) {
           lsSet("let_exam_popup_day", todayStr);
