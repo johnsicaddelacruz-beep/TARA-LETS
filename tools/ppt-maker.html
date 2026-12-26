@@ -30195,43 +30195,288 @@ progress {
 }
 </style>
 
-<style>/* TARA-LETS poster theme */
-:root[data-theme="light"]{color-scheme:light;--bg:#F3F5FA;--card:#fff;--ink:#0F1B3D;--mut:#4F5B7A;--line:#D5DBEA;--brand:#0F1B3D;--brand2:#17275A;--soft:#ECEFF7;--field:#fff;--ok:#15803d;--bad:#b91c1c;--on:#FACC15}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0A1128;--card:#121C3A;--ink:#F1F4FF;--mut:#A5B1D2;--line:#2A3A68;--brand:#FACC15;--brand2:#FDE047;--soft:#1A2750;--field:#0F1B3D;--ok:#4ade80;--bad:#f87171;--on:#101B3D}
-.top{background:#0F1B3D;border-bottom:3px solid #FACC15;backdrop-filter:none;padding-top:env(safe-area-inset-top,0)}
-.brand{background:#FACC15;color:#101B3D;border-radius:12px;padding:8px 14px;font-weight:900}.brand i{color:#101B3D}.brand{font-size:13px;padding:8px 10px}.tara-btn{font-size:13px;padding:4px 10px}.top-in{gap:8px}
-.steps a{color:#cbd5f5}.steps a.on{background:#1A2750;color:#FACC15;border-color:#FACC15}
-.tara-btn{min-height:40px;background:transparent!important;color:#FACC15!important;border:2px solid #FACC15!important;border-radius:99px!important;padding:6px 14px;font-weight:800}
-.hero{background:linear-gradient(145deg,#0A1128,#0F1B3D 55%,#121C3A)!important;color:#fff;border:2px solid #FACC15;margin:14px auto;padding:22px 20px;border-radius:20px}
-.setup-container-card,.step-head-card{border:2px solid var(--line);border-radius:20px}.sub-card{border-radius:16px}
-button.primary{background:var(--brand)!important;border-color:var(--brand)!important;color:var(--on)!important}
-button,select,input:not([type=checkbox]):not([type=range]){min-height:44px}
-:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
-@media(max-width:640px){.hero{display:none}.steps{order:3}}
+<style>/* TARA-LETS Studio — Simplified 3-Step UX */
+:root[data-theme="light"]{color-scheme:light;--bg:#F3F5FA;--card:#FFFFFF;--ink:#0F1B3D;--mut:#4F5B7A;--line:#D5DBEA;--brand:#0F1B3D;--brand2:#17275A;--soft:#ECEFF7;--field:#FFFFFF;--ok:#15803d;--bad:#b91c1c;--on:#FACC15;--accent:#FACC15}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0A1128;--card:#121C3A;--ink:#F1F4FF;--mut:#A5B1D2;--line:#2A3A68;--brand:#FACC15;--brand2:#FDE047;--soft:#1A2750;--field:#0F1B3D;--ok:#4ade80;--bad:#f87171;--on:#101B3D;--accent:#FACC15}
+body{background:var(--bg);color:var(--ink)}
+.hero{display:none!important}
+.top{background:#0F1B3D;border-bottom:3px solid #FACC15;backdrop-filter:none;padding-top:env(safe-area-inset-top,0);position:sticky;top:0;z-index:20}
+.top-in{gap:10px;align-items:center}
+.brand{background:#FACC15;color:#101B3D;border-radius:12px;padding:7px 12px;font-weight:900;font-size:13px;white-space:nowrap}
+.brand i{color:#101B3D;font-style:normal;opacity:.82;margin-left:4px}
+.steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.steps a{color:#cbd5f5;border-radius:10px;white-space:nowrap;padding:7px 12px;font-weight:700;font-size:13px;text-decoration:none;border:1.5px solid transparent}
+.steps a.on{background:#1A2750;color:#FACC15;border-color:#FACC15}
+.tara-btn{min-height:38px;background:transparent!important;color:#FACC15!important;border:1.5px solid #FACC15!important;border-radius:10px!important;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.tara-btn:hover{background:rgba(250,204,21,.14)!important}
+main{max-width:960px;margin:16px auto 40px;padding:0 14px;display:grid;gap:18px}
+.step-head-card{border:1px solid var(--line);border-left:4px solid #FACC15;border-radius:16px;background:var(--card);padding:14px 16px;margin-bottom:10px}
+.step-head-card .sh{display:flex;align-items:center;gap:10px}
+.step-head-card .sh .n{width:28px;height:28px;border-radius:9px;background:#FACC15;color:#101B3D;font-weight:900;display:grid;place-items:center;font-size:14px;flex:none}
+.step-head-card h2{margin:0;font-size:19px}
+.step-head-card .lead{margin:4px 0 0;font-size:13.5px;color:var(--mut)}
+.setup-container-card{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px}
+.sub-card{border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+button.primary{background:var(--brand)!important;border-color:var(--brand)!important;color:var(--on)!important;border-radius:12px;font-weight:800}
+button,select,input:not([type=checkbox]):not([type=range]){min-height:42px;border-radius:10px}
+:focus-visible{outline:2.5px solid #FACC15;outline-offset:2px}
+
+/* Guided 5-part Question Picker (Category > Topic > Subtopic > Level > Items) */
+.ts-wizard{display:grid;gap:14px}
+.ts-step{padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:grid;gap:9px;min-width:0}
+.ts-step-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ts-step-h b{font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.ts-step-num{width:22px;height:22px;border-radius:7px;background:var(--soft);color:var(--ink);font-size:12px;font-weight:900;display:inline-grid;place-items:center;border:1px solid var(--line)}
+.ts-step-h small{font-size:12px;color:var(--mut);font-weight:600}
+.ts-pills{display:flex;flex-wrap:wrap;gap:7px}
+.ts-pills.stretch .ts-pill{flex:1 1 auto;justify-content:center}
+.ts-list{display:flex;flex-wrap:wrap;gap:6px;max-height:156px;overflow-y:auto;padding:2px;scrollbar-width:thin}
+.ts-pill{min-height:38px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:border-color .15s,background-color .15s}
+.ts-pill:hover{border-color:#FACC15}
+.ts-pill.on{background:#FACC15;border-color:#FACC15;color:#101B3D;font-weight:800}
+.ts-pill small{opacity:.75;font-size:11.5px;font-weight:600}
+.ts-pill[hidden]{display:none}
+.ts-search{width:100%;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;font-size:13.5px;margin:0}
+.ts-slider{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;color:var(--mut)}
+.ts-slider input[type=range]{flex:1;accent-color:#FACC15;cursor:pointer;min-height:24px}
+.ts-items-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ts-items-big{font-size:22px;font-weight:900;min-width:90px}
+.ts-items-custom{width:88px;text-align:center;font-weight:800;padding:6px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+.ts-action-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:2px}
+.ts-load-btn{flex:1 1 220px;min-height:48px;font-size:15px}
+.ts-quick-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ts-quick-tools button{min-height:38px;padding:6px 12px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ts-quick-tools button:hover{border-color:#FACC15}
+.ts-status{margin:0;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ts-status.ok{border-color:var(--ok);background:rgba(34,197,94,.1)}
+.ts-opt-drawer{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.ts-opt-drawer>summary{list-style:none;padding:13px 16px;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ts-opt-drawer>summary::-webkit-details-marker{display:none}
+.ts-opt-drawer>summary small{font-weight:600;color:var(--mut);font-size:12px}
+.ts-opt-body{padding:0 14px 14px;border-top:1px solid var(--line)}
+.tara-preview-hint{font-size:12px;color:var(--mut);text-align:center;margin:6px 0 10px}
+#preview{border-radius:14px;border:1.5px solid var(--line);box-shadow:0 8px 24px rgba(10,17,40,.14)}
+button[data-export]{width:100%;margin:4px 0;border-radius:12px;font-weight:800;min-height:44px}
+#s4 .cards{gap:12px}
+#s4 .cards .card{border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+[hidden]{display:none!important}
+@media(max-width:640px){.steps{order:3;width:100%}.ts-action-bar{flex-direction:column;align-items:stretch}.ts-quick-tools button{flex:1}}
 </style>
-<script>/* Studio: question source, app design tokens, preview keys */
+<script>/* Studio: Simplified 3-Step UX (1. Pick Questions -> 2. Preview -> 3. Export) */
 addEventListener("DOMContentLoaded",function(){var p=window.parent,B=p.TARA_BANK,d=document.documentElement;if(!B)return;
 var $=function(i){return document.getElementById(i)};
-function tokens(){var cs=p.getComputedStyle(p.document.documentElement);[["--bg","--flat-bg"],["--card","--flat-surface"],["--ink","--flat-text"],["--mut","--flat-muted"],["--line","--flat-border"],["--soft","--flat-soft"]].forEach(function(m){var v=cs.getPropertyValue(m[1]).trim();if(v)d.style.setProperty(m[0],v)});document.body.style.fontFamily=p.getComputedStyle(p.document.body).fontFamily}
+var esc=function(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+
+/* Sync theme & design tokens with main index.html */
+function tokens(){
+  d.setAttribute("data-theme",p.document.documentElement.getAttribute("data-theme")||"light");
+  var cs=p.getComputedStyle(p.document.documentElement);
+  [["--bg","--flat-bg"],["--card","--flat-surface"],["--ink","--flat-text"],["--mut","--flat-muted"],["--line","--flat-border"],["--soft","--flat-soft"]].forEach(function(m){var v=cs.getPropertyValue(m[1]).trim();if(v)d.style.setProperty(m[0],v)});
+  document.body.style.fontFamily=p.getComputedStyle(p.document.body).fontFamily;
+}
 tokens();new p.MutationObserver(tokens).observe(p.document.documentElement,{attributes:true});
-function opt(v,l){var o=document.createElement("option");o.value=v;o.textContent=l;return o.outerHTML}
-var box=document.createElement("div");box.className="tara-src";
-box.innerHTML='<label>Mode<select id="tsMode">'+[["practice","Practice"],["drills","Fast drills"],["mock","Mock exam"],["cards","Flashcards (LOTS)"]].map(function(x){return opt(x[0],x[1])}).join("")+'</select></label><label>Category<select id="tsCat">'+opt("*","All categories")+B.cats().map(function(c){return opt(c.id,c.name)}).join("")+'</select></label><label>Topic<input id="tsFind" type="search" placeholder="Search topics"><select id="tsKey"></select></label><label>Level<select id="tsLv">'+opt("ALL","All levels")+opt("LOTS","LOTS")+opt("HOTS","HOTS")+'</select></label><label>Items<input id="tsN" type="number" min="1" max="300" value="20"></label><button type="button" class="primary" id="tsGo">Load questions</button><p id="tsMsg" role="status"></p>';
-var s2=$("s2"),h2=s2.querySelector("h2"),num=h2.querySelector("span,b,i");h2.textContent="";if(num)h2.appendChild(num);h2.appendChild(document.createTextNode(" Question source"));
-var first=s2.querySelector("details");first.parentNode.insertBefore(box,first);
-s2.querySelectorAll("p").forEach(function(e){if(/TSV/.test(e.textContent))e.textContent="Pick questions from the TARA-LETS database."});
-["file","paste","load","template"].forEach(function(i){var e=$(i);if(e){(e.closest("label")||e).hidden=true}});
-s2.querySelectorAll("summary").forEach(function(e){if(/Column guide/.test(e.textContent))e.parentNode.hidden=true;if(/Import/.test(e.textContent)){e.textContent="Status";e.parentNode.open=true}});
-document.querySelectorAll("#s1 details,#s3 details:first-of-type,#s4 details").forEach(function(e){if(!/More|Video settings|All questions/.test(e.querySelector("summary").textContent))e.open=true});
-function topics(){var q=$("tsFind").value.toLowerCase();$("tsKey").innerHTML=opt("","Random topics")+B.topics($("tsCat").value).filter(function(t){return t.label.toLowerCase().indexOf(q)>-1}).map(function(t){return opt(t.key,t.label)}).join("")}
-topics();$("tsCat").onchange=function(){$("tsFind").value="";topics()};$("tsFind").oninput=topics;
-$("tsMode").onchange=function(){$("tsN").value={practice:20,drills:10,mock:150,cards:20}[this.value];$("tsLv").disabled=this.value==="cards"};
-$("tsGo").onclick=function(){var b=this,m=$("tsMsg");b.disabled=true;m.textContent="Loading questions…";
-B.tsv({mode:$("tsMode").value,cat:$("tsCat").value,key:$("tsKey").value,lv:$("tsLv").value,n:Math.max(1,Math.min(300,+$("tsN").value||20))}).then(function(r){if(!r.count){m.textContent="No questions match. Change the topic or level.";return}var c=$("category"),cv=$("tsCat").value,k=$("tsKey");if(c){var v=cv==="*"?"All categories":cv;if(![].some.call(c.options,function(o){return o.value===v}))c.insertAdjacentHTML("beforeend",opt(v,v));c.value=v;c.dispatchEvent(new Event("change",{bubbles:true}))}$("topic").value=k.value?k.options[k.selectedIndex].text:"";$("topic").dispatchEvent(new Event("input",{bubbles:true}));$("paste").value=r.text;$("load").click();m.textContent=r.count+" questions loaded. Check them in Preview."}).catch(function(){m.textContent="Couldn't load questions. Check your connection and try again."}).then(function(){b.disabled=false})};
+
+/* Clean header branding & 3-step nav */
+var brand=document.querySelector(".brand");
+if(brand)brand.innerHTML='TARA-LETS! <i>Studio</i>';
+var stepsNav=document.querySelector(".steps");
+if(stepsNav){
+  stepsNav.innerHTML='<a href="#s2" class="on"><b>1</b> Pick Questions</a><a href="#s3"><b>2</b> Preview</a><a href="#s4"><b>3</b> Export</a>';
+  stepsNav.addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;stepsNav.querySelectorAll("a").forEach(function(x){x.classList.toggle("on",x===a)})});
+}
+
+/* Reorder main into 3 clean steps: #s2 (Pick Questions) -> Optional Customize Drawer (#s1) -> #s3 (Preview) -> #s4 (Export) */
+var main=document.querySelector("main"),s1=$("s1"),s2=$("s2"),s3=$("s3"),s4=$("s4");
+if(main&&s1&&s2&&s3&&s4){
+  var drawer=document.createElement("details");
+  drawer.className="ts-opt-drawer";
+  drawer.innerHTML='<summary><span>Customize slide title, size, theme &amp; branding</span><small>Optional ▾</small></summary><div class="ts-opt-body"></div>';
+  var s1Head=s1.querySelector(".step-head-card");if(s1Head)s1Head.hidden=true;
+  var s1Card=s1.querySelector(".setup-container-card");
+  if(s1Card){s1Card.style.border="0";s1Card.style.padding="10px 0 0";drawer.querySelector(".ts-opt-body").appendChild(s1Card)}
+  s1.hidden=true;
+  main.insertBefore(s2,s1);
+  main.insertBefore(drawer,s3);
+}
+
+/* Update section numbers & friendly plain-language headings */
+var setHead=function(sec,num,title,lead){
+  if(!sec)return;
+  var nEl=sec.querySelector(".sh .n"),hEl=sec.querySelector("h2"),lEl=sec.querySelector(".lead");
+  if(nEl)nEl.textContent=num;
+  if(hEl)hEl.textContent=title;
+  if(lEl)lEl.textContent=lead;
+};
+setHead(s2,"1","Pick Questions","Select Category → Topic → Subtopic → Level → Items from the TARA-LETS question bank.");
+setHead(s3,"2","Preview Slides","Check how your question and answer slides look before downloading.");
+setHead(s4,"3","Download & Export","One-click export to PowerPoint (PPTX), PDF, PNG images, or drill video (MP4).");
+
+/* Hide raw TSV upload/paste/seed clutter in #s2 while keeping underlying inputs intact for export engine */
+var s2Wrap=s2.querySelector(".setup-container-card");
+s2.querySelectorAll("details.basics-card").forEach(function(det){det.hidden=true});
+
+/* Build friendly 5-step visual selector with search + A–Z sliders */
+var ST={cat:"*",grp:"",key:"",lv:"ALL",n:20,qGrp:"",qSub:""};
+var wiz=document.createElement("div");
+wiz.className="ts-wizard";
+s2Wrap.prepend(wiz);
+
+function renderWizard(){
+  var cats=[{id:"*",name:"All categories"}].concat(B.cats());
+  var allTps=B.topics(ST.cat);
+  var grpNames=B.groups?B.groups(ST.cat):[];
+  var grpCounts={};
+  allTps.forEach(function(t){var g=t.group||t.label;grpCounts[g]=(grpCounts[g]||0)+(t.n||0)});
+  var filtGrps=ST.qGrp?grpNames.filter(function(g){return g.toLowerCase().indexOf(ST.qGrp.toLowerCase())>-1}):grpNames;
+  var subs=ST.grp?allTps.filter(function(t){return t.group===ST.grp&&t.label!==ST.grp}):[];
+  var filtSubs=ST.qSub?subs.filter(function(t){return t.label.toLowerCase().indexOf(ST.qSub.toLowerCase())>-1}):subs;
+
+  var catHtml=cats.map(function(c){
+    return '<button type="button" class="ts-pill'+(ST.cat===c.id?' on':'')+'" data-ts="cat" data-v="'+esc(c.id)+'">'+esc(c.name)+'</button>';
+  }).join("");
+
+  var grpHtml='<button type="button" class="ts-pill'+(!ST.grp?' on':'')+'" data-ts="grp" data-v="">Random topics</button>'+
+    filtGrps.map(function(g){
+      return '<button type="button" class="ts-pill'+(ST.grp===g?' on':'')+'" data-ts="grp" data-v="'+esc(g)+'">'+esc(g)+(grpCounts[g]?' <small>'+grpCounts[g]+'</small>':'')+'</button>';
+    }).join("");
+
+  var subHtml=subs.length?(
+    '<div class="ts-step">'+
+      '<div class="ts-step-h"><b><span class="ts-step-num">3</span> Subtopic</b><small>'+filtSubs.length+' of '+subs.length+' · A–Z</small></div>'+
+      '<input id="tsSubSearch" type="search" class="ts-search" placeholder="Search subtopics (A–Z)…" value="'+esc(ST.qSub)+'" autocomplete="off">'+
+      '<div id="tsSubList" class="ts-list">'+
+        '<button type="button" class="ts-pill'+(!ST.key?' on':'')+'" data-ts="key" data-v="">All subtopics</button>'+
+        filtSubs.map(function(t){return '<button type="button" class="ts-pill'+(ST.key===t.key?' on':'')+'" data-ts="key" data-v="'+esc(t.key)+'">'+esc(t.label)+(t.n?' <small>'+t.n+'</small>':'')+'</button>'}).join("")+
+      '</div>'+
+      (subs.length>4?'<div class="ts-slider"><span>A</span><input id="tsSubSl" type="range" min="0" max="100" value="0" aria-label="Slide through subtopics A to Z"><span>Z</span></div>':'')+
+    '</div>'
+  ):"";
+
+  var lvStepNum=subs.length?"4":"3", nStepNum=subs.length?"5":"4";
+  var lvHtml=[["ALL","All levels"],["LOTS","LOTS (Recall)"],["HOTS","HOTS (Analysis)"]].map(function(x){
+    return '<button type="button" class="ts-pill'+(ST.lv===x[0]?' on':'')+'" data-ts="lv" data-v="'+x[0]+'">'+x[1]+'</button>';
+  }).join("");
+
+  var presets=[10,20,30,50,100].map(function(v){
+    return '<button type="button" class="ts-pill'+(ST.n===v?' on':'')+'" data-ts="n" data-v="'+v+'">'+v+'</button>';
+  }).join("");
+
+  wiz.innerHTML=
+    '<div class="ts-step">'+
+      '<div class="ts-step-h"><b><span class="ts-step-num">1</span> Category</b><small>Choose subject area</small></div>'+
+      '<div class="ts-pills stretch">'+catHtml+'</div>'+
+    '</div>'+
+    '<div class="ts-step">'+
+      '<div class="ts-step-h"><b><span class="ts-step-num">2</span> Topic</b><small>'+filtGrps.length+' of '+grpNames.length+' · A–Z</small></div>'+
+      '<input id="tsGrpSearch" type="search" class="ts-search" placeholder="Search topics (A–Z)…" value="'+esc(ST.qGrp)+'" autocomplete="off">'+
+      '<div id="tsGrpList" class="ts-list">'+grpHtml+'</div>'+
+      (grpNames.length>4?'<div class="ts-slider"><span>A</span><input id="tsGrpSl" type="range" min="0" max="100" value="0" aria-label="Slide through topics A to Z"><span>Z</span></div>':'')+
+    '</div>'+
+    subHtml+
+    '<div class="ts-step">'+
+      '<div class="ts-step-h"><b><span class="ts-step-num">'+lvStepNum+'</span> Cognitive Level</b><small>Question difficulty</small></div>'+
+      '<div class="ts-pills stretch">'+lvHtml+'</div>'+
+    '</div>'+
+    '<div class="ts-step">'+
+      '<div class="ts-step-h"><b><span class="ts-step-num">'+nStepNum+'</span> Number of Items</b><small>Slide or pick a preset</small></div>'+
+      '<div class="ts-items-row"><span id="tsNDisp" class="ts-items-big">'+ST.n+' items</span><div class="ts-pills">'+presets+'</div><input id="tsNCustom" class="ts-items-custom" type="number" min="1" max="300" value="'+ST.n+'" aria-label="Custom number of items"></div>'+
+      '<div class="ts-slider"><span>5</span><input id="tsNSl" type="range" min="5" max="100" step="5" value="'+Math.min(100,Math.max(5,ST.n))+'" aria-label="Number of items slider"><span>100</span></div>'+
+    '</div>'+
+    '<div class="ts-action-bar">'+
+      '<button type="button" class="primary ts-load-btn" id="tsGo">Load '+ST.n+' Questions →</button>'+
+      '<div class="ts-quick-tools">'+
+        '<button type="button" id="tsShufQ">Shuffle questions</button>'+
+        '<button type="button" id="tsShufO">Shuffle choices</button>'+
+      '</div>'+
+    '</div>'+
+    '<div id="tsMsg" class="ts-status" role="status"><span>Ready — click <b>Load '+ST.n+' Questions</b> to generate your slides.</span></div>';
+
+  /* Wire two-way search + A–Z slider sync */
+  function bindList(searchId,listId,slId,stateKey){
+    var inp=$(searchId),box=$(listId),sl=$(slId);
+    if(inp)inp.oninput=function(){
+      ST[stateKey]=this.value;
+      var q=this.value.trim().toLowerCase();
+      if(box){
+        box.querySelectorAll(".ts-pill").forEach(function(b){
+          if(!b.dataset.v){b.hidden=false;return}
+          b.hidden=!!q&&b.textContent.toLowerCase().indexOf(q)===-1;
+        });
+        box.scrollTop=0;
+      }
+      if(sl)sl.value=0;
+    };
+    if(sl&&box){
+      sl.oninput=function(){var max=Math.max(0,box.scrollHeight-box.clientHeight);box.scrollTop=(Number(this.value)/100)*max};
+      box.onscroll=function(){var max=box.scrollHeight-box.clientHeight;sl.value=max>0?Math.round((box.scrollTop/max)*100):0};
+    }
+  }
+  bindList("tsGrpSearch","tsGrpList","tsGrpSl","qGrp");
+  bindList("tsSubSearch","tsSubList","tsSubSl","qSub");
+
+  var nSl=$("tsNSl"),nCus=$("tsNCustom"),nDisp=$("tsNDisp"),goBtn=$("tsGo");
+  function syncN(val){
+    ST.n=Math.max(1,Math.min(300,Number(val)||20));
+    if(nDisp)nDisp.textContent=ST.n+" items";
+    if(nCus)nCus.value=ST.n;
+    if(nSl)nSl.value=Math.min(100,Math.max(5,ST.n));
+    if(goBtn)goBtn.textContent="Load "+ST.n+" Questions →";
+    wiz.querySelectorAll('[data-ts="n"]').forEach(function(b){b.classList.toggle("on",Number(b.dataset.v)===ST.n)});
+  }
+  if(nSl)nSl.oninput=function(){syncN(this.value)};
+  if(nCus)nCus.oninput=function(){syncN(this.value)};
+
+  $("tsShufQ").onclick=function(){if($("shuffleItems"))$("shuffleItems").click()};
+  $("tsShufO").onclick=function(){if($("shuffleOptions"))$("shuffleOptions").click()};
+  $("tsGo").onclick=loadFromBank;
+}
+
+wiz.addEventListener("click",function(e){
+  var b=e.target.closest("[data-ts]");if(!b)return;
+  var k=b.dataset.ts,v=b.dataset.v;
+  if(k==="cat"){ST.cat=v;ST.grp="";ST.key="";ST.qGrp="";ST.qSub="";renderWizard()}
+  else if(k==="grp"){ST.grp=v;ST.key="";ST.qSub="";renderWizard()}
+  else if(k==="key"){ST.key=v;renderWizard()}
+  else if(k==="lv"){ST.lv=v;renderWizard()}
+  else if(k==="n"){ST.n=Number(v)||20;renderWizard()}
+});
+
+function loadFromBank(){
+  var b=$("tsGo"),m=$("tsMsg");
+  b.disabled=true;m.className="ts-status";m.innerHTML="<span>Loading questions from TARA-LETS database…</span>";
+  B.tsv({mode:"practice",cat:ST.cat,grp:ST.grp,key:ST.key,lv:ST.lv,n:ST.n}).then(function(r){
+    if(!r.count){m.innerHTML="<span>No questions match this selection. Try another topic or level.</span>";return}
+    var c=$("category");
+    if(c){
+      var cv=ST.cat==="*"?"All categories":ST.cat;
+      if(![].some.call(c.options,function(o){return o.value===cv})){var o=document.createElement("option");o.value=cv;o.textContent=cv;c.appendChild(o)}
+      c.value=cv;c.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+    var tpName=ST.key?(B.topics(ST.cat).find(function(x){return x.key===ST.key})?.label||ST.grp):ST.grp;
+    if($("topic")){$("topic").value=tpName||"";$("topic").dispatchEvent(new Event("input",{bubbles:true}))}
+    if($("to"))$("to").value=r.count;
+    $("paste").value=r.text;
+    $("load").click();
+    m.className="ts-status ok";
+    m.innerHTML='<span>✓ <b>'+r.count+' questions loaded!</b> Scroll to Preview or Export below.</span><a href="#s3" style="color:inherit;font-weight:800">Jump to Preview ↓</a>';
+  }).catch(function(){
+    m.innerHTML="<span>Couldn't load questions. Check your connection and try again.</span>";
+  }).then(function(){b.disabled=false});
+}
+
+renderWizard();
+
+/* Keep Preview Slide Viewer open and Export Format open; collapse advanced/table drawers so UX stays calm */
+s3.querySelectorAll("details.basics-card").forEach(function(det,idx){det.open=(idx===0)});
+s4.querySelectorAll("details.basics-card").forEach(function(det){
+  var txt=det.querySelector("summary")?.textContent||"";
+  det.open=/Choose a format/i.test(txt);
+  if(/What to export/i.test(txt))det.querySelector("summary").textContent="Advanced export filters (optional)";
+});
+var prevCanvas=$("preview");
+if(prevCanvas)prevCanvas.insertAdjacentHTML("beforebegin",'<p class="tara-preview-hint">Tip: Use ← and → arrow keys to step through slides.</p>');
 addEventListener("keydown",function(e){if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowLeft")$("prev").click();if(e.key==="ArrowRight")$("next").click()});
 });</script>
-<style>.tara-src{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:12px 0}.tara-src label{display:grid;gap:4px;font-weight:700;align-content:start}.tara-src button,.tara-src p{grid-column:1/-1;margin:0}
-button[data-export]{width:100%;margin:4px 0}[hidden]{display:none!important}</style>
 </head>
   <body>
     <div class="top">

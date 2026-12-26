@@ -709,16 +709,22 @@
       .offline-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 10px; max-height: 230px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; }
       .offline-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border: 1px solid var(--flat-border); border-radius: 8px; font-size: 12px; background: var(--flat-bg); gap: 8px; }
       .offline-item.cached { border-color: var(--ok); }
-      .cal-wrap { display: grid; gap: 8px; }
-      .cal-head, .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 320px; }
-      .cal-head span { text-align: center; font-size: 10px; font-weight: 700; color: var(--flat-muted); }
-      .cal i { aspect-ratio: 1; border-radius: 6px; background: var(--flat-soft); border: 1px solid var(--flat-border); }
-      .cal i.on { background: #a16207; border-color: #a16207; }
-      .cal i.hi { background: #facc15; border-color: #eab308; }
-      .cal-legend { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--flat-muted); }
-      .cal-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; background: var(--flat-soft); border: 1px solid var(--flat-border); margin-right: 4px; }
-      .cal-legend i.on { background: #a16207; }
-      .cal-legend i.hi { background: #facc15; }
+      .cal-wrap { display: grid; gap: 10px; }
+      .cal-head, .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+      .cal-head span { text-align: center; font-size: 11px; font-weight: 700; color: var(--flat-muted); }
+      .cal i { aspect-ratio: 1; border-radius: 8px; background: var(--flat-soft); border: 1px solid var(--flat-border); display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; color: var(--flat-muted); transition: transform .12s; }
+      .cal i:hover { transform: scale(1.06); }
+      .cal i.on { background: rgba(250, 204, 21, 0.35); border-color: #ca8a04; color: var(--flat-text); }
+      .cal i.hi { background: var(--flat-yellow); border-color: #eab308; color: #101B3D; }
+      .cal i.today { box-shadow: 0 0 0 2px var(--flat-navy), 0 0 0 4px var(--flat-yellow); }
+      :root[data-theme="dark"] .cal i.today { box-shadow: 0 0 0 2px #0a1128, 0 0 0 4px var(--flat-yellow); }
+      .cal i.fut { opacity: .35; border-style: dashed; }
+      .cal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 11.5px; color: var(--flat-muted); }
+      .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+      .cal-legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; background: var(--flat-soft); border: 1px solid var(--flat-border); }
+      .cal-legend i.on { background: rgba(250, 204, 21, 0.45); border-color: #ca8a04; }
+      .cal-legend i.hi { background: var(--flat-yellow); border-color: #eab308; }
+      .cal-legend i.today-dot { background: transparent; border: 2px solid var(--flat-yellow); }
       .lv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
       @media (max-width: 520px) { .lv-grid { grid-template-columns: 1fr; } }
       .lv-card { border: 1px solid var(--flat-border); border-radius: 14px; padding: 14px; background: var(--flat-bg); display: grid; gap: 8px; }
@@ -731,9 +737,21 @@
       .lv-card.lots .lv-bar i { background: #38bdf8; }
       .lv-card.hots .lv-bar i { background: #facc15; }
       .lv-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--flat-muted); }
-      .badge-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-      .badge-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--flat-border); background: var(--flat-soft); color: var(--flat-muted); }
-      .badge-chip.on { background: rgba(250,204,21,0.18); border-color: var(--flat-yellow); color: var(--flat-text); }
+      .badge-summary { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--flat-border); background: var(--flat-bg); text-align: left; margin-bottom: 12px; }
+      .badge-sum-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+      .badge-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; text-align: left; }
+      @media (max-width: 500px) { .badge-cards { grid-template-columns: 1fr; } }
+      .badge-card { display: flex; flex-direction: column; gap: 7px; padding: 12px; border-radius: 14px; border: 1px solid var(--flat-border); background: var(--flat-bg); transition: border-color .15s; }
+      .badge-card.on { border-color: var(--flat-yellow); background: rgba(250, 204, 21, 0.08); }
+      .badge-card-top { display: flex; align-items: center; gap: 10px; }
+      .badge-ic { width: 34px; height: 34px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--flat-soft); color: var(--flat-muted); border: 1px solid var(--flat-border); }
+      .badge-card.on .badge-ic { background: var(--flat-yellow); color: #101B3D; border-color: var(--flat-yellow); }
+      .badge-title-wrap { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+      .badge-title-wrap b { font-size: 13.5px; }
+      .badge-desc { margin: 0; font-size: 12px; color: var(--flat-muted); line-height: 1.4; }
+      .badge-how { margin: 0; font-size: 12px; color: var(--flat-text); line-height: 1.4; padding: 6px 8px; border-radius: 8px; background: var(--flat-soft); }
+      .badge-prog { margin-top: auto; display: grid; gap: 4px; }
+      .badge-prog small { font-size: 11.5px; color: var(--flat-muted); font-weight: 600; }
       .jtools { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; align-items: stretch; }
       .tool-btn { min-height: 92px; width: 100%; box-sizing: border-box; }
       @media (max-width: 600px) { .jtools { grid-template-columns: 1fr; } }
@@ -891,12 +909,20 @@
         .pr-nav .pr-btn { padding: 6px 10px; font-size: 13px; }
       }
 
-      /* Modes Step Alignment, Syllabus, Score Trend, Tools & Badges */
+      .pr-prog { margin: -4px 0 0; height: 5px; border-radius: 99px; }
+      .pr-kbd-hint { text-align: center; font-size: 11.5px; color: var(--flat-muted); margin-top: -4px; }
+      @media (max-width: 720px) { .pr-kbd-hint { display: none; } }
+
+      /* Modes Step Alignment, Syllabus, Score Trend, Tools, Study History & Badges */
       .step-h, .step-c h3 { text-align: center; margin-bottom: 6px; }
       .step-actions { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
       .step-h + .pills .pill { flex: 1 1 auto; justify-content: center; text-align: center; }
       .mode-seg-card { padding: 12px; }
-      .badges-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 0 11px; border-radius: 10px; border: 1px solid rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.14); color: var(--flat-yellow); font-weight: 800; font-size: 12.5px; }
+      .badges-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 11px; border-radius: 10px; border: 1.5px solid rgba(250, 204, 21, 0.65); background: rgba(250, 204, 21, 0.14); color: var(--flat-yellow); font-weight: 800; font-size: 12.5px; transition: background-color .15s, border-color .15s, transform .12s; }
+      .badges-btn:hover { background: rgba(250, 204, 21, 0.24); border-color: var(--flat-yellow); }
+      .badges-btn.has-unlocked { background: rgba(250, 204, 21, 0.22); }
+      .badges-cnt { display: inline-flex; align-items: center; justify-content: center; padding: 1px 6px; border-radius: 99px; background: var(--flat-yellow); color: #101B3D; font-size: 11px; font-weight: 900; line-height: 1.3; }
+      @media (max-width: 420px) { .badges-btn > span:not(.badges-cnt) { display: none; } }
       #btnBadges[hidden] { display: none !important; }
       .jhelp { font-size: 12.5px; line-height: 1.45; margin: 10px 0 0; padding: 8px 11px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: #e2e8f0; }
       .syl { display: grid; gap: 14px; min-width: 0; }
@@ -919,8 +945,21 @@
       .tool-group { display: grid; gap: 8px; margin-bottom: 16px; }
       .tool-group:last-child { margin-bottom: 0; }
       .tool-group h4 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--flat-muted); }
-      .jmore > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 800; }
-      .jmore .journey-grid { margin-top: 8px; }
+      .jmore { padding: 0; overflow: hidden; }
+      .jmore-sum { list-style: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; cursor: pointer; user-select: none; min-height: 52px; }
+      .jmore-sum::-webkit-details-marker { display: none; }
+      .jmore-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .jmore-title svg { flex: none; color: var(--flat-yellow); }
+      .jmore-title b { display: block; font-size: 15px; }
+      .jmore-title small { display: block; font-size: 12px; }
+      .jmore-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .jmore-chev { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--flat-soft); color: var(--flat-muted); font-size: 14px; transition: transform .18s; }
+      .jmore[open] .jmore-chev { transform: rotate(180deg); }
+      .jmore-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 14px 16px 16px; border-top: 1px solid var(--flat-border); background: var(--flat-bg); }
+      @media (max-width: 680px) { .jmore-grid { grid-template-columns: 1fr; } }
+      .jmore-sub { background: var(--flat-surface); border: 1px solid var(--flat-border); border-radius: 14px; padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+      .jmore-sub h4 { margin: 0; font-size: 14px; }
+      button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2.5px solid var(--flat-yellow); outline-offset: 2px; }
 
       /* Accessible Responsive Tables (Container-Query Adaptive + Sticky Headers) */
       .tablewrap { overflow: auto; max-inline-size: 100%; border: 1px solid var(--flat-border); border-radius: 12px; background: var(--flat-surface); container-type: inline-size; }
@@ -1015,6 +1054,7 @@
           <button id="btnBadges" class="btn sm badges-btn" type="button" data-act="badges" title="Milestones &amp; Badges" aria-label="Milestones &amp; Badges" hidden>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
             <span>Badges</span>
+            <span id="badgeCount" class="badges-cnt">0/6</span>
           </button>
           <button id="btnDeskAcct" class="desk-signin" type="button" aria-label="Sign In"></button>
           <button id="btnBurger" class="burger-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="headerTools">
@@ -1907,8 +1947,101 @@
       }
 
       S.catPicked = {};
-      A.badges = () => modal("Milestones & Badges", `<div class="badge-grid">${S.badges || ""}</div>`);
-      const syncBadges = () => { const b = $("#btnBadges"); if (b) b.hidden = !location.hash.startsWith("#/progress"); };
+      function getBadges() {
+        const d = Store.d, sk = Store.streak(), tot = d.tot[0] || 0, mis = Object.keys(d.mis || {}).length, passedMocks = (d.mock || []).filter((m) => m.p).length;
+        return [
+          {
+            name: "First 50",
+            desc: "Your warm-up milestone — building momentum with real LET items.",
+            how: "Answer 50 total questions across any study mode.",
+            on: tot >= 50,
+            cur: Math.min(tot, 50), max: 50,
+            prog: `${Math.min(tot, 50)} / 50 questions`,
+          },
+          {
+            name: "100 Club",
+            desc: "A dedicated reviewer putting in consistent board-exam reps.",
+            how: "Answer 100 total questions across any study mode.",
+            on: tot >= 100,
+            cur: Math.min(tot, 100), max: 100,
+            prog: `${Math.min(tot, 100)} / 100 questions`,
+          },
+          {
+            name: "500 Master",
+            desc: "Serious exam endurance across General, ProfEd, and Majorship banks.",
+            how: "Answer 500 total questions across any study mode.",
+            on: tot >= 500,
+            cur: Math.min(tot, 500), max: 500,
+            prog: `${Math.min(tot, 500)} / 500 questions`,
+          },
+          {
+            name: "7-Day Streak",
+            desc: "Daily review beats cramming — you showed up a full week straight.",
+            how: "Answer at least 1 question every day for 7 consecutive days.",
+            on: sk.best >= 7,
+            cur: Math.min(sk.best, 7), max: 7,
+            prog: `${Math.min(sk.best, 7)} / 7 best streak days`,
+          },
+          {
+            name: "Mock Passer",
+            desc: "Proven readiness under full timed PRC-style exam conditions.",
+            how: `Pass a Mock Exam with ${CFG.passingScore}%+ overall (and 50%+ per category).`,
+            on: passedMocks > 0,
+            cur: passedMocks > 0 ? 1 : 0, max: 1,
+            prog: passedMocks > 0 ? `${passedMocks} mock${passedMocks === 1 ? "" : "s"} passed` : "0 / 1 mock passed",
+          },
+          {
+            name: "Zero Mistakes",
+            desc: "Clean slate — every missed item mastered and cleared from your bank.",
+            how: `Answer 20+ questions and clear all mistakes (${CFG.mistakeStreakToClear} right in a row each).`,
+            on: tot >= 20 && mis === 0,
+            cur: tot < 20 ? tot : mis === 0 ? 20 : Math.max(1, 20 - Math.min(19, mis)), max: 20,
+            prog: tot < 20 ? `${tot} / 20 questions first` : mis === 0 ? "Mistakes bank cleared!" : `${mis} mistake${mis === 1 ? "" : "s"} left to clear`,
+          },
+        ];
+      }
+      const syncBadges = () => {
+        const b = $("#btnBadges");
+        if (!b) return;
+        b.hidden = !location.hash.startsWith("#/progress");
+        const list = getBadges(), unlocked = list.filter((x) => x.on).length;
+        const cnt = $("#badgeCount");
+        if (cnt) cnt.textContent = `${unlocked}/${list.length}`;
+        b.classList.toggle("has-unlocked", unlocked > 0);
+      };
+      A.badges = () => {
+        const list = getBadges(), unlocked = list.filter((x) => x.on).length, pctAll = pct(unlocked, list.length);
+        modal("Milestones & Badges", `
+          <div class="badge-summary">
+            <div class="badge-sum-top">
+              <b>${unlocked} of ${list.length} Unlocked</b>
+              <span class="chip sm ${unlocked === list.length ? "ok" : ""}">${pctAll}%</span>
+            </div>
+            <div class="bt"><i class="${unlocked === list.length ? "g" : "m"}" style="width:${pctAll}%"></i></div>
+            <p class="muted m0" style="font-size:12.5px">Complete study goals below to unlock every LET milestone.</p>
+          </div>
+          <div class="badge-cards">
+            ${list.map((b) => {
+              const p = Math.min(100, Math.round((b.cur / Math.max(1, b.max)) * 100));
+              return `<article class="badge-card${b.on ? " on" : ""}">
+                <div class="badge-card-top">
+                  <span class="badge-ic">${ico(b.on ? "trophy" : "lock", "sm")}</span>
+                  <div class="badge-title-wrap">
+                    <b>${esc(b.name)}</b>
+                    <span class="chip sm ${b.on ? "ok" : ""}">${b.on ? "Unlocked" : "Locked"}</span>
+                  </div>
+                </div>
+                <p class="badge-desc">${esc(b.desc)}</p>
+                <p class="badge-how"><b>How to get:</b> ${esc(b.how)}</p>
+                <div class="badge-prog">
+                  <div class="bt"><i class="${b.on ? "g" : "m"}" style="width:${p}%"></i></div>
+                  <small>${esc(b.prog)}</small>
+                </div>
+              </article>`;
+            }).join("")}
+          </div>
+        `);
+      };
       window.addEventListener("hashchange", syncBadges); setTimeout(syncBadges, 0);
       A.cat = (el) => { if (el.dataset.v === "EngMajor" && !canEngMajor()) return toast(ENG_LOCK_MSG); const s = S.setup[el.dataset.mode]; S.catPicked[el.dataset.mode] = true; s.cat = el.dataset.v; s.topics = []; s.groups = []; savePrefs(); rerender(); };
       A.tgroup = (el) => {
@@ -2465,13 +2598,26 @@
         const rows = Object.entries(d.top).map(([k, [a, c, ms]]) => ({ k, a, c, acc: pct(c, a), avg: a ? ms / a / 1000 : 0, label: Bank.label(k), cat: (Bank.topic(k) || {}).cat }));
         const weakRows = rows.filter((r) => r.a >= 3 && r.acc < CFG.passingScore).sort((a, b) => a.acc - b.acc).slice(0, 6);
         const cats = {}; rows.forEach((r) => { const x = cats[r.cat || "?"] || (cats[r.cat || "?"] = [0, 0]); x[0] += r.a; x[1] += r.c; });
-        const days35 = Array.from({ length: 35 }, (_, i) => { const dt = new Date(); dt.setDate(dt.getDate() - (34 - i)); const n = (d.days[dayKey(dt)] || [0])[0]; return `<i class="${n ? (n >= 20 ? "hi" : "on") : ""}" title="${dt.toDateString()}: ${n}"></i>`; }).join("");
+        const todayDt = new Date(); todayDt.setHours(0, 0, 0, 0);
+        const todayStr = dayKey(todayDt);
+        const calStart = new Date(todayDt);
+        calStart.setDate(todayDt.getDate() - todayDt.getDay() - 28);
+        let active35 = 0, items35 = 0;
+        const days35 = Array.from({ length: 35 }, (_, i) => {
+          const dt = new Date(calStart); dt.setDate(calStart.getDate() + i);
+          const dk = dayKey(dt), isFut = dt > todayDt, isToday = dk === todayStr;
+          const n = isFut ? 0 : (d.days[dk] || [0])[0];
+          if (n > 0) { active35++; items35 += n; }
+          const cls = [isFut ? "fut" : n >= 20 ? "hi" : n > 0 ? "on" : "", isToday ? "today" : ""].filter(Boolean).join(" ");
+          const tip = isFut ? dt.toDateString() : `${dt.toDateString()}: ${n} question${n === 1 ? "" : "s"}`;
+          return `<i class="${cls}" title="${tip}" aria-label="${tip}"><span>${dt.getDate()}</span></i>`;
+        }).join("");
         const lv = d.lv || {};
         const lvHtml = ["LOTS", "HOTS"].map((k) => { const [a, c] = lv[k] || [0, 0], p = a ? Math.round((c / a) * 100) : 0; return `<div class="lv-card ${k.toLowerCase()}"><div class="lv-top"><span>${k}</span><b>${a ? p + "%" : "—"}</b></div><div class="lv-bar"><i style="width:${a ? p : 0}%"></i></div><div class="lv-meta"><span>${k === "LOTS" ? "Remember · Apply" : "Analyze · Evaluate"}</span><span>${a} answered</span></div></div>`; }).join("");
-        const badges = [["First 50", (d.tot[0] || 0) >= 50], ["100 Club", (d.tot[0] || 0) >= 100], ["7-Day Streak", sk.best >= 7], ["Mock Passer", (d.mock || []).some((m) => m.p)], ["Zero Mistakes", (d.tot[0] || 0) >= 20 && !mis.length]].map(([n, on]) => `<span class="badge-chip${on ? " on" : ""}">${ico(on ? "trophy" : "lock", "sm")} ${n}</span>`).join("");
         const cachedN = Bank.topics.filter((tp) => Bank.isCached(tp.key)).length;
-        const mockHistHtml = (d.mock || []).length
-          ? d.mock.slice().reverse().slice(0, 12).map((m) => `<div class="rowl"><div><b>${esc(Bank.catName(m.k || "*"))}</b><div class="muted" style="font-size:12px">${new Date(m.t).toLocaleDateString()} · ${fmtDur((m.ms || 0) / 1000)}</div></div><span class="chip sm ${m.p ? "ok" : "bad"}">${pct(m.c, m.n)}% (${m.c}/${m.n})</span></div>`).join("")
+        const mocks = d.mock || [], mockPassed = mocks.filter((m) => m.p).length;
+        const mockHistHtml = mocks.length
+          ? mocks.slice().reverse().slice(0, 12).map((m) => `<div class="rowl"><div><b>${esc(Bank.catName(m.k || "*"))}</b><div class="muted" style="font-size:12px">${new Date(m.t).toLocaleDateString()} · ${fmtDur((m.ms || 0) / 1000)}</div></div><span class="chip sm ${m.p ? "ok" : "bad"}">${pct(m.c, m.n)}% (${m.c}/${m.n})</span></div>`).join("")
           : `<div class="empty-state"><p>${t("none_yet")}</p><a class="btn sm primary" href="#/mock">${t("mock_t")}</a></div>`;
 
         const tabsHtml = `<div class="jtabs" role="tablist">${[
@@ -2515,8 +2661,26 @@
             <section class="card span2"><h3>${t("by_cat")}</h3><div class="cat-gauges">${[["GenEd", "#FACC15"], ["ProfEd", "#38BDF8"], ["EngMajor", "#4ADE80"]].map(([id, col]) => { const [a, c] = cats[id] || [0, 0], p = pct(c, a); return `<div class="cat-gauge" style="--gp:${a ? p : 0};--gc:${col}"><div class="cat-ring"><b>${a ? p + "%" : "—"}</b></div><div class="cat-meta"><b>${esc(Bank.catName(id))}</b><small>${a ? `${c}/${a}` : t("none_yet")}</small></div></div>`; }).join("")}</div></section>
             <section class="card"><h3>LOTS vs HOTS</h3><div class="lv-grid">${lvHtml}</div></section>
             <section class="card"><h3>${t("by_topic")}</h3>${rows.length ? `<div class="scroll-box">${rows.sort((a, b) => a.acc - b.acc).map((r) => bar(r.label, r.acc, `${r.c}/${r.a} (${r.acc}%)`)).join("")}</div>` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`}</section>
-            <details class="span2 jmore"><summary>Study history: calendar and mock exams</summary><div class="journey-grid"><section class="card"><h3>Study Calendar (35 days)</h3><div class="cal-wrap"><div class="cal-head"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cal">${days35}</div><div class="cal-legend"><span><i></i>0</span><span><i class="on"></i>1–19</span><span><i class="hi"></i>20+</span></div></div></section>
-            <section class="card"><h3>${t("mock_hist")}</h3><div class="scroll-box">${mockHistHtml}</div></section></div></details>
+            <details class="card span2 jmore" open>
+              <summary class="jmore-sum">
+                <div class="jmore-title">${ico("calendar", "sm")}<div><b>Study history: calendar &amp; mock exams</b><small class="muted">Last 5 weeks of daily activity and full mock exam records</small></div></div>
+                <div class="jmore-meta"><span class="chip sm ${active35 ? "ok" : ""}">${active35} active day${active35 === 1 ? "" : "s"}</span><span class="chip sm">${mocks.length} mock${mocks.length === 1 ? "" : "s"}</span><span class="jmore-chev" aria-hidden="true">▾</span></div>
+              </summary>
+              <div class="jmore-grid">
+                <div class="jmore-sub">
+                  <div class="row-h"><h4>Study Calendar (5 weeks)</h4><small class="muted">${items35} answered</small></div>
+                  <div class="cal-wrap">
+                    <div class="cal-head"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+                    <div class="cal">${days35}</div>
+                    <div class="cal-legend"><span><i></i>0</span><span><i class="on"></i>1–19</span><span><i class="hi"></i>20+</span><span><i class="today-dot"></i>Today</span></div>
+                  </div>
+                </div>
+                <div class="jmore-sub">
+                  <div class="row-h"><h4>${t("mock_hist")}</h4>${mocks.length ? `<span class="chip sm ${mockPassed ? "ok" : ""}">${mockPassed}/${mocks.length} passed</span>` : ""}</div>
+                  <div class="scroll-box">${mockHistHtml}</div>
+                </div>
+              </div>
+            </details>
           </div>`;
         } else if (S.jtab === "map") {
           tabBody = syllabusHTML(d);
@@ -2561,7 +2725,7 @@
           <section class="journey-save"><div><b>${Cloud.uid ? `Cloud Save · ${esc(Cloud.user?.email || "")}` : t("guest_note")}</b></div><div class="journey-save-actions">${Cloud.uid ? `<button class="btn sm primary" data-act="sync">${t("sync_now")}</button>` : Cloud.enabled() ? `<button class="btn sm primary" data-act="signin">${t("signin")}</button>` : ""}<button class="btn sm" data-act="export">${t("export_data")}</button><button class="btn sm bad" data-act="reset">${t("reset")}</button></div></section>`;
         }
 
-        S.badges = badges;
+        syncBadges();
         return `<header class="jhero">
             <div class="jhero-top">
               <div><h1>${t("prog_t")}</h1><p>${left ? `${left} more to reach today’s goal of ${goal}.` : "Today’s goal is complete."}</p></div>
@@ -3224,7 +3388,7 @@
       window.TARA_BANK = {
         cats: () => Bank.cats().map((c) => ({ id: c.id, name: Bank.catName(c.id) })),
         groups: (cat) => [...new Set(Bank.byCat(cat).map((x) => x.group || x.label))].sort(azSort),
-        topics: (cat) => Bank.byCat(cat).map((x) => ({ key: x.key, label: x.label, group: x.group || x.label })).sort((a, b) => azSort(a.label, b.label)),
+        topics: (cat) => Bank.byCat(cat).map((x) => ({ key: x.key, label: x.label, group: x.group || x.label, n: x.n || 0 })).sort((a, b) => azSort(a.label, b.label)),
         async tsv({ mode, cat, grp, key, lv, n }) {
           if (!Cloud.admin) throw new Error("Admins only.");
           const pick = (list) => shuffle(list.map((x) => x.key)).slice(0, Math.max(CFG.randomTopics, Math.ceil(n / 5)));
@@ -3326,14 +3490,15 @@
           cards ? prBtn("again", "Again later") : "",
           prBtn("shuf", `${ico("shuffle", "sm")} Shuffle`),
         ].filter(Boolean).join("");
-        el.innerHTML = `${top}<div class="pr-body">${grid || body}</div>${tools ? `<div class="pr-tools">${tools}</div>` : ""}<nav class="pr-nav">
+        const pctDone = PR.items.length ? Math.round((Math.min(PR.i, PR.items.length) / PR.items.length) * 100) : 0;
+        el.innerHTML = `${top}<div class="progressbar pr-prog"><i style="width:${end ? 100 : pctDone}%"></i></div><div class="pr-body">${grid || body}</div>${tools ? `<div class="pr-tools">${tools}</div>` : ""}<nav class="pr-nav">
           ${prBtn("prev", "← Back", "", PR.i <= 0 ? " disabled" : "")}
           <span class="pr-counter">${end ? "Summary" : `${PR.i + 1} / ${PR.items.length}`}</span>
           <div class="pr-nav-right">
             ${end || mock ? "" : prBtn("show", cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Show Answer"))}
             ${end ? prBtn("new", "New Set", "main") : prBtn("next", PR.i === PR.items.length - 1 ? "Finish →" : "Next →", "main")}
           </div>
-        </nav>`;
+        </nav><div class="pr-kbd-hint">Keys: ← / → Navigate · Space Show Answer · 1–4 or A–D Pick · X Cross-out · Esc Exit</div>`;
       }
       function prRun() {
         clearInterval(PR.timer);
@@ -3419,6 +3584,10 @@
         if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
         if (e.key === "Escape") return closePresent();
         if (!PR.items.length) return;
+        const k = e.key.toLowerCase();
+        if (k === "x" && PR.mode !== "cards" && PR.i < PR.items.length) { e.preventDefault(); return prAct("xmode"); }
+        const optIdx = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "abcd".indexOf(k);
+        if (optIdx >= 0 && PR.mode !== "cards" && PR.i < PR.items.length) { e.preventDefault(); return prAct("p:" + optIdx); }
         const v = { ArrowRight: "next", PageDown: "next", ArrowLeft: "prev", PageUp: "prev", " ": "show" }[e.key];
         if (v) { e.preventDefault(); prAct(v); }
       }
