@@ -3,6 +3,7 @@
 // Run locally:  node tools/build-manifest.mjs     (the GitHub Action runs it on every push)
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
@@ -34,7 +35,7 @@ for (const file of files) {
   const items = missing ? 0 : rows.slice(1).filter(r => (r[qi] || '').trim()).length;
   if (missing) { warnings++; console.log(`::warning file=data/${file}::Missing required columns (Question, Option A-D). File ignored.`); }
   else if (!/^[^-]+-.+/.test(file.replace(/\.tsv$/i, '').replaceAll('/', '-'))) console.log(`::notice file=data/${file}::Name should look like Category-Topic.tsv (e.g. GenEd-Rizal.tsv).`);
-  out.push({ file, items }); total += items;
+  out.push({ file, items, h: createHash('sha1').update(readFileSync(join(dir, file))).digest('hex').slice(0, 8) }); total += items;
 }
 writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ generated: new Date().toISOString(), files: out.filter(f => f.items > 0) }, null, 2) + '\n');
 console.log(`manifest.json: ${out.filter(f => f.items > 0).length} topic file(s), ${total} question(s), ${warnings} warning(s)`);

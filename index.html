@@ -785,7 +785,31 @@
       .ad-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
       .ad-kpi > div { background: var(--flat-surface); border: 1px solid var(--flat-border); border-radius: 12px; padding: 14px; border-left: 4px solid var(--flat-yellow); }
       .ad-kpi b { display: block; font-size: 24px; }
+      .skel { display: grid; gap: 12px; padding: 8px 0; }
+      .skel p { margin: 0; font-size: 13px; color: var(--flat-muted); }
+      .skel i { display: block; height: 56px; border-radius: 14px; border: 1px solid var(--flat-border); background: linear-gradient(90deg, var(--flat-soft) 25%, var(--flat-surface) 50%, var(--flat-soft) 75%) 0 0 / 300% 100%; animation: skel 1.2s linear infinite; }
+      .skel .sk-h { height: 28px; width: 55%; } .skel .sk-q { height: 130px; }
+      @keyframes skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
+      @media (prefers-reduced-motion: reduce) { .skel i { animation: none; } }
       .ad-kpi span { font-size: 12px; color: var(--flat-muted); }
+      #pptFrame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000; background: var(--flat-bg); }
+      #pptFrame[hidden] { display: none; }
+      .ad-head { border-width: 2px; border-radius: 18px; background: linear-gradient(145deg, #0A1128, #0F1B3D 55%, #121C3A); }
+      .ad-tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--flat-bg); padding: 8px 0; scroll-snap-type: x proximity; }
+      .ad-tabs .pill { min-height: 44px; scroll-snap-align: start; }
+      #present { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); background: var(--flat-bg); color: var(--flat-text); border: 4px solid var(--flat-yellow); }
+      .pr-top, .pr-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .pr-top span, .pr-nav span { flex: 1; } .pr-top b { background: var(--flat-yellow); color: #101B3D; padding: 8px 12px; border-radius: 12px; }
+      .pr-btn { min-height: 44px; padding: 8px 16px; border-radius: 99px; border: 2px solid var(--flat-border); background: var(--flat-surface); color: var(--flat-text); font: inherit; font-weight: 800; }
+      .pr-btn.main, .pr-btn.on { background: var(--flat-yellow); border-color: var(--flat-yellow); color: #101B3D; }
+      .pr-body { flex: 1; overflow: auto; width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; justify-content: safe center; gap: 16px; }
+      .pr-body h1 { font-size: clamp(22px, 4vw, 48px); margin: 0; }
+      .pr-opts { display: grid; gap: 10px; font-size: clamp(17px, 2.6vw, 32px); } .pr-opts div { padding: 12px 18px; border-radius: 16px; background: var(--flat-surface); border: 2px solid var(--flat-border); }
+      .pr-opts div.ok { border-color: #22c55e; box-shadow: inset 0 0 0 3px #22c55e; }
+      .pr-why { font-size: clamp(15px, 2vw, 24px); color: var(--flat-muted); margin: 0; }
+      .pr-setup { max-width: 520px; } .pr-setup label { display: grid; gap: 4px; font-weight: 700; } .pr-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+      .pr-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; font-size: 20px; }
+      .ad-ppt { border: 2px solid var(--flat-yellow); border-radius: 18px; }
+      @media (max-width: 560px) { .ad-kpi { grid-template-columns: 1fr 1fr; } .ad-head .row { width: 100%; } .ad-head .btn { flex: 1; } }
       .tablewrap { overflow-x: auto; border: 1px solid var(--flat-border); border-radius: 10px; background: var(--flat-surface); }
       table { width: 100%; border-collapse: collapse; font-size: 13px; }
       th, td { padding: 9px 10px; border-bottom: 1px solid var(--flat-border); text-align: left; vertical-align: middle; }
@@ -905,7 +929,7 @@
         </div>
       </div>
     </header>
-    <main id="app" class="wrap"><div class="center muted"><div class="spin"></div></div></main>
+    <main id="app" class="wrap"><div class="skel" aria-busy="true"><p role="status">Preparing your reviewer…</p><i class="sk-h"></i><i class="sk-q"></i><i></i><i></i></div></main>
     <noscript><div class="wrap"><div class="card center"><p>This app needs JavaScript.</p></div></div></noscript>
     <nav id="nav" class="bottom" aria-label="Main"></nav>
     <dialog id="modalDialog" class="sheet" closedby="any" aria-labelledby="modalTitle"></dialog>
@@ -1351,6 +1375,7 @@
         topics: [], cache: {}, cachedKeys: new Set(), version: "v1",
         async init() {
           let files = [];
+          const syl = fetch("data/syllabus.json").then((r) => r.json()).catch(() => null), stored = IDB.keys();
           try {
             const r = await fetch("data/manifest.json", { cache: "no-cache" });
             if (r.ok) { const j = await r.json(); files = j.files || []; this.version = j.version || String(files.length); }
@@ -1366,12 +1391,12 @@
             const i = key.indexOf("-"), pre = i > 0 ? key.slice(0, i) : key;
             let cat = map.get(pre.toLowerCase());
             if (!cat) { cat = { id: pre, weight: 0.5, name: { en: pre, fil: pre }, alias: [] }; CFG.categories.push(cat); map.set(pre.toLowerCase(), cat); }
-            return { key, file: f.file, cat: cat.id, ...topicName(names.length > 1 ? names.join("--") : i > 0 ? key.slice(i + 1) : key), n: f.items || 0 };
+            return { key, file: f.file, cat: cat.id, ...topicName(names.length > 1 ? names.join("--") : i > 0 ? key.slice(i + 1) : key), n: f.items || 0, h: f.h || "" };
           });
           const ci = (id) => CFG.categories.findIndex((c) => c.id === id);
           this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || a.label.localeCompare(b.label, undefined, { numeric: true }));
-          try { const o = await (await fetch("data/syllabus.json")).json(); const at = (k) => { const i = o.indexOf(k); return i < 0 ? 1e6 : i; }; this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || at(a.key) - at(b.key)); } catch (_) {}
-          const idbKeys = await IDB.keys();
+          try { const o = await syl; const at = (k) => { const i = o.indexOf(k); return i < 0 ? 1e6 : i; }; this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || at(a.key) - at(b.key)); } catch (_) {}
+          const idbKeys = await stored;
           this.cachedKeys = new Set(idbKeys);
         },
         cats() { return CFG.categories.filter((c) => c.id === "EngMajor" || this.topics.some((tp) => tp.cat === c.id)); },
@@ -1388,13 +1413,20 @@
           const unlocked = canEngMajor();
           el.textContent = t("live_questions", { n: this.activeTotal().toLocaleString(), t: this.topics.filter((tp) => unlocked || !isEngKey(tp.key)).length });
         },
-        async load(key, forceNet) {
+        pending: {},
+        ver(key) { return `${this.version}:${this.topic(key)?.h || ""}`; },
+        load(key, forceNet) {
+          if (this.cache[key] && !forceNet) return Promise.resolve(this.cache[key]);
+          return this.pending[key] || (this.pending[key] = this.fetchTopic(key, forceNet).finally(() => { delete this.pending[key]; }));
+        },
+        async fetchTopic(key, forceNet) {
+          const ver = this.ver(key);
           if (this.cache[key] && !forceNet) return this.cache[key];
           const tp = this.topic(key);
           if (!tp) throw Error("Unknown topic " + key);
           if (!forceNet) {
             const hit = await IDB.get(key);
-            if (hit && hit.v === this.version && Array.isArray(hit.qs)) {
+            if (hit && hit.v === this.ver(key) && Array.isArray(hit.qs)) {
               this.cache[key] = hit.qs; tp.n = hit.qs.length; this.cachedKeys.add(key); this.syncHeroCounter();
               return hit.qs;
             }
@@ -1402,13 +1434,13 @@
           let text = null;
           if (isEngKey(key) && Cloud.fb && canEngMajor()) { const s = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "premium", key)).catch(() => null); if (s?.exists()) text = s.data().text; }
           if (text === null) {
-            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/"));
+            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""));
             if (!r.ok) throw Error("HTTP " + r.status + " " + tp.file);
             text = await r.text();
           }
           const res = toQuestions(parseTsv(text), key);
           this.cache[key] = res.qs; tp.n = res.qs.length; this.cachedKeys.add(key);
-          IDB.set(key, { v: this.version, qs: res.qs });
+          IDB.set(key, { v: ver, qs: res.qs });
           this.syncHeroCounter();
           return res.qs;
         },
@@ -1421,7 +1453,7 @@
             const hits = await IDB.getMany(needIdb);
             for (const k of needIdb) {
               const hit = hits[k];
-              if (hit && hit.v === this.version && Array.isArray(hit.qs)) {
+              if (hit && hit.v === this.ver(k) && Array.isArray(hit.qs)) {
                 this.cache[k] = hit.qs; const tp = this.topic(k); if (tp) tp.n = hit.qs.length;
                 out[k] = hit.qs; done++;
               }
@@ -1581,7 +1613,8 @@
       const go = (r) => { if (curRoute() === r) route(); else location.hash = "#/" + r; };
       const rerender = () => { const y = window.scrollY; view(); window.scrollTo(0, y); };
       const sel = (v, x) => (String(v) === String(x) ? " selected" : "");
-      const loading = (msg) => { $("#app").innerHTML = `<div class="center muted"><div class="spin"></div><p id="loadmsg">${esc(msg || t("loading"))}</p></div>`; };
+      const skelHTML = (msg) => `<div class="skel" aria-busy="true"><p id="loadmsg" role="status">${msg}</p><i class="sk-h"></i><i class="sk-q"></i><i></i><i></i><i></i><i></i></div>`;
+      const loading = (msg) => { $("#app").innerHTML = skelHTML(esc(msg || t("loading"))); };
       const setLoad = (a, b) => { const m = $("#loadmsg"); if (m) m.textContent = t("loading_n", { a, b }); };
       const qMeta = (q) => {
         const tp = Bank.topics.find((x) => x.key === q.f);
@@ -1653,10 +1686,12 @@
         keys = keys.filter((k) => Bank.topic(k));
         if (!keys.length) { toast(t("pick_topic")); return null; }
         if (!canEngMajor() && keys.some(isEngKey)) { toast(ENG_LOCK_MSG); route(); return null; }
-        const allLocal = keys.every((k) => Bank.isCached(k));
-        if (!quietIfCached || !allLocal) loading(t("loading_n", { a: 0, b: keys.length }));
-        try { await Bank.loadMany(keys, allLocal ? null : setLoad); return keys.map((k) => Bank.cache[k]); }
+        const inMem = keys.every((k) => Bank.cache[k]);
+        let done = 0;
+        const slow = inMem ? 0 : setTimeout(() => { loading(t("loading_n", { a: done, b: keys.length })); }, 150);
+        try { await Bank.loadMany(keys, (a, b) => { done = a; setLoad(a, b); }); return keys.map((k) => Bank.cache[k]); }
         catch (_) { toast(t("load_fail")); route(); return null; }
+        finally { clearTimeout(slow); }
       }
 
       /* Setup widgets */
@@ -2158,7 +2193,7 @@
         const sum = cats.reduce((s, c) => s + mix[c], 0), want = CFG.mock.items;
         const plan = cats.map((c) => {
           const quota = Math.round((mix[c] / sum) * want), keys = []; let n = 0;
-          for (const tp of shuffle(Bank.byCat(c))) { if (n >= quota * 2 && keys.length >= 15) break; keys.push(tp.key); n += tp.n || 0; }
+          for (const tp of shuffle(Bank.byCat(c))) { if (n >= quota * 2 && keys.length >= 8) break; keys.push(tp.key); n += tp.n || 0; }
           return { quota, keys };
         });
         if (!(await gather(plan.flatMap((p) => p.keys)))) return;
@@ -3023,11 +3058,101 @@
           ["revenue", "Revenue"],
           ["inactive", "Inactive"],
           ["muted", "Muted"],
+          ["ppt", "Studio"],
           ["validator", "TSV Validator"],
           ["settings", "Settings"],
         ].map(([k, l]) => `<button class="pill${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`).join("");
-        const body = AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
+        if (!AD.rows && !AD.busy && !AD.tried && Cloud.fb) { AD.tried = true; setTimeout(() => A.adload(), 0); }
+        const body = AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
         return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Analytics, students, EngMajor access, reports, and TSV tools.</p></div><div class="row m0"><button class="btn sm accent" data-act="qotdposter">${ico("share", "sm")} QOTD Poster</button><button class="btn sm accent" data-act="fbkit">${ico("download", "sm")} FB Logo &amp; Cover</button><button class="btn sm primary" data-act="adload"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} Refresh</button></div></header><div class="ad-tabs">${tabs}</div>${body}`;
+      };
+      const adPpt = () => `<section class="card ad-ppt"><h3>PPT drills</h3><p class="muted">Make slides from a TSV file. Download as PPTX, PDF or PNG ZIP.</p><button class="btn primary" data-act="pptopen" data-tool="ppt">Open PPT drills</button></section>
+        <section class="card ad-ppt"><h3>Video drills</h3><p class="muted">Turn the same questions into a drill video.</p><button class="btn primary" data-act="pptopen" data-tool="video">Open video drills</button></section>
+        <section class="card ad-ppt"><h3>Presentation</h3><p class="muted">Show questions full screen for a class or a live session.</p><button class="btn primary" data-act="present">Start presentation</button></section>`;
+      window.TARA_ADMIN = () => !!Cloud.admin;
+      window.TARA_TOGGLE_THEME = () => A.theme();
+      window.TARA_CLOSE_PPT = () => { const f = $("#pptFrame"); if (f) f.hidden = true; document.body.style.overflow = ""; };
+      A.pptopen = (el) => {
+        if (!Cloud.admin) return toast("Admins only.");
+        window.TARA_TOOL = el.dataset.tool;
+        let f = $("#pptFrame");
+        if (!f) {
+          f = document.createElement("iframe"); f.id = "pptFrame"; f.title = "PPT Drills Maker";
+          f.allow = "fullscreen; clipboard-write"; f.src = "tools/ppt-maker.html";
+          document.body.appendChild(f);
+        } else { f.hidden = false; f.contentWindow.dispatchEvent(new Event("tara-open")); }
+        document.body.style.overflow = "hidden";
+      };
+      window.addEventListener("hashchange", () => { window.TARA_CLOSE_PPT(); closePresent(); });
+      /* Presentation screen (admins only) */
+      const PR = { mode: "practice", cat: "*", key: "", n: 10, lv: "ALL", items: [], i: 0, show: false, left: 0, timer: 0 };
+      const prEl = () => $("#present");
+      function closePresent() { clearInterval(PR.timer); const el = prEl(); if (!el) return; el.remove(); document.removeEventListener("keydown", prKey); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+      const prBtn = (v, label, extra = "") => `<button type="button" class="pr-btn ${extra}" data-pr="${v}">${label}</button>`;
+      const prOpt = (v, label, cur) => `<option value="${esc(v)}"${sel(v, cur)}>${esc(label)}</option>`;
+      function prDraw() {
+        const el = prEl(); if (!el) return;
+        const top = `<div class="pr-top"><b>TARA-LETS! By Sir JC</b><span></span>${prBtn("theme", "Light / dark")}${prBtn("full", "Full screen")}${prBtn("exit", "Exit")}</div>`;
+        if (!PR.items.length) {
+          const topics = Bank.byCat(PR.cat);
+          el.innerHTML = `${top}<div class="pr-body pr-setup"><h1>Set up the presentation</h1>
+            <div class="pr-modes">${[["practice", "Practice"], ["drills", "Fast drills"], ["mock", "Mock exam"], ["cards", "Flashcards"]].map(([v, l]) => prBtn("m:" + v, l, PR.mode === v ? "on" : "")).join("")}</div>
+            <label>Category<select data-f="cat">${prOpt("*", "All categories", PR.cat)}${Bank.cats().map((c) => prOpt(c.id, Bank.catName(c.id), PR.cat)).join("")}</select></label>
+            <label>Topic<select data-f="key">${prOpt("", "Random topics", PR.key)}${topics.map((x) => prOpt(x.key, x.label, PR.key)).join("")}</select></label>
+            <label>Level<select data-f="lv">${["ALL", "LOTS", "HOTS"].map((v) => prOpt(v, v === "ALL" ? "All levels" : v, PR.lv)).join("")}</select></label>
+            <label>Items<select data-f="n">${[5, 10, 20, 30, 50, 100, 150].map((v) => prOpt(v, v, PR.n)).join("")}</select></label>
+            ${prBtn("gen", "Generate questions", "main")}</div>`;
+          return;
+        }
+        const end = PR.i >= PR.items.length, it = PR.items[PR.i], cards = PR.mode === "cards";
+        let body;
+        if (end) body = PR.mode === "mock" ? `<h1>Answer key</h1><div class="pr-key">${PR.items.map((x, i) => `<span>${i + 1}. ${"ABCD"[x.ord.indexOf(x.q.a)]}</span>`).join("")}</div>` : `<h1>Done</h1><p>${PR.items.length} items shown.</p>`;
+        else if (cards) body = `<h1>${esc(PR.show ? it.q.cardBack : it.q.cardFront)}</h1>`;
+        else body = `<h1>${esc(it.q.q)}</h1><div class="pr-opts">${it.ord.map((o, k) => `<div class="${PR.show && o === it.q.a ? "ok" : ""}">${"ABCD"[k]}. ${esc(it.q.o[o])}</div>`).join("")}</div>${PR.show && PR.mode === "practice" && it.q.r[it.q.a] ? `<p class="pr-why">${esc(it.q.r[it.q.a])}</p>` : ""}`;
+        el.innerHTML = `${top}<div class="pr-body">${body}</div><div class="pr-nav">${prBtn("prev", "Back")}<span>${end ? "" : `${PR.i + 1} / ${PR.items.length}`}<em id="prTime"></em></span>${end || PR.mode === "mock" ? "" : prBtn("show", cards ? "Flip" : PR.show ? "Hide answer" : "Show answer")}${end ? prBtn("new", "New set", "main") : prBtn("next", "Next", "main")}</div>`;
+      }
+      function prGo(i) {
+        clearInterval(PR.timer); PR.i = Math.max(0, Math.min(PR.items.length, i)); PR.show = false; prDraw();
+        let left = PR.i < PR.items.length ? { drills: 30, mock: 60 }[PR.mode] : 0;
+        if (!left) return;
+        const tick = () => { const e = $("#prTime"); if (e) e.textContent = ` · ${left}s`; if (left-- <= 0) { clearInterval(PR.timer); if (PR.mode === "drills") { PR.show = true; prDraw(); } else prGo(PR.i + 1); } };
+        tick(); PR.timer = setInterval(tick, 1000);
+      }
+      async function prGenerate() {
+        const pool = Bank.byCat(PR.cat), keys = PR.key ? [PR.key] : shuffle(pool.map((x) => x.key)).slice(0, Math.max(CFG.randomTopics, Math.ceil(PR.n / 5)));
+        prEl().querySelector(".pr-body").innerHTML = skelHTML("Loading questions…");
+        try {
+          await Bank.loadMany(keys);
+          let qs = keys.flatMap((k) => Bank.cache[k] || []).filter((q) => PR.lv === "ALL" || q.lv === PR.lv);
+          qs = shuffle(qs).slice(0, PR.n);
+          if (!qs.length) { toast("No questions match. Change the topic or level."); return prDraw(); }
+          PR.items = qs.map(makeItem); prGo(0);
+        } catch (_) { toast("Couldn't load questions. Check your connection and try again."); prDraw(); }
+      }
+      function prAct(v) {
+        if (v.startsWith("m:")) { PR.mode = v.slice(2); if (PR.mode === "mock") PR.n = 150; return prDraw(); }
+        if (v === "exit") return closePresent();
+        if (v === "theme") return A.theme();
+        if (v === "full") return document.fullscreenElement ? document.exitFullscreen() : prEl().requestFullscreen?.();
+        if (v === "gen") return prGenerate();
+        if (v === "new") { PR.items = []; return prDraw(); }
+        if (v === "show") { if (PR.mode !== "mock") { PR.show = !PR.show; clearInterval(PR.timer); prDraw(); } return; }
+        prGo(PR.i + (v === "next" ? 1 : -1));
+      }
+      function prKey(e) {
+        if (e.key === "Escape") return closePresent();
+        if (!PR.items.length) return;
+        const v = { ArrowRight: "next", PageDown: "next", ArrowLeft: "prev", PageUp: "prev", " ": "show" }[e.key];
+        if (v) { e.preventDefault(); prAct(v); }
+      }
+      A.present = () => {
+        if (!Cloud.admin) return toast("Admins only.");
+        closePresent();
+        const el = document.createElement("div"); el.id = "present";
+        el.onclick = (e) => { const b = e.target.closest("[data-pr]"); if (b) { e.stopPropagation(); b.blur(); prAct(b.dataset.pr); } };
+        el.onchange = (e) => { const k = e.target.dataset.f; if (!k) return; PR[k] = k === "n" ? Number(e.target.value) : e.target.value; if (k === "cat") { PR.key = ""; prDraw(); } };
+        document.body.appendChild(el); document.body.style.overflow = "hidden"; document.addEventListener("keydown", prKey);
+        PR.items = []; prDraw();
       };
       A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); };
       A.adload = async () => {
@@ -3237,7 +3362,7 @@
       A.share = async () => { const data = { title: "TARA-LETS!", text: t("share_text"), url: location.href.split("#")[0] }; if (navigator.share) return navigator.share(data).catch(() => {}); navigator.clipboard?.writeText(data.url).then(() => toast(t("copied"))); };
       A.mclose = closeModal;
       A.signin = () => { closeModal(); Cloud.signIn(); };
-      A.signout = async () => { closeModal(); await Cloud.signOut(); };
+      A.signout = async () => { closeModal(); window.TARA_CLOSE_PPT?.(); $("#pptFrame")?.remove(); closePresent(); await Cloud.signOut(); };
       A.sync = async () => { closeModal(); await Cloud.refreshAccess(); await Cloud.push(true); toast(t("synced")); refreshChrome(); };
       A.copyuid = () => { if (!Cloud.uid) return; navigator.clipboard?.writeText(Cloud.uid).then(() => toast("UID copied!")); };
 
@@ -3593,6 +3718,14 @@
         applyTheme(lsGet("let_theme", null));
         Store.load();
         await Bank.init();
+        const warm = async () => {
+          const c = navigator.connection;
+          if (c && (c.saveData || /2g/.test(c.effectiveType || ""))) return;
+          const queue = Bank.topics.filter((tp) => !isEngKey(tp.key)).map((tp) => tp.key);
+          const worker = async () => { while (queue.length) await Bank.load(queue.shift()).catch(() => {}); };
+          await Promise.all([worker(), worker(), worker(), worker()]);
+        };
+        setTimeout(warm, 800);
         const saved = lsGet("let_prefs", {});
         for (const m of Object.keys(S.setup)) Object.assign(S.setup[m], saved[m] || {});
         sanitizeSetupCats();
