@@ -30315,8 +30315,8 @@ setHead(s4,"3","Download & Export","One-click export to PowerPoint (PPTX), PDF, 
 var s2Wrap=s2.querySelector(".setup-container-card");
 s2.querySelectorAll("details.basics-card").forEach(function(det){det.hidden=true});
 
-/* Build friendly 5-step visual selector with search + A–Z sliders */
-var ST={cat:"*",grp:"",key:"",lv:"ALL",n:20,qGrp:"",qSub:""};
+/* Build friendly 5-step visual selector with search + A–Z sliders + multi-topic selection */
+var ST={cat:"*",grps:[],keys:[],lv:"ALL",n:20,qGrp:"",qSub:""};
 var wiz=document.createElement("div");
 wiz.className="ts-wizard";
 s2Wrap.prepend(wiz);
@@ -30328,25 +30328,29 @@ function renderWizard(){
   var grpCounts={};
   allTps.forEach(function(t){var g=t.group||t.label;grpCounts[g]=(grpCounts[g]||0)+(t.n||0)});
   var filtGrps=ST.qGrp?grpNames.filter(function(g){return g.toLowerCase().indexOf(ST.qGrp.toLowerCase())>-1}):grpNames;
-  var subs=ST.grp?allTps.filter(function(t){return t.group===ST.grp&&t.label!==ST.grp}):[];
+  var subs=ST.grps.length?allTps.filter(function(t){return ST.grps.indexOf(t.group)>-1&&t.label!==t.group}):[];
   var filtSubs=ST.qSub?subs.filter(function(t){return t.label.toLowerCase().indexOf(ST.qSub.toLowerCase())>-1}):subs;
 
   var catHtml=cats.map(function(c){
     return '<button type="button" class="ts-pill'+(ST.cat===c.id?' on':'')+'" data-ts="cat" data-v="'+esc(c.id)+'">'+esc(c.name)+'</button>';
   }).join("");
 
-  var grpHtml='<button type="button" class="ts-pill'+(!ST.grp?' on':'')+'" data-ts="grp" data-v="">Random topics</button>'+
+  var grpHtml='<button type="button" class="ts-pill'+(!ST.grps.length?' on':'')+'" data-ts="grp" data-v="">Random topics</button>'+
     filtGrps.map(function(g){
-      return '<button type="button" class="ts-pill'+(ST.grp===g?' on':'')+'" data-ts="grp" data-v="'+esc(g)+'">'+esc(g)+(grpCounts[g]?' <small>'+grpCounts[g]+'</small>':'')+'</button>';
+      var on=ST.grps.indexOf(g)>-1;
+      return '<button type="button" class="ts-pill'+(on?' on':'')+'" data-ts="grp" data-v="'+esc(g)+'">'+esc(g)+(grpCounts[g]?' <small>'+grpCounts[g]+'</small>':'')+'</button>';
     }).join("");
+
+  var grpMeta=ST.grps.length?ST.grps.length+' selected · multi-select':filtGrps.length+' of '+grpNames.length+' · multi-select A–Z';
+  var subMeta=ST.keys.length?ST.keys.length+' selected · multi-select':filtSubs.length+' of '+subs.length+' · multi-select A–Z';
 
   var subHtml=subs.length?(
     '<div class="ts-step">'+
-      '<div class="ts-step-h"><b><span class="ts-step-num">3</span> Subtopic</b><small>'+filtSubs.length+' of '+subs.length+' · A–Z</small></div>'+
+      '<div class="ts-step-h"><b><span class="ts-step-num">3</span> Subtopics</b><small>'+subMeta+'</small></div>'+
       '<input id="tsSubSearch" type="search" class="ts-search" placeholder="Search subtopics (A–Z)…" value="'+esc(ST.qSub)+'" autocomplete="off">'+
       '<div id="tsSubList" class="ts-list">'+
-        '<button type="button" class="ts-pill'+(!ST.key?' on':'')+'" data-ts="key" data-v="">All subtopics</button>'+
-        filtSubs.map(function(t){return '<button type="button" class="ts-pill'+(ST.key===t.key?' on':'')+'" data-ts="key" data-v="'+esc(t.key)+'">'+esc(t.label)+(t.n?' <small>'+t.n+'</small>':'')+'</button>'}).join("")+
+        '<button type="button" class="ts-pill'+(!ST.keys.length?' on':'')+'" data-ts="key" data-v="">All subtopics</button>'+
+        filtSubs.map(function(t){var on=ST.keys.indexOf(t.key)>-1;return '<button type="button" class="ts-pill'+(on?' on':'')+'" data-ts="key" data-v="'+esc(t.key)+'">'+esc(t.label)+(t.n?' <small>'+t.n+'</small>':'')+'</button>'}).join("")+
       '</div>'+
       (subs.length>4?'<div class="ts-slider"><span>A</span><input id="tsSubSl" type="range" min="0" max="100" value="0" aria-label="Slide through subtopics A to Z"><span>Z</span></div>':'')+
     '</div>'
@@ -30367,7 +30371,7 @@ function renderWizard(){
       '<div class="ts-pills stretch">'+catHtml+'</div>'+
     '</div>'+
     '<div class="ts-step">'+
-      '<div class="ts-step-h"><b><span class="ts-step-num">2</span> Topic</b><small>'+filtGrps.length+' of '+grpNames.length+' · A–Z</small></div>'+
+      '<div class="ts-step-h"><b><span class="ts-step-num">2</span> Topics</b><small>'+grpMeta+'</small></div>'+
       '<input id="tsGrpSearch" type="search" class="ts-search" placeholder="Search topics (A–Z)…" value="'+esc(ST.qGrp)+'" autocomplete="off">'+
       '<div id="tsGrpList" class="ts-list">'+grpHtml+'</div>'+
       (grpNames.length>4?'<div class="ts-slider"><span>A</span><input id="tsGrpSl" type="range" min="0" max="100" value="0" aria-label="Slide through topics A to Z"><span>Z</span></div>':'')+
@@ -30434,9 +30438,22 @@ function renderWizard(){
 wiz.addEventListener("click",function(e){
   var b=e.target.closest("[data-ts]");if(!b)return;
   var k=b.dataset.ts,v=b.dataset.v;
-  if(k==="cat"){ST.cat=v;ST.grp="";ST.key="";ST.qGrp="";ST.qSub="";renderWizard()}
-  else if(k==="grp"){ST.grp=v;ST.key="";ST.qSub="";renderWizard()}
-  else if(k==="key"){ST.key=v;renderWizard()}
+  if(k==="cat"){ST.cat=v;ST.grps=[];ST.keys=[];ST.qGrp="";ST.qSub="";renderWizard()}
+  else if(k==="grp"){
+    if(!v){ST.grps=[];ST.keys=[];ST.qSub=""}
+    else{
+      var i=ST.grps.indexOf(v);
+      if(i>-1)ST.grps.splice(i,1); else ST.grps.push(v);
+      var valid=B.topics(ST.cat).filter(function(t){return ST.grps.indexOf(t.group)>-1}).map(function(t){return t.key});
+      ST.keys=ST.keys.filter(function(x){return valid.indexOf(x)>-1});
+    }
+    renderWizard();
+  }
+  else if(k==="key"){
+    if(!v)ST.keys=[];
+    else{var j=ST.keys.indexOf(v);if(j>-1)ST.keys.splice(j,1);else ST.keys.push(v)}
+    renderWizard();
+  }
   else if(k==="lv"){ST.lv=v;renderWizard()}
   else if(k==="n"){ST.n=Number(v)||20;renderWizard()}
 });
@@ -30444,7 +30461,7 @@ wiz.addEventListener("click",function(e){
 function loadFromBank(){
   var b=$("tsGo"),m=$("tsMsg");
   b.disabled=true;m.className="ts-status";m.innerHTML="<span>Loading questions from TARA-LETS database…</span>";
-  B.tsv({mode:"practice",cat:ST.cat,grp:ST.grp,key:ST.key,lv:ST.lv,n:ST.n}).then(function(r){
+  B.tsv({mode:"practice",cat:ST.cat,grps:ST.grps,keys:ST.keys,lv:ST.lv,n:ST.n}).then(function(r){
     if(!r.count){m.innerHTML="<span>No questions match this selection. Try another topic or level.</span>";return}
     var c=$("category");
     if(c){
@@ -30452,8 +30469,8 @@ function loadFromBank(){
       if(![].some.call(c.options,function(o){return o.value===cv})){var o=document.createElement("option");o.value=cv;o.textContent=cv;c.appendChild(o)}
       c.value=cv;c.dispatchEvent(new Event("change",{bubbles:true}));
     }
-    var tpName=ST.key?(B.topics(ST.cat).find(function(x){return x.key===ST.key})?.label||ST.grp):ST.grp;
-    if($("topic")){$("topic").value=tpName||"";$("topic").dispatchEvent(new Event("input",{bubbles:true}))}
+    var tpName=ST.keys.length===1?(B.topics(ST.cat).find(function(x){return x.key===ST.keys[0]})?.label||""):ST.grps.length===1?ST.grps[0]:ST.grps.length>1?(ST.grps.length+" Selected Topics"):"";
+    if($("topic")){$("topic").value=tpName;$("topic").dispatchEvent(new Event("input",{bubbles:true}))}
     if($("to"))$("to").value=r.count;
     $("paste").value=r.text;
     $("load").click();
