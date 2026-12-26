@@ -30209,6 +30209,29 @@ button,select,input:not([type=checkbox]):not([type=range]){min-height:44px}
 :focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 @media(max-width:640px){.hero{display:none}.steps{order:3}}
 </style>
+<script>/* Studio: question source, app design tokens, preview keys */
+addEventListener("DOMContentLoaded",function(){var p=window.parent,B=p.TARA_BANK,d=document.documentElement;if(!B)return;
+var $=function(i){return document.getElementById(i)};
+function tokens(){var cs=p.getComputedStyle(p.document.documentElement);[["--bg","--flat-bg"],["--card","--flat-surface"],["--ink","--flat-text"],["--mut","--flat-muted"],["--line","--flat-border"],["--soft","--flat-soft"]].forEach(function(m){var v=cs.getPropertyValue(m[1]).trim();if(v)d.style.setProperty(m[0],v)});document.body.style.fontFamily=p.getComputedStyle(p.document.body).fontFamily}
+tokens();new p.MutationObserver(tokens).observe(p.document.documentElement,{attributes:true});
+function opt(v,l){var o=document.createElement("option");o.value=v;o.textContent=l;return o.outerHTML}
+var box=document.createElement("div");box.className="tara-src";
+box.innerHTML='<label>Mode<select id="tsMode">'+[["practice","Practice"],["drills","Fast drills"],["mock","Mock exam"],["cards","Flashcards (LOTS)"]].map(function(x){return opt(x[0],x[1])}).join("")+'</select></label><label>Category<select id="tsCat">'+opt("*","All categories")+B.cats().map(function(c){return opt(c.id,c.name)}).join("")+'</select></label><label>Topic<input id="tsFind" type="search" placeholder="Search topics"><select id="tsKey"></select></label><label>Level<select id="tsLv">'+opt("ALL","All levels")+opt("LOTS","LOTS")+opt("HOTS","HOTS")+'</select></label><label>Items<input id="tsN" type="number" min="1" max="300" value="20"></label><button type="button" class="primary" id="tsGo">Load questions</button><p id="tsMsg" role="status"></p>';
+var s2=$("s2"),h2=s2.querySelector("h2"),num=h2.querySelector("span,b,i");h2.textContent="";if(num)h2.appendChild(num);h2.appendChild(document.createTextNode(" Question source"));
+var first=s2.querySelector("details");first.parentNode.insertBefore(box,first);
+s2.querySelectorAll("p").forEach(function(e){if(/TSV/.test(e.textContent))e.textContent="Pick questions from the TARA-LETS database."});
+["file","paste","load","template"].forEach(function(i){var e=$(i);if(e){(e.closest("label")||e).hidden=true}});
+s2.querySelectorAll("summary").forEach(function(e){if(/Column guide/.test(e.textContent))e.parentNode.hidden=true;if(/Import/.test(e.textContent)){e.textContent="Status";e.parentNode.open=true}});
+document.querySelectorAll("#s1 details,#s3 details:first-of-type,#s4 details").forEach(function(e){if(!/More|Video settings|All questions/.test(e.querySelector("summary").textContent))e.open=true});
+function topics(){var q=$("tsFind").value.toLowerCase();$("tsKey").innerHTML=opt("","Random topics")+B.topics($("tsCat").value).filter(function(t){return t.label.toLowerCase().indexOf(q)>-1}).map(function(t){return opt(t.key,t.label)}).join("")}
+topics();$("tsCat").onchange=function(){$("tsFind").value="";topics()};$("tsFind").oninput=topics;
+$("tsMode").onchange=function(){$("tsN").value={practice:20,drills:10,mock:150,cards:20}[this.value];$("tsLv").disabled=this.value==="cards"};
+$("tsGo").onclick=function(){var b=this,m=$("tsMsg");b.disabled=true;m.textContent="Loading questions…";
+B.tsv({mode:$("tsMode").value,cat:$("tsCat").value,key:$("tsKey").value,lv:$("tsLv").value,n:Math.max(1,Math.min(300,+$("tsN").value||20))}).then(function(r){if(!r.count){m.textContent="No questions match. Change the topic or level.";return}var c=$("category"),cv=$("tsCat").value,k=$("tsKey");if(c){var v=cv==="*"?"All categories":cv;if(![].some.call(c.options,function(o){return o.value===v}))c.insertAdjacentHTML("beforeend",opt(v,v));c.value=v;c.dispatchEvent(new Event("change",{bubbles:true}))}$("topic").value=k.value?k.options[k.selectedIndex].text:"";$("topic").dispatchEvent(new Event("input",{bubbles:true}));$("paste").value=r.text;$("load").click();m.textContent=r.count+" questions loaded. Check them in Preview."}).catch(function(){m.textContent="Couldn't load questions. Check your connection and try again."}).then(function(){b.disabled=false})};
+addEventListener("keydown",function(e){if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowLeft")$("prev").click();if(e.key==="ArrowRight")$("next").click()});
+});</script>
+<style>.tara-src{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:12px 0}.tara-src label{display:grid;gap:4px;font-weight:700;align-content:start}.tara-src button,.tara-src p{grid-column:1/-1;margin:0}
+button[data-export]{width:100%;margin:4px 0}[hidden]{display:none!important}</style>
 </head>
   <body>
     <div class="top">
