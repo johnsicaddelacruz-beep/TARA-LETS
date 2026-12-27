@@ -1,6 +1,6 @@
 /* TARA-LETS! service worker: offline app + cached question files.
    Raise VERSION whenever you change index.html so phones load the new version. */
-const VERSION = 'tara-1.0.38';
+const VERSION = 'tara-1.0.39';
 const DATA = 'tara-data';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

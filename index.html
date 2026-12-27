@@ -145,7 +145,60 @@
         .top-in .tools > .round { width: 38px; height: 38px; min-width: 38px; padding: 0; border-radius: 50%; }
         .top-in .tools > .round img { width: 100%; height: 100%; border-radius: 50%; }
         .top-in .tools > .pillbtn { height: 38px; padding: 0 12px; border-radius: 12px; }
-      }      .top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+      }
+      .top-nav {
+        display: none;
+        align-items: center;
+        gap: 4px;
+        flex: 1;
+        justify-content: center;
+        min-width: 0;
+      }
+      @media (min-width: 740px) { .top-nav { display: flex; } }
+      .top-nav a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 11px;
+        border-radius: 10px;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--flat-muted);
+        white-space: nowrap;
+        transition: background-color .15s, color .15s;
+      }
+      .top-nav a:hover { background: var(--flat-soft); color: var(--flat-text); }
+      .top-nav a.on { background: var(--flat-yellow); color: #101B3D; }
+      .top-nav a svg { width: 15px; height: 15px; flex: none; }
+      .drawer-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+      .drawer-nav a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 10px;
+        border-radius: 12px;
+        border: 1px solid var(--flat-border);
+        background: var(--flat-bg);
+        color: var(--flat-text);
+        text-decoration: none;
+        font-size: 12.5px;
+        font-weight: 700;
+        min-width: 0;
+        transition: border-color .15s, background-color .15s;
+      }
+      .drawer-nav a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .drawer-nav a svg { width: 16px; height: 16px; flex: none; color: var(--flat-muted); }
+      .drawer-nav a:hover { border-color: var(--flat-yellow); background: var(--flat-soft); }
+      .drawer-nav a.on { background: var(--flat-yellow); color: #101B3D; border-color: var(--flat-yellow); }
+      .drawer-nav a.on svg { color: #101B3D; }
+      .top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
       .desk-signin {
         display: inline-flex;
         align-items: center;
@@ -950,10 +1003,73 @@
       .jhelp { font-size: 12.5px; line-height: 1.45; margin: 10px 0 0; padding: 8px 11px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: #e2e8f0; }
 
       /* My Journey: Flat Zero-Shadow Aesthetic + Collapsible Dropdown Cards */
-      .j-page *, .j-page .card, .j-page .jhero, .j-page .stats4 > div, .j-page .jacc, .j-page .jmore, .j-page .jmore-sub, .j-page .tool-btn, .j-page .journey-save, .j-page .lv-card, .j-page .cat-gauge { box-shadow: none !important; }
+      .j-page *, .j-page *::before, .j-page *::after,
+      .j-page .card, .j-page .jhero, .j-page .stats4 > div, .j-page .jacc, .j-page .jmore, .j-page .jmore-sub,
+      .j-page button, .j-page button:hover, .j-page button:active, .j-page button:focus-visible,
+      .j-page .btn, .j-page .btn:hover, .j-page .btn:active, .j-page .btn.primary, .j-page .btn.primary:hover,
+      .j-page a.btn, .j-page a.btn:hover, .j-page .pill, .j-page .pill:hover, .j-page .jtabs .pill, .j-page .jtabs .pill.on,
+      .j-page .jacc-ctl, .j-page .tool-btn, .j-page .tool-btn:hover, .j-page .journey-save, .j-page .lv-card, .j-page .cat-gauge {
+        box-shadow: none !important;
+      }
       .j-page .cal i.today { box-shadow: none !important; outline: 2px solid var(--flat-yellow); outline-offset: 1px; }
       .j-page .syl .pill.on { box-shadow: none !important; border-color: var(--flat-yellow); border-width: 2px; }
-      .jacc-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 2px 10px; font-size: 12.5px; }
+      .jacc-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 8px 0 12px;
+        padding: 9px 13px;
+        border-radius: 12px;
+        background: var(--flat-surface);
+        border: 1px solid var(--flat-border);
+      }
+      .jacc-bar-tip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--flat-muted);
+        line-height: 1.35;
+      }
+      .jacc-bar-tip svg { color: var(--flat-yellow); flex: none; }
+      .jacc-bar-btns { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+      .jacc-ctl {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 30px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--flat-border);
+        background: var(--flat-bg);
+        color: var(--flat-text);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: border-color .15s, background-color .15s;
+      }
+      .jacc-ctl:hover { border-color: var(--flat-yellow); background: var(--flat-soft); }
+      .j-analytics { align-items: start; }
+      .j-analytics > .card { height: auto; }
+      .j-analytics .cat-gauges { grid-template-columns: 1fr; }
+      .j-analytics .lv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      @media (max-width: 520px) { .j-analytics .lv-grid { grid-template-columns: 1fr; } }
+
+      /* Clean small.muted placement & display across headings, cards, and lists */
+      small.muted {
+        display: inline-block;
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.4;
+        color: var(--flat-muted);
+      }
+      .step-h small.muted, .pr-pick legend small.muted { font-weight: 600; margin-left: 4px; vertical-align: baseline; }
+      .row-h small.muted, .syl-head small.muted { flex: none; text-align: right; }
+      .jacc-title small.muted { display: block; font-size: 12px; margin-top: 2px; line-height: 1.35; }
       .jacc { padding: 0; overflow: hidden; }
       .jacc-sum { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; cursor: pointer; user-select: none; min-height: 52px; }
       .jacc-sum::-webkit-details-marker { display: none; }
@@ -1089,9 +1205,10 @@
     <header class="top">
       <div class="top-in">
         <a class="brand" href="#/home"><span class="logo">TARA-LETS!</span></a>
+        <nav id="topNav" class="top-nav" aria-label="Primary"></nav>
         <div class="top-actions">
           <button id="btnBadges" class="btn sm badges-btn" type="button" data-act="badges" title="Milestones &amp; Badges" aria-label="Milestones &amp; Badges" hidden>
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
             <span>Badges</span>
             <span id="badgeCount" class="badges-cnt">0/6</span>
           </button>
@@ -1102,6 +1219,8 @@
         </div>
         <div id="headerTools" class="tools">
           <div id="drawerProfile" class="drawer-profile"></div>
+          <span class="drawer-sec">Navigate</span>
+          <nav id="drawerNav" class="drawer-nav" aria-label="Quick links"></nav>
           <span class="drawer-sec">Account</span>
           <div class="drawer-group">
             <button id="btnAcct" class="round" type="button" aria-label="Sign In"></button>
@@ -2707,31 +2826,18 @@
             ${jCard(t("weak"), `Topics below ${CFG.passingScore}% with at least 3 answers`, weakBadge, weakRows.length ? weakRows.map((r) => `<div class="rowl"><div><b>${esc(r.label)}</b><div class="muted" style="font-size:12px">${r.c}/${r.a} (${r.acc}%)</div></div><button class="btn sm primary" data-act="drilltopic" data-key="${esc(r.k)}">${t("drill_this")}</button></div>`).join("") : `<div class="empty-state"><p>${rows.length ? "No weak topics below passing mark." : "Complete a practice set or drill to detect weak topics."}</p><a class="btn sm primary" href="#/drills">${t("drills_t")}</a></div>`, { span2: true, open: weakRows.length > 0 })}
           </div>`;
         } else if (S.jtab === "analytics") {
-          tabBody = `<div class="journey-grid">
-            ${jCard(t("trend"), "Last 10 sessions per category vs. the passing mark", `<span class="chip sm">${(d.sess || []).length} sessions</span>`, trendSVG(), { span2: true, open: true })}
-            ${jCard(t("by_cat"), "Overall correct rate per LET component", "", `<div class="cat-gauges">${[["GenEd", "#FACC15"], ["ProfEd", "#38BDF8"], ["EngMajor", "#4ADE80"]].map(([id, col]) => { const [a, c] = cats[id] || [0, 0], p = pct(c, a); return `<div class="cat-gauge" style="--gp:${a ? p : 0};--gc:${col}"><div class="cat-ring"><b>${a ? p + "%" : "—"}</b></div><div class="cat-meta"><b>${esc(Bank.catName(id))}</b><small>${a ? `${c}/${a}` : t("none_yet")}</small></div></div>`; }).join("")}</div>`, { span2: true, open: true })}
-            ${jCard("LOTS vs HOTS", "Recall vs. higher-order analysis accuracy", "", `<div class="lv-grid">${lvHtml}</div>`)}
-            ${jCard(t("by_topic"), "Sorted from lowest to highest accuracy", `<span class="chip sm">${rows.length} topics</span>`, rows.length ? `<div class="scroll-box">${rows.sort((a, b) => a.acc - b.acc).map((r) => bar(r.label, r.acc, `${r.c}/${r.a} (${r.acc}%)`)).join("")}</div>` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`)}
-            <details class="card span2 jmore">
-              <summary class="jmore-sum">
-                <div class="jmore-title">${ico("calendar", "sm")}<div><b>Study history: calendar &amp; mock exams</b><small class="muted">Last 5 weeks of daily activity and full mock exam records</small></div></div>
-                <div class="jmore-meta"><span class="chip sm ${active35 ? "ok" : ""}">${active35} active day${active35 === 1 ? "" : "s"}</span><span class="chip sm">${mocks.length} mock${mocks.length === 1 ? "" : "s"}</span><span class="jmore-chev" aria-hidden="true">▾</span></div>
-              </summary>
-              <div class="jmore-grid">
-                <div class="jmore-sub">
-                  <div class="row-h"><h4>Study Calendar (5 weeks)</h4><small class="muted">${items35} answered</small></div>
-                  <div class="cal-wrap">
-                    <div class="cal-head"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-                    <div class="cal">${days35}</div>
-                    <div class="cal-legend"><span><i></i>0</span><span><i class="on"></i>1–19</span><span><i class="hi"></i>20+</span><span><i class="today-dot"></i>Today</span></div>
-                  </div>
-                </div>
-                <div class="jmore-sub">
-                  <div class="row-h"><h4>${t("mock_hist")}</h4>${mocks.length ? `<span class="chip sm ${mockPassed ? "ok" : ""}">${mockPassed}/${mocks.length} passed</span>` : ""}</div>
-                  <div class="scroll-box">${mockHistHtml}</div>
-                </div>
-              </div>
-            </details>
+          const calBody = `<div class="cal-wrap">
+              <div class="cal-head"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+              <div class="cal">${days35}</div>
+              <div class="cal-legend"><span><i></i>0</span><span><i class="on"></i>1–19</span><span><i class="hi"></i>20+</span><span><i class="today-dot"></i>Today</span></div>
+            </div>`;
+          tabBody = `<div class="journey-grid j-analytics">
+            ${jCard(t("trend"), "Last 10 sessions per category vs. passing mark", `<span class="chip sm">${(d.sess || []).length} sessions</span>`, trendSVG(), { open: true })}
+            ${jCard("Study Calendar (5 weeks)", `${items35} answered across the last 5 weeks`, `<span class="chip sm ${active35 ? "ok" : ""}">${active35} active day${active35 === 1 ? "" : "s"}</span>`, calBody, { open: true })}
+            ${jCard(t("by_cat"), "Overall correct rate per LET component", "", `<div class="cat-gauges">${[["GenEd", "#FACC15"], ["ProfEd", "#38BDF8"], ["EngMajor", "#4ADE80"]].map(([id, col]) => { const [a, c] = cats[id] || [0, 0], p = pct(c, a); return `<div class="cat-gauge" style="--gp:${a ? p : 0};--gc:${col}"><div class="cat-ring"><b>${a ? p + "%" : "—"}</b></div><div class="cat-meta"><b>${esc(Bank.catName(id))}</b><small>${a ? `${c}/${a}` : t("none_yet")}</small></div></div>`; }).join("")}</div>`, { open: true })}
+            ${jCard("LOTS vs HOTS", "Recall vs. higher-order analysis accuracy", "", `<div class="lv-grid">${lvHtml}</div>`, { open: true })}
+            ${jCard(t("by_topic"), "Sorted from lowest to highest accuracy", `<span class="chip sm">${rows.length} topics</span>`, rows.length ? `<div class="scroll-box">${rows.sort((a, b) => a.acc - b.acc).map((r) => bar(r.label, r.acc, `${r.c}/${r.a} (${r.acc}%)`)).join("")}</div>` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`, { open: true })}
+            ${jCard(t("mock_hist"), "Full timed mock exam scores & pass status", mocks.length ? `<span class="chip sm ${mockPassed ? "ok" : ""}">${mockPassed}/${mocks.length} passed</span>` : `<span class="chip sm">0 mocks</span>`, `<div class="scroll-box">${mockHistHtml}</div>`, { open: true })}
           </div>`;
         } else if (S.jtab === "map") {
           tabBody = syllabusHTML(d);
@@ -2777,7 +2883,7 @@
           </header>
           <div class="stats4"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
           ${tabsHtml}
-          ${S.jtab !== "map" ? `<div class="jacc-bar"><small class="muted">Tap any dashboard card to expand or collapse</small><div><button type="button" class="link" data-act="jtoggleall" data-open="1">Expand all</button> · <button type="button" class="link" data-act="jtoggleall" data-open="0">Collapse all</button></div></div>` : ""}
+          ${S.jtab !== "map" ? `<div class="jacc-bar"><span class="jacc-bar-tip">${ico("sparkles", "sm")}<span>Tap any dashboard header to expand or collapse</span></span><div class="jacc-bar-btns"><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="1">Expand all</button><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="0">Collapse all</button></div></div>` : ""}
           ${tabBody}</div>`;
       };
 
@@ -3937,6 +4043,31 @@
           <a href="#/drills" class="nv${isStudy ? " on" : ""}">${ico("study")}<span>${t("study")}</span></a>
           <a href="#/chat" class="nv${rt === "chat" ? " on" : ""}">${ico("chat")}<span>${t("chat")}</span><span id="chatBadge" class="nv-badge" hidden></span></a>
           <a href="#/progress" class="nv${isJourney ? " on" : ""}">${ico("progress")}<span>${t("journey")}</span></a>`;
+        const topNav = $("#topNav");
+        if (topNav) {
+          topNav.innerHTML = `
+            <a href="#/home" class="${rt === "home" ? "on" : ""}">${ico("home", "sm")}<span>${t("home")}</span></a>
+            <a href="#/drills" class="${isStudy ? "on" : ""}">${ico("study", "sm")}<span>${t("study")}</span></a>
+            <a href="#/chat" class="${rt === "chat" ? "on" : ""}">${ico("chat", "sm")}<span>${t("chat")}</span></a>
+            <a href="#/progress" class="${isJourney ? "on" : ""}">${ico("progress", "sm")}<span>${t("journey")}</span></a>
+            ${Cloud.admin ? `<a href="#/admin" class="${rt === "admin" ? "on" : ""}">${ico("shield", "sm")}<span>Admin</span></a>` : ""}`;
+        }
+        const drawerNav = $("#drawerNav");
+        if (drawerNav) {
+          const dLinks = [
+            ["#/home", "home", t("home"), rt === "home"],
+            ["#/drills", "target", "Fast Drills", rt === "drills"],
+            ["#/practice", "study", "Practice", rt === "practice"],
+            ["#/mock", "clock", "Mock Exam", rt === "mock"],
+            ["#/cards", "sparkles", "Flashcards", rt === "cards"],
+            ["#/search", "search", "Search", rt === "search"],
+            ["#/chat", "chat", t("chat"), rt === "chat"],
+            ["#/progress", "progress", t("journey"), rt === "progress"],
+            ["#/saved", "bookmark", "Saved & Notes", rt === "saved"],
+          ];
+          if (Cloud.admin) dLinks.push(["#/admin", "shield", "Admin", rt === "admin"]);
+          drawerNav.innerHTML = dLinks.map(([href, ic, label, on]) => `<a href="${href}" class="${on ? "on" : ""}">${ico(ic, "sm")}<span>${esc(label)}</span></a>`).join("");
+        }
         const langCode = lang === "fil" ? "FIL" : "EN";
         const langFull = lang === "fil" ? "Filipino" : "English";
         $("#btnLang").innerHTML = `${ico("type", "sm")}<span class="tool-short">${langCode}</span><span class="nav-lbl">Language</span><span class="nav-lbl tool-sub">${langFull}</span><span class="drawer-chev" aria-hidden="true">&rsaquo;</span>`;
