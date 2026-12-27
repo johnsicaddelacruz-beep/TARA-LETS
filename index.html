@@ -1410,6 +1410,76 @@
       /* 4. Complete interactive states (disabled & tactile active) */
       button:disabled, .btn:disabled, .pill:disabled { opacity: 0.48; cursor: not-allowed; }
       button:not(:disabled):active, .btn:not(:disabled):active, .pill:not(:disabled):active { transform: translateY(1px); }
+      /* 5. ZERO box shadows anywhere in Light Theme (cards, syllabus, buttons, modals, drawers) */
+      :root:not([data-theme="dark"]) *,
+      :root:not([data-theme="dark"]) *::before,
+      :root:not([data-theme="dark"]) *::after,
+      :root[data-theme="light"] *,
+      :root[data-theme="light"] *::before,
+      :root[data-theme="light"] *::after { box-shadow: none !important; }
+      /* 6. Auto-fit button flex: 1 button fills 100%, multiple buttons split row evenly */
+      .row, .journey-save-actions, .poster-actions, .jhero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .journey-save { flex-direction: column; align-items: stretch; gap: 10px; }
+      .journey-save-actions, .jhero-actions { width: 100%; }
+      .row > .btn, .row > a.btn, .row > button:not(.link),
+      .journey-save-actions > .btn, .journey-save-actions > button,
+      .poster-actions > .btn, .poster-actions > button,
+      .jhero-actions > .btn, .jhero-actions > button {
+        flex: 1 1 0;
+        min-width: 112px;
+        justify-content: center;
+        text-align: center;
+      }
+      .ad-head .row, .row.m0 { width: auto; }
+      .ad-head .row > .btn { flex: none; min-width: 0; }
+      /* 7. Sleek compact Expand/Collapse bar & simplified Countdown */
+      .jacc-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 8px 0 10px;
+        padding: 0 2px;
+        background: transparent;
+        border: 0;
+      }
+      .jacc-bar-tip { font-size: 12px; font-weight: 500; color: var(--flat-muted); }
+      .jacc-seg {
+        display: inline-flex;
+        border: 1px solid var(--flat-border);
+        border-radius: 10px;
+        background: var(--flat-surface);
+        overflow: hidden;
+        margin-left: auto;
+      }
+      .jacc-seg .jacc-ctl {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        min-height: 30px;
+        padding: 4px 11px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .jacc-seg .jacc-ctl + .jacc-ctl { border-left: 1px solid var(--flat-border); }
+      .lx-simple { display: grid; gap: 12px; }
+      .lx-count-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--flat-bg);
+        border: 1px solid var(--flat-border);
+      }
+      .lx-count-num { display: flex; align-items: baseline; gap: 8px; }
+      .lx-count-num b { font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+      .lx-count-num span { font-size: 12.5px; color: var(--flat-muted); font-weight: 600; }
+      .lx-date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .lx-date-row input[type="date"] { flex: 1 1 140px; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--flat-border); background: var(--flat-bg); color: var(--flat-text); font: inherit; font-size: 13px; }
       @media print {        .top, .bottom, .jtools, .jtabs, .journey-save, .btn, .sticky-next, .cookie-bar { display: none !important; }
         body { background: #fff !important; color: #000 !important; }
         .card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
@@ -2406,12 +2476,10 @@
       }
       const syncBadges = () => {
         const b = $("#btnBadges");
-        if (!b) return;
-        b.hidden = !location.hash.startsWith("#/progress");
+        if (b) b.hidden = true;
         const list = getBadges(), unlocked = list.filter((x) => x.on).length;
-        const cnt = $("#badgeCount");
+        const cnt = $("#jBadgeCnt");
         if (cnt) cnt.textContent = `${unlocked}/${list.length}`;
-        b.classList.toggle("has-unlocked", unlocked > 0);
       };
       A.badges = () => {
         const list = getBadges(), unlocked = list.filter((x) => x.on).length, pctAll = pct(unlocked, list.length);
@@ -3065,24 +3133,20 @@
         const examPicker = () => {
           const now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1;
           const presets = [];
-          for (let y = cy; y <= cy + 2 && presets.length < 3; y++) {
-            for (const [m, d, lab] of [[3, 15, `Mar ${y} LET`], [9, 20, `Sep ${y} LET`]]) {
+          for (let y = cy; y <= cy + 2 && presets.length < 2; y++) {
+            for (const [m, d, lab] of [[3, 15, `Mar ${y}`], [9, 20, `Sep ${y}`]]) {
               if (y > cy || m > cm) presets.push([`${y}-${pad(m)}-${pad(d)}`, lab]);
-              if (presets.length >= 3) break;
+              if (presets.length >= 2) break;
             }
           }
-          const [ey, em, ed] = exam ? exam.split("-").map(Number) : [0, 0, 0];
-          const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-          const maxD = ey && em ? new Date(ey, em, 0).getDate() : 31;
-          return `<div class="lx-presets">${presets.map(([val, lab]) => `<button type="button" class="pill${exam === val ? " on" : ""}" style="padding:5px 11px;font-size:12px" data-act="exampreset" data-v="${val}">${lab}</button>`).join("")}${exam ? `<button type="button" class="pill" style="padding:5px 11px;font-size:12px" data-act="clearexamdate">Clear</button>` : ""}</div>
-            <div class="lx-selects">
-              <select aria-label="Exam month" data-chg="examdatepart" data-part="m"><option value="">Month</option>${months.map((mn, i) => `<option value="${i + 1}"${sel(em, i + 1)}>${mn}</option>`).join("")}</select>
-              <select aria-label="Exam day" data-chg="examdatepart" data-part="d"><option value="">Day</option>${Array.from({ length: maxD }, (_, i) => `<option value="${i + 1}"${sel(ed, i + 1)}>${i + 1}</option>`).join("")}</select>
-              <select aria-label="Exam year" data-chg="examdatepart" data-part="y"><option value="">Year</option>${[cy, cy + 1, cy + 2, cy + 3].map((yr) => `<option value="${yr}"${sel(ey, yr)}>${yr}</option>`).join("")}</select>
-            </div>`;
+          return `<div class="lx-date-row">
+            ${presets.map(([val, lab]) => `<button type="button" class="pill${exam === val ? " on" : ""}" style="padding:5px 10px;font-size:12px" data-act="exampreset" data-v="${val}">${lab}</button>`).join("")}
+            <input type="date" aria-label="LET exam date" value="${esc(exam)}" data-chg="examdate">
+            ${exam ? `<button type="button" class="pill" style="padding:5px 10px;font-size:12px" data-act="clearexamdate">Clear</button>` : ""}
+          </div>`;
         };
 
-        const jCard = (title, sub, badge, body, opts = {}) => `<details class="card jacc${opts.span2 ? " span2" : ""}"${opts.open ? " open" : ""}>
+        const jCard = (title, sub, badge, body, opts = {}) => `<details class="card jacc${opts.span2 ? " span2" : ""}">
           <summary class="jacc-sum">
             <div class="jacc-title"><b>${title}</b>${sub ? `<small class="muted">${sub}</small>` : ""}</div>
             <div class="jacc-meta">${badge || ""}<span class="jmore-chev" aria-hidden="true">▾</span></div>
@@ -3096,9 +3160,9 @@
           const goalBadge = `<span class="chip sm ${todayN >= goal ? "ok" : ""}">${Math.min(todayN, goal)}/${goal} today</span>`;
           const weakBadge = `<span class="chip sm ${weakRows.length ? "bad" : "ok"}">${weakRows.length ? `${weakRows.length} weak` : "All good"}</span>`;
           tabBody = `<div class="journey-grid">
-            ${jCard(t("ready_t"), "Weighted from your recent sessions and mock exams", readyBadge, `<div class="ready-row"><div class="ring" style="--v:${acc}"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p><p class="muted" style="font-size:13px">${t("ready_note")}</p></div></div>`, { open: true })}
-            ${jCard(`${t("daily_goal")} &amp; Countdown`, "Track today’s target and days left until your LET", goalBadge, `<div class="row-h"><span class="muted" style="font-size:13px">Daily target</span><select data-chg="goal">${[5, 10, 20, 30, 50].map((n) => `<option value="${n}"${sel(goal, n)}>${n} items/day</option>`).join("")}</select></div>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayN, goal), goal)), `${Math.min(todayN, goal)}/${goal}`)}<div class="lx-hero"><b>${dLeft === null ? ico("calendar", "lg") : dLeft < 0 ? ico("hourglass", "lg") : dLeft === 0 ? ico("target", "lg") : dLeft}</b><span>${dLeft === null ? "Set your LET exam date" : dLeft < 0 ? "Date passed" : dLeft === 0 ? "Exam day!" : `day${dLeft === 1 ? "" : "s"} to go`}</span></div>${examPicker()}`, { open: true })}
-            ${jCard(t("weak"), `Topics below ${CFG.passingScore}% with at least 3 answers`, weakBadge, weakRows.length ? weakRows.map((r) => `<div class="rowl"><div><b>${esc(r.label)}</b><div class="muted" style="font-size:12px">${r.c}/${r.a} (${r.acc}%)</div></div><button class="btn sm primary" data-act="drilltopic" data-key="${esc(r.k)}">${t("drill_this")}</button></div>`).join("") : `<div class="empty-state"><p>${rows.length ? "No weak topics below passing mark." : "Complete a practice set or drill to detect weak topics."}</p><a class="btn sm primary" href="#/drills">${t("drills_t")}</a></div>`, { span2: true, open: weakRows.length > 0 })}
+            ${jCard(t("ready_t"), "Weighted from your recent sessions and mock exams", readyBadge, `<div class="ready-row"><div class="ring" style="--v:${acc}"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p><p class="muted" style="font-size:13px">${t("ready_note")}</p></div></div>`)}
+            ${jCard(`${t("daily_goal")} &amp; Countdown`, "Today’s target and days left until LET", goalBadge, `<div class="lx-simple"><div class="row-h"><span class="muted" style="font-size:13px">Daily target</span><select data-chg="goal">${[5, 10, 20, 30, 50].map((n) => `<option value="${n}"${sel(goal, n)}>${n} items/day</option>`).join("")}</select></div>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayN, goal), goal)), `${Math.min(todayN, goal)}/${goal}`)}<div class="lx-count-row"><div class="lx-count-num"><b>${dLeft === null ? "—" : dLeft < 0 ? "0" : dLeft}</b><span>${dLeft === null ? "Set your LET exam date" : dLeft < 0 ? "Exam date passed" : dLeft === 0 ? "Exam day!" : `day${dLeft === 1 ? "" : "s"} until LET`}</span></div></div>${examPicker()}</div>`)}
+            ${jCard(t("weak"), `Topics below ${CFG.passingScore}% with at least 3 answers`, weakBadge, weakRows.length ? weakRows.map((r) => `<div class="rowl"><div><b>${esc(r.label)}</b><div class="muted" style="font-size:12px">${r.c}/${r.a} (${r.acc}%)</div></div><button class="btn sm primary" data-act="drilltopic" data-key="${esc(r.k)}">${t("drill_this")}</button></div>`).join("") : `<div class="empty-state"><p>${rows.length ? "No weak topics below passing mark." : "Complete a practice set or drill to detect weak topics."}</p><a class="btn sm primary" href="#/drills">${t("drills_t")}</a></div>`, { span2: true })}
           </div>`;
         } else if (S.jtab === "analytics") {
           const calBody = `<div class="cal-wrap">
@@ -3107,19 +3171,19 @@
               <div class="cal-legend"><span><i></i>0</span><span><i class="on"></i>1–19</span><span><i class="hi"></i>20+</span><span><i class="today-dot"></i>Today</span></div>
             </div>`;
           tabBody = `<div class="journey-grid j-analytics">
-            ${jCard(t("trend"), "Last 10 sessions per category vs. passing mark", `<span class="chip sm">${(d.sess || []).length} sessions</span>`, trendSVG(), { open: true })}
-            ${jCard("Study Calendar (5 weeks)", `${items35} answered across the last 5 weeks`, `<span class="chip sm ${active35 ? "ok" : ""}">${active35} active day${active35 === 1 ? "" : "s"}</span>`, calBody, { open: true })}
-            ${jCard(t("by_cat"), "Overall correct rate per LET component", "", `<div class="cat-gauges">${[["GenEd", "#FACC15"], ["ProfEd", "#38BDF8"], ["EngMajor", "#4ADE80"]].map(([id, col]) => { const [a, c] = cats[id] || [0, 0], p = pct(c, a); return `<div class="cat-gauge" style="--gp:${a ? p : 0};--gc:${col}"><div class="cat-ring"><b>${a ? p + "%" : "—"}</b></div><div class="cat-meta"><b>${esc(Bank.catName(id))}</b><small>${a ? `${c}/${a}` : t("none_yet")}</small></div></div>`; }).join("")}</div>`, { open: true })}
-            ${jCard("LOTS vs HOTS", "Recall vs. higher-order analysis accuracy", "", `<div class="lv-grid">${lvHtml}</div>`, { open: true })}
-            ${jCard(t("by_topic"), "Sorted from lowest to highest accuracy", `<span class="chip sm">${rows.length} topics</span>`, rows.length ? `<div class="scroll-box">${rows.sort((a, b) => a.acc - b.acc).map((r) => bar(r.label, r.acc, `${r.c}/${r.a} (${r.acc}%)`)).join("")}</div>` : `<div class="empty-state"><p>Answer questions in Fast Drills or Practice to unlock your topic breakdown.</p><a class="btn sm primary" href="#/drills">Start Fast Drills</a></div>`, { open: true })}
-            ${jCard(t("mock_hist"), "Full timed mock exam scores & pass status", mocks.length ? `<span class="chip sm ${mockPassed ? "ok" : ""}">${mockPassed}/${mocks.length} passed</span>` : `<span class="chip sm">0 mocks</span>`, `<div class="scroll-box">${mockHistHtml}</div>`, { open: true })}
+            ${jCard(t("trend"), "Last 10 sessions per category vs. passing mark", `<span class="chip sm">${(d.sess || []).length} sessions</span>`, trendSVG())}
+            ${jCard("Study Calendar (5 weeks)", `${items35} answered across the last 5 weeks`, `<span class="chip sm ${active35 ? "ok" : ""}">${active35} active day${active35 === 1 ? "" : "s"}</span>`, calBody)}
+            ${jCard(t("by_cat"), "Overall correct rate per LET component", "", `<div class="cat-gauges">${[["GenEd", "#FACC15"], ["ProfEd", "#38BDF8"], ["EngMajor", "#4ADE80"]].map(([id, col]) => { const [a, c] = cats[id] || [0, 0], p = pct(c, a); return `<div class="cat-gauge" style="--gp:${a ? p : 0};--gc:${col}"><div class="cat-ring"><b>${a ? p + "%" : "—"}</b></div><div class="cat-meta"><b>${esc(Bank.catName(id))}</b><small>${a ? `${c}/${a}` : t("none_yet")}</small></div></div>`; }).join("")}</div>`)}
+            ${jCard("LOTS vs HOTS", "Recall vs. higher-order analysis accuracy", "", `<div class="lv-grid">${lvHtml}</div>`)}
+            ${jCard(t("by_topic"), "Sorted from lowest to highest accuracy", `<span class="chip sm">${rows.length} topics</span>`, rows.length ? `<div class="scroll-box">${rows.sort((a, b) => a.acc - b.acc).map((r) => bar(r.label, r.acc, `${r.c}/${r.a} (${r.acc}%)`)).join("")}</div>` : `<div class="empty-state"><p>Answer questions in Fast Drills or Practice to unlock your topic breakdown.</p><a class="btn sm primary" href="#/drills">Start Fast Drills</a></div>`)}
+            ${jCard(t("mock_hist"), "Full timed mock exam scores & pass status", mocks.length ? `<span class="chip sm ${mockPassed ? "ok" : ""}">${mockPassed}/${mocks.length} passed</span>` : `<span class="chip sm">0 mocks</span>`, `<div class="scroll-box">${mockHistHtml}</div>`)}
           </div>`;
         } else if (S.jtab === "map") {
           tabBody = syllabusHTML(d);
         } else if (S.jtab === "bank") {
           tabBody = `<div class="journey-grid">
-            ${jCard(t("mistakes_bank"), t("mis_desc", { n: CFG.mistakeStreakToClear }), `<span class="chip sm ${mis.length ? "bad" : "ok"}">${mis.length} items</span>`, mis.length ? `<button class="btn primary big" data-act="misdrill">${t("practice_mis")}</button>` : `<div class="empty-state"><p>No mistakes queued yet — missed items from drills and mock exams appear here automatically for spaced review.</p></div>`, { open: true })}
-            ${jCard(t("saved_questions"), "Review bookmarked items and personal study notes", `<span class="chip sm">${savedIds.length} saved</span>`, `<div class="row">${savedIds.length ? `<button class="btn primary" data-act="saveddrill">${t("practice_saved")}</button>` : ""}<a class="btn" href="#/saved">${ico("bookmark", "sm")} Manage Saved &amp; Notes</a></div>`, { open: true })}
+            ${jCard(t("mistakes_bank"), t("mis_desc", { n: CFG.mistakeStreakToClear }), `<span class="chip sm ${mis.length ? "bad" : "ok"}">${mis.length} items</span>`, mis.length ? `<button class="btn primary big" data-act="misdrill">${t("practice_mis")}</button>` : `<div class="empty-state"><p>No mistakes queued yet — missed items from drills and mock exams appear here automatically for spaced review.</p></div>`)}
+            ${jCard(t("saved_questions"), "Review bookmarked items and personal study notes", `<span class="chip sm">${savedIds.length} saved</span>`, `<div class="row">${savedIds.length ? `<button class="btn primary" data-act="saveddrill">${t("practice_saved")}</button>` : ""}<a class="btn" href="#/saved">${ico("bookmark", "sm")} Manage Saved &amp; Notes</a></div>`)}
             ${jCard("Offline Bank Status", "Download question banks to study without internet", `<span class="chip sm ${cachedN === Bank.topics.length ? "ok" : ""}">${cachedN}/${Bank.topics.length} cached</span>`, `<div class="row-h" style="margin-bottom:8px"><small class="muted">Tap Download all to save all topics on this device.</small><button class="btn sm primary" data-act="cacheoffline">${ico("download", "sm")} Download all</button></div><div class="offline-list">${Bank.topics.map((tp) => `<div class="offline-item${Bank.isCached(tp.key) ? " cached" : ""}"><span>${esc(tp.label)}</span><b>${Bank.isCached(tp.key) ? "Cached" : "Online"}</b></div>`).join("")}</div>`, { span2: true })}
           </div>`;
         } else {
@@ -3130,7 +3194,7 @@
               <button type="button" class="tool-btn${FX.on ? " active" : ""}" data-act="sfx"><b>${ico(FX.on ? "volume" : "mute", "sm")} Sound: ${FX.on ? "On" : "Off"}</b><span>Audio tones and haptics when answering questions.</span></button>
               <button type="button" class="tool-btn${FX.ambient ? " active" : ""}" data-act="noise"><b>${ico("cloud", "sm")} Noise: ${FX.ambient ? "On" : "Off"}</b><span>Soft ambient brown noise to block distractions.</span></button>
               <button type="button" class="tool-btn" data-act="ics"><b>${ico("calendar", "sm")} Reminders</b><span>Export a daily .ics calendar reminder until exam day.</span></button>
-            </div>`, { span2: true, open: true })}
+            </div>`, { span2: true })}
             ${jCard("Reading &amp; Accessibility", "Visual contrast, comfortable spacing, hotkeys, and print sheet", "", `<div class="jtools">
               <button type="button" class="tool-btn${hcOn ? " active" : ""}" data-act="pref" data-k="let_hc"><b>${ico("contrast", "sm")} High contrast${hcOn ? " (On)" : ""}</b><span>Boost visual contrast for sharper text readability.</span></button>
               <button type="button" class="tool-btn${dysOn ? " active" : ""}" data-act="pref" data-k="let_dys"><b>${ico("type", "sm")} Easy-read${dysOn ? " (On)" : ""}</b><span>Wider letter and line spacing for comfortable reading.</span></button>
@@ -3146,11 +3210,15 @@
           <section class="journey-save"><div><b>${Cloud.uid ? `Cloud Save · ${esc(Cloud.user?.email || "")}` : t("guest_note")}</b></div><div class="journey-save-actions">${Cloud.uid ? `<button class="btn sm primary" data-act="sync">${t("sync_now")}</button>` : Cloud.enabled() ? `<button class="btn sm primary" data-act="signin">${t("signin")}</button>` : ""}<button class="btn sm" data-act="export">${t("export_data")}</button><button class="btn sm bad" data-act="reset">${t("reset")}</button></div></section>`;
         }
 
+        const badgeList = getBadges(), unlockedBadges = badgeList.filter((x) => x.on).length;
         syncBadges();
         return `<div class="j-page"><header class="jhero">
             <div class="jhero-top">
               <div><h1>${t("prog_t")}</h1><p>${left ? `${left} more to reach today’s goal of ${goal}.` : "Today’s goal is complete."}</p></div>
-              <button class="btn accent sm" data-act="smartdaily">${ico("drills", "sm")} Smart Review</button>
+            </div>
+            <div class="jhero-actions">
+              <button type="button" class="btn accent sm" data-act="smartdaily">${ico("drills", "sm")} Smart Review</button>
+              <button type="button" class="btn sm badges-btn" data-act="badges">${ico("trophy", "sm")} Badges &amp; Milestones <span id="jBadgeCnt" class="badges-cnt">${unlockedBadges}/${badgeList.length}</span></button>
             </div>
             <div class="xp-bar"><div class="xp-top"><b>${xi.rank}</b><span>${xi.xp} XP</span></div><div class="xp-track"><i style="width:${xi.pct}%"></i></div></div>
             <div class="jweek">${week}</div>
@@ -3158,7 +3226,7 @@
           </header>
           <div class="stats4"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
           ${tabsHtml}
-          ${S.jtab !== "map" ? `<div class="jacc-bar"><span class="jacc-bar-tip">${ico("sparkles", "sm")}<span>Tap any dashboard header to expand or collapse</span></span><div class="jacc-bar-btns"><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="1">Expand all</button><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="0">Collapse all</button></div></div>` : ""}
+          ${S.jtab !== "map" ? `<div class="jacc-bar"><span class="jacc-bar-tip">Tap any card to open</span><div class="jacc-seg" role="group" aria-label="Expand or collapse all cards"><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="1">Expand all</button><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="0">Collapse all</button></div></div>` : ""}
           ${tabBody}</div>`;
       };
 
@@ -3185,6 +3253,7 @@
       };
       A.sfx = () => { FX.on = !FX.on; lsSet("let_sfx", FX.on); rerender(); };
       A.noise = () => FX.toggleNoise();
+      A.examdate = (el) => { Store.d.examDate = el.value || ""; Store.save(); rerender(); };
       A.exampreset = (el) => { Store.d.examDate = el.dataset.v || ""; Store.save(); rerender(); };
       A.examdatepart = (el) => {
         const now = new Date(), cur = Store.d.examDate ? Store.d.examDate.split("-").map(Number) : [now.getFullYear(), now.getMonth() + 1, 15];
