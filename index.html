@@ -1543,7 +1543,124 @@
         font-variant-numeric: slashed-zero tabular-nums;
       }
       .pr-note-box { width: 100%; max-width: 1080px; margin: 10px auto 0; padding: 12px 14px; border-radius: 14px; background: var(--flat-surface); border: 1.5px solid var(--flat-border); display: grid; gap: 8px; }
+      .pr-note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+      .pr-note-head b { font-size: 13.5px; }
       .pr-note-box textarea { width: 100%; min-height: 76px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; }
+      /* Floating / Draggable Insect-Style Scientific Calculator (Math & Science Presentation) */
+      .pr-calc {
+        position: fixed;
+        right: 16px;
+        bottom: 112px;
+        width: min(376px, calc(100vw - 20px));
+        max-height: calc(100svh - 130px);
+        overflow-y: auto;
+        z-index: 960;
+        border-radius: 18px;
+        background: var(--flat-surface);
+        border: 2px solid var(--flat-navy);
+        box-shadow: var(--flat-shadow-raised);
+        display: flex;
+        flex-direction: column;
+      }
+      :root[data-theme="dark"] .pr-calc { border-color: var(--flat-yellow); }
+      .pr-calc-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 9px 12px;
+        border-radius: 15px 15px 0 0;
+        background: #0F1B3D;
+        color: #FFFFFF;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+      .pr-calc-head:active { cursor: grabbing; }
+      .pr-calc-title { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--flat-yellow); white-space: nowrap; }
+      .pr-calc-hbtns { display: inline-flex; align-items: center; gap: 5px; }
+      .pr-calc-hbtn {
+        min-height: 28px;
+        padding: 3px 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.1);
+        color: #FFFFFF;
+        font: inherit;
+        font-size: 11.5px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .pr-calc-hbtn:hover { border-color: var(--flat-yellow); color: var(--flat-yellow); }
+      .pr-calc-hbtn.on { background: var(--flat-yellow); border-color: var(--flat-yellow); color: #101B3D; }
+      .pr-calc-body { padding: 10px; display: grid; gap: 8px; }
+      .pr-calc-scr {
+        padding: 9px 11px;
+        border-radius: 12px;
+        background: var(--flat-bg);
+        border: 1.5px solid var(--flat-border);
+        display: grid;
+        gap: 4px;
+      }
+      .pr-calc-scr:focus-within { border-color: var(--flat-yellow); }
+      .pr-calc-hist { display: grid; gap: 2px; max-height: 54px; overflow-y: auto; font-size: 11.5px; color: var(--flat-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .pr-calc-hist button { background: none; border: 0; padding: 1px 0; text-align: right; color: var(--flat-muted); font: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pr-calc-hist button:hover { color: var(--flat-text); }
+      .pr-calc-inp {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--flat-text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: slashed-zero tabular-nums;
+        padding: 2px 0;
+        outline: none;
+      }
+      .pr-calc-res {
+        text-align: right;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 20px;
+        font-weight: 900;
+        color: var(--flat-navy);
+        font-variant-numeric: slashed-zero tabular-nums;
+        min-height: 26px;
+        word-break: break-all;
+      }
+      :root[data-theme="dark"] .pr-calc-res { color: var(--flat-yellow); }
+      .pr-calc-res.err { font-size: 12.5px; font-weight: 700; color: var(--bad); }
+      .pr-calc-tpl { width: 100%; min-height: 34px; padding: 5px 10px; border-radius: 10px; border: 1px solid var(--flat-border); background: var(--flat-bg); color: var(--flat-text); font: inherit; font-size: 12px; font-weight: 600; margin: 0; }
+      .pr-calc-sci { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+      .pr-calc-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+      .pr-ck {
+        min-height: 34px;
+        padding: 4px 2px;
+        border-radius: 9px;
+        border: 1px solid var(--flat-border);
+        background: var(--flat-bg);
+        color: var(--flat-text);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .pr-calc-grid .pr-ck { min-height: 40px; font-size: 15px; font-weight: 800; }
+      .pr-ck:hover { border-color: var(--flat-yellow); background: var(--flat-soft); }
+      .pr-ck.op { background: var(--flat-soft); }
+      .pr-ck.eq { background: var(--flat-yellow); border-color: var(--flat-yellow); color: #101B3D; font-weight: 900; }
+      .pr-ck.clr { color: var(--bad); }
+      .pr-calc-tip { font-size: 11px; color: var(--flat-muted); text-align: center; margin: 0; line-height: 1.35; }
+      @media (max-width: 520px) {
+        .pr-calc { left: 10px; right: 10px; width: auto; bottom: 104px; }
+      }
       .pr-bottom { background: var(--flat-surface); border-top: 1px solid var(--flat-border); padding: 10px 18px max(12px, env(safe-area-inset-bottom)); display: grid; gap: 10px; }
       .pr-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; padding: 0; max-width: 1080px; width: 100%; margin: 0 auto; }
       .pr-tools .pr-btn { min-height: 36px; padding: 6px 12px; font-size: 12.5px; border-radius: 10px; }
@@ -4130,7 +4247,248 @@
       };
       window.addEventListener("hashchange", () => { window.TARA_CLOSE_PPT(); closePresent(); });
       /* Presentation screen (admins only) */
-      const PR = { mode: "practice", cat: "*", grps: [], keys: [], q: {}, n: 20, lv: "ALL", sec: 30, scale: 1, survival: true, lives: 5, streak: 0, crossMode: false, hideDone: true, showPad: false, pad: "", items: [], i: 0, show: false, pick: null, x: {}, ans: {}, flag: {}, left: 0, timer: 0, paused: false, usedKeys: [] };
+      const PR = { mode: "practice", cat: "*", grps: [], keys: [], q: {}, n: 20, lv: "ALL", sec: 30, scale: 1, survival: true, lives: 5, streak: 0, crossMode: false, hideDone: true, showPad: false, showCalc: false, calc: { expr: "", ans: 0, deg: true, hist: [], x: null, y: null }, pad: "", items: [], i: 0, show: false, pick: null, x: {}, ans: {}, flag: {}, left: 0, timer: 0, paused: false, usedKeys: [] };
+      const PR_MATH_SCI_RE = /\b(math|maths|mathematics|mathmajor|genmath|science|sciences|sciencemajor|scimajor|biosci|physci|physics|chemistry|biology|algebra|geometry|trigonometry|calculus|statistics|earth science|astronomy|natural science|physical science)\b/i;
+      const prIsMathSci = (q) => {
+        if (!q) return false;
+        const tp = Bank.topic(q.f) || {};
+        const scope = [tp.cat, tp.group || tp.label].filter(Boolean).join(" ").replace(/[-_/]+/g, " ");
+        return PR_MATH_SCI_RE.test(scope);
+      };
+      /* Insect-inspired offline Scientific Calculator & Unit Conversion engine (Math & Science) */
+      const PR_UNITS = {
+        mm: ["len", 1e-3], cm: ["len", 1e-2], m: ["len", 1], meter: ["len", 1], meters: ["len", 1], km: ["len", 1e3], in: ["len", 0.0254], inch: ["len", 0.0254], ft: ["len", 0.3048], yd: ["len", 0.9144], mi: ["len", 1609.344],
+        mg: ["mass", 1e-6], g: ["mass", 1e-3], gram: ["mass", 1e-3], grams: ["mass", 1e-3], kg: ["mass", 1], kgs: ["mass", 1], oz: ["mass", 0.028349523125], lb: ["mass", 0.45359237], lbs: ["mass", 0.45359237], ton: ["mass", 1000],
+        ml: ["vol", 1e-3], cc: ["vol", 1e-3], l: ["vol", 1], liter: ["vol", 1], liters: ["vol", 1], cup: ["vol", 0.2365882365], floz: ["vol", 0.02957352956], gal: ["vol", 3.785411784],
+        ms: ["time", 1e-3], s: ["time", 1], sec: ["time", 1], min: ["time", 60], mins: ["time", 60], h: ["time", 3600], hr: ["time", 3600], hrs: ["time", 3600], day: ["time", 86400], days: ["time", 86400],
+        "m/s": ["spd", 1], "m/sec": ["spd", 1], "km/h": ["spd", 1 / 3.6], "km/hr": ["spd", 1 / 3.6], kph: ["spd", 1 / 3.6], mph: ["spd", 0.44704],
+        deg: ["ang", Math.PI / 180], "°": ["ang", Math.PI / 180], rad: ["ang", 1],
+        j: ["eng", 1], kj: ["eng", 1000], cal: ["eng", 4.184], kcal: ["eng", 4184],
+        pa: ["prs", 1], kpa: ["prs", 1000], atm: ["prs", 101325],
+        cm2: ["area", 1e-4], "cm^2": ["area", 1e-4], m2: ["area", 1], "m^2": ["area", 1], sqm: ["area", 1], km2: ["area", 1e6], "km^2": ["area", 1e6], ha: ["area", 1e4],
+        c: ["temp", 1], "°c": ["temp", 1], celsius: ["temp", 1], f: ["temp", 2], "°f": ["temp", 2], fahrenheit: ["temp", 2], k: ["temp", 3], kelvin: ["temp", 3],
+      };
+      const prFmtNum = (v) => {
+        if (!Number.isFinite(v)) return null;
+        if (v === 0) return "0";
+        const a = Math.abs(v);
+        if (a >= 1e12 || (a > 0 && a < 1e-6)) return v.toExponential(6).replace(/\.?0+e/, "e");
+        return String(Number(v.toPrecision(12)));
+      };
+      function prSciEval(raw, degMode = true, ansVal = 0) {
+        const s = String(raw || "").trim();
+        if (!s) return { ok: true, text: "", num: ansVal };
+        const convM = s.match(/^(.+?)\s*(?:->|→|➞|\bto\b)\s*([°a-zA-Z][a-zA-Z0-9/^°]*)$/i);
+        if (convM) {
+          const left = convM[1].trim(), toRaw = convM[2].trim(), toK = toRaw.toLowerCase();
+          const uM = left.match(/^(.+?)\s*([°a-zA-Z][a-zA-Z0-9/^°]*)$/);
+          if (!uM) return { err: "Use format: 100 C -> F or 72 km/h -> m/s" };
+          const fromRaw = uM[2].trim(), fromK = fromRaw.toLowerCase();
+          const uFrom = PR_UNITS[fromK], uTo = PR_UNITS[toK];
+          if (!uFrom || !uTo) return { err: `Unknown unit: ${!uFrom ? fromRaw : toRaw}` };
+          if (uFrom[0] !== uTo[0]) return { err: `Cannot convert ${fromRaw} to ${toRaw}` };
+          const base = prSciEval(uM[1], degMode, ansVal);
+          if (base.err) return base;
+          let out;
+          if (uFrom[0] === "temp") {
+            const cVal = uFrom[1] === 1 ? base.num : uFrom[1] === 2 ? (base.num - 32) * 5 / 9 : base.num - 273.15;
+            out = uTo[1] === 1 ? cVal : uTo[1] === 2 ? cVal * 9 / 5 + 32 : cVal + 273.15;
+          } else out = (base.num * uFrom[1]) / uTo[1];
+          const lbl = uTo[0] === "temp" ? (uTo[1] === 1 ? "°C" : uTo[1] === 2 ? "°F" : "K") : toRaw;
+          const f = prFmtNum(out);
+          return f === null ? { err: "Math error" } : { ok: true, num: out, text: `${f} ${lbl}` };
+        }
+        try {
+          let e = s.replace(/×|·/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/π/g, "pi").replace(/²/g, "^2").replace(/³/g, "^3");
+          e = e.replace(/(\d+(?:\.\d+)?)\s*%\s*of\s*([+\-]?(?:\d+(?:\.\d+)?|\([^()]+\)))/gi, "(($1/100)*($2))");
+          e = e.replace(/√\s*\(/g, "sqrt(").replace(/√\s*(\d+(?:\.\d+)?)/g, "sqrt($1)");
+          e = e.replace(/(\d+(?:\.\d+)?)\s*(?:°|\bdeg\b)/gi, degMode ? "($1)" : "(($1)*pi/180)");
+          e = e.replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)");
+          e = e.replace(/(\d+|\([^()]+\))!/g, "fact($1)");
+          e = e.replace(/(\d)(?=\s*(?:\(|pi\b|e(?![+\-]?\d)\b|ans\b|sqrt|cbrt|sin|cos|tan|asin|acos|atan|csc|sec|cot|log|ln|abs|exp|fact|gcd|gcf|lcm|mean|avg|median|nCr|nPr))/gi, "$1*");
+          e = e.replace(/\)(?=\s*(?:\(|\d|pi\b|sqrt|sin|cos|tan|log|ln))/gi, ")*");
+          e = e.replace(/\^/g, "**");
+          const allow = new Set(["sin", "cos", "tan", "asin", "acos", "atan", "csc", "sec", "cot", "sinh", "cosh", "tanh", "sqrt", "cbrt", "abs", "log", "log10", "ln", "exp", "floor", "ceil", "round", "pow", "gcd", "gcf", "lcm", "mean", "avg", "median", "min", "max", "fact", "ncr", "npr", "tocelsius", "tofahrenheit", "pi", "e", "g", "c", "ans", "infinity", "nan"]);
+          const ids = e.replace(/\b\d+(?:\.\d+)?e[+\-]?\d+\b/gi, "").match(/[a-zA-Z_]\w*/g) || [];
+          for (const id of ids) {
+            if (!allow.has(id.toLowerCase())) return { err: `Unknown: ${id}` };
+          }
+          if (/[^0-9a-zA-Z_+\-*/%.,()\s]/.test(e)) return { err: "Invalid character" };
+          const toR = (x) => (degMode ? (x * Math.PI) / 180 : x);
+          const fromR = (x) => (degMode ? (x * 180) / Math.PI : x);
+          const fact = (n) => { const k = Math.round(n); if (k < 0 || k > 170) return NaN; let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
+          const gcd2 = (a, b) => { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b) { const t = b; b = a % b; a = t; } return a; };
+          const nCrFn = (n, r) => (r < 0 || r > n ? 0 : fact(n) / (fact(r) * fact(n - r)));
+          const nPrFn = (n, r) => (r < 0 || r > n ? 0 : fact(n) / fact(n - r));
+          const env = {
+            pi: Math.PI, e: Math.E, g: 9.80665, c: 299792458, ans: Number(ansVal) || 0,
+            sin: (x) => Math.sin(toR(x)), cos: (x) => Math.cos(toR(x)), tan: (x) => Math.tan(toR(x)),
+            asin: (x) => fromR(Math.asin(x)), acos: (x) => fromR(Math.acos(x)), atan: (x) => fromR(Math.atan(x)),
+            csc: (x) => 1 / Math.sin(toR(x)), sec: (x) => 1 / Math.cos(toR(x)), cot: (x) => 1 / Math.tan(toR(x)),
+            sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+            sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, exp: Math.exp, pow: Math.pow,
+            log: Math.log10, log10: Math.log10, ln: Math.log,
+            floor: Math.floor, ceil: Math.ceil, round: (x, d = 0) => { const f = 10 ** d; return Math.round(x * f) / f; },
+            fact, min: Math.min, max: Math.max,
+            gcd: (...a) => a.reduce((x, y) => gcd2(x, y)), gcf: (...a) => a.reduce((x, y) => gcd2(x, y)),
+            lcm: (...a) => a.reduce((x, y) => Math.abs(Math.round(x) * Math.round(y)) / (gcd2(x, y) || 1)),
+            mean: (...a) => a.reduce((x, y) => x + y, 0) / a.length, avg: (...a) => a.reduce((x, y) => x + y, 0) / a.length,
+            median: (...a) => { const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; },
+            ncr: nCrFn, npr: nPrFn,
+            tocelsius: (f) => ((f - 32) * 5) / 9, tofahrenheit: (c) => (c * 9) / 5 + 32,
+          };
+          e = e.replace(/\b\d+(?:\.\d+)?e[+\-]?\d+\b|\b([a-zA-Z_]\w*)\b/gi, (m, id) => (id && env[id.toLowerCase()] !== undefined ? id.toLowerCase() : m));
+          const ks = Object.keys(env), vs = Object.values(env);
+          const val = Function(...ks, `"use strict"; return (${e});`)(...vs);
+          const text = prFmtNum(val);
+          if (text === null) return { err: "Undefined / Division by 0" };
+          return { ok: true, num: val, text };
+        } catch (_) {
+          return { err: "Incomplete or invalid formula" };
+        }
+      }
+      const PR_CALC_TPLS = [
+        ["Percentage: 15% of 800", "15% of 800"],
+        ["Percent Change: (New−Old)/Old×100", "((90 - 75) / 75) * 100"],
+        ["Simple Interest (I = P·r·t)", "10000 * 0.05 * 2"],
+        ["Compound Amount P(1+r)^t", "10000 * (1 + 0.05)^2"],
+        ["Pythagorean c = √(a² + b²)", "sqrt(3^2 + 4^2)"],
+        ["Circle Area (π·r²)", "pi * 5^2"],
+        ["Triangle Area (0.5·b·h)", "0.5 * 10 * 6"],
+        ["Mean / Average", "mean(80, 85, 90)"],
+        ["GCF / GCD", "gcd(24, 36)"],
+        ["LCM", "lcm(12, 18)"],
+        ["Combinations nCr(n, r)", "nCr(10, 3)"],
+        ["Permutations nPr(n, r)", "nPr(10, 3)"],
+        ["Temp: °C → °F (Insect)", "37 C -> F"],
+        ["Temp: °F → °C (Insect)", "98.6 F -> C"],
+        ["Speed: km/h → m/s (Insect)", "72 km/h -> m/s"],
+        ["Length: ft → cm (Insect)", "5 ft -> cm"],
+        ["Mass: lb → kg (Insect)", "10 lb -> kg"],
+        ["Force (F = m·g)", "10 * 9.8"],
+      ];
+      function prCalcHTML() {
+        const c = PR.calc, ev = prSciEval(c.expr, c.deg, c.ans);
+        const posStyle = c.x !== null && c.y !== null ? ` style="left:${c.x}px;top:${c.y}px;right:auto;bottom:auto"` : "";
+        const sciKeys = [
+          ["sin(", "sin"], ["cos(", "cos"], ["tan(", "tan"], ["sqrt(", "√"], ["^2", "x²"], ["^", "xʸ"],
+          ["log(", "log"], ["ln(", "ln"], ["pi", "π"], ["e", "e"], ["(", "("], [")", ")"],
+          ["% of ", "% of"], ["!", "n!"], [" -> ", "→ unit"], ["ans", "Ans"], ["gcd(", "GCF"], ["lcm(", "LCM"],
+        ];
+        const numKeys = [
+          ["7", "7", ""], ["8", "8", ""], ["9", "9", ""], [" / ", "÷", "op"], ["BS", "⌫", "clr"],
+          ["4", "4", ""], ["5", "5", ""], ["6", "6", ""], [" * ", "×", "op"], ["AC", "C", "clr"],
+          ["1", "1", ""], ["2", "2", ""], ["3", "3", ""], [" - ", "−", "op"], [", ", ",", "op"],
+          ["0", "0", ""], [".", ".", ""], [" * 10^", "×10ⁿ", "op"], [" + ", "+", "op"], ["EQ", "=", "eq"],
+        ];
+        return `<aside id="prCalcPop" class="pr-calc" aria-label="Scientific Calculator"${posStyle}>
+          <div class="pr-calc-head" data-cdrag>
+            <span class="pr-calc-title">🧮 Sci Calc · Insect</span>
+            <div class="pr-calc-hbtns">
+              <button type="button" class="pr-calc-hbtn${c.deg ? " on" : ""}" data-cact="deg" title="Toggle Degrees / Radians">${c.deg ? "DEG" : "RAD"}</button>
+              <button type="button" class="pr-calc-hbtn" data-cact="topad" title="Insert formula & answer into Scratchpad">↘ Pad</button>
+              <button type="button" class="pr-calc-hbtn" data-pr="calc" aria-label="Close calculator">✕</button>
+            </div>
+          </div>
+          <div class="pr-calc-body">
+            <div class="pr-calc-scr">
+              <div id="prCalcHist" class="pr-calc-hist">${c.hist.slice(-3).map((h) => `<button type="button" data-chist="${esc(h.e)}" title="Reuse">${esc(h.e)} = <b>${esc(h.r)}</b></button>`).join("")}</div>
+              <input id="prCalcInp" class="pr-calc-inp" type="text" value="${esc(c.expr)}" placeholder="sqrt(3^2+4^2), 15% of 800, 37 C -> F" autocomplete="off" spellcheck="false" aria-label="Formula expression">
+              <div id="prCalcRes" class="pr-calc-res${ev.err && c.expr ? " err" : ""}">${c.expr ? (ev.ok ? "= " + esc(ev.text) : esc(ev.err)) : "= " + esc(prFmtNum(c.ans) || "0")}</div>
+            </div>
+            <select id="prCalcTpl" class="pr-calc-tpl" aria-label="Quick LET formula template">
+              <option value="">✨ Quick LET Formula / Unit Conversion…</option>
+              ${PR_CALC_TPLS.map(([lbl, ex]) => `<option value="${esc(ex)}">${esc(lbl)}</option>`).join("")}
+            </select>
+            <div class="pr-calc-sci">${sciKeys.map(([ins, lbl]) => `<button type="button" class="pr-ck" data-ck="${esc(ins)}">${lbl}</button>`).join("")}</div>
+            <div class="pr-calc-grid">${numKeys.map(([ins, lbl, cls]) => `<button type="button" class="pr-ck ${cls}" data-ck="${esc(ins)}">${lbl}</button>`).join("")}</div>
+            <p class="pr-calc-tip">Drag header to move · Supports units like <code>72 km/h -&gt; m/s</code> or <code>100 C -&gt; F</code></p>
+          </div>
+        </aside>`;
+      }
+      function prCalcSync() {
+        const inp = $("#prCalcInp"), resEl = $("#prCalcRes"), histEl = $("#prCalcHist");
+        if (!inp || !resEl) return;
+        const c = PR.calc, ev = prSciEval(c.expr, c.deg, c.ans);
+        if (inp.value !== c.expr) inp.value = c.expr;
+        resEl.classList.toggle("err", !!(ev.err && c.expr));
+        resEl.textContent = c.expr ? (ev.ok ? "= " + ev.text : ev.err) : "= " + (prFmtNum(c.ans) || "0");
+        if (histEl) histEl.innerHTML = c.hist.slice(-3).map((h) => `<button type="button" data-chist="${esc(h.e)}" title="Reuse">${esc(h.e)} = <b>${esc(h.r)}</b></button>`).join("");
+      }
+      function prCalcWire(root) {
+        const pop = root?.querySelector("#prCalcPop"); if (!pop) return;
+        const inp = pop.querySelector("#prCalcInp"), tpl = pop.querySelector("#prCalcTpl"), head = pop.querySelector("[data-cdrag]");
+        const commit = () => {
+          const c = PR.calc, ev = prSciEval(c.expr, c.deg, c.ans);
+          if (!ev.ok || !c.expr.trim()) return prCalcSync();
+          c.ans = ev.num;
+          c.hist.push({ e: c.expr.trim(), r: ev.text });
+          if (c.hist.length > 20) c.hist = c.hist.slice(-20);
+          c.expr = ev.text.split(" ")[0];
+          prCalcSync();
+        };
+        if (inp) {
+          inp.oninput = () => { PR.calc.expr = inp.value; prCalcSync(); };
+          inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } else if (e.key === "Escape") { e.preventDefault(); PR.showCalc = false; prDraw(); } };
+        }
+        if (tpl) {
+          tpl.onchange = () => {
+            if (!tpl.value) return;
+            PR.calc.expr = tpl.value;
+            tpl.value = "";
+            prCalcSync();
+            inp?.focus();
+          };
+        }
+        pop.onclick = (e) => {
+          const bPr = e.target.closest("[data-pr]"); if (bPr) return;
+          e.stopPropagation();
+          const hBtn = e.target.closest("[data-chist]");
+          if (hBtn) { PR.calc.expr = hBtn.dataset.chist; prCalcSync(); inp?.focus(); return; }
+          const actBtn = e.target.closest("[data-cact]");
+          if (actBtn) {
+            const act = actBtn.dataset.cact;
+            if (act === "deg") { PR.calc.deg = !PR.calc.deg; actBtn.textContent = PR.calc.deg ? "DEG" : "RAD"; actBtn.classList.toggle("on", PR.calc.deg); prCalcSync(); return; }
+            if (act === "topad") {
+              const c = PR.calc, ev = prSciEval(c.expr, c.deg, c.ans);
+              const line = c.expr.trim() && ev.ok ? `${c.expr.trim()} = ${ev.text}` : c.hist.length ? `${c.hist.at(-1).e} = ${c.hist.at(-1).r}` : "";
+              if (!line) return toast("Solve a formula first.");
+              PR.pad = PR.pad ? `${PR.pad}\n${line}` : line;
+              const padEl = $("#prPad");
+              if (padEl) padEl.value = PR.pad;
+              else { PR.showPad = true; prDraw(); }
+              toast("Added to Scratchpad!");
+              return;
+            }
+          }
+          const kBtn = e.target.closest("[data-ck]");
+          if (!kBtn) return;
+          const k = kBtn.dataset.ck;
+          if (k === "AC") PR.calc.expr = "";
+          else if (k === "BS") PR.calc.expr = PR.calc.expr.slice(0, -1);
+          else if (k === "EQ") { commit(); return; }
+          else PR.calc.expr += k;
+          prCalcSync();
+          inp?.focus();
+        };
+        if (head) {
+          head.onpointerdown = (e) => {
+            if (e.target.closest("button")) return;
+            const r = pop.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+            head.setPointerCapture?.(e.pointerId);
+            const move = (ev) => {
+              const x = Math.max(8, Math.min(window.innerWidth - r.width - 8, ev.clientX - dx));
+              const y = Math.max(8, Math.min(window.innerHeight - 60, ev.clientY - dy));
+              PR.calc.x = Math.round(x); PR.calc.y = Math.round(y);
+              pop.style.left = PR.calc.x + "px"; pop.style.top = PR.calc.y + "px";
+              pop.style.right = "auto"; pop.style.bottom = "auto";
+            };
+            const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+            window.addEventListener("pointermove", move);
+            window.addEventListener("pointerup", up);
+          };
+        }
+      }
       const prDoneGet = () => lsGet("let_pr_done", { cat: [], grp: [], key: [] });
       const prDoneSave = (d) => lsSet("let_pr_done", d);
       const prAnsGet = () => lsGet("let_pr_ans", []);
@@ -4242,8 +4600,13 @@
             ${PR.show ? `<div class="pr-why-box"><div class="pr-why-head">${ico("check", "sm")} <b>Correct Answer: ${"ABCD"[it.ord.indexOf(it.q.a)]}. ${esc(it.q.o[it.q.a])}</b></div>${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}${cleanRat ? `<p class="pr-why">${esc(cleanRat)}</p>` : ""}</div>` : ""}
           </section>`;
         }
+        const isMathSci = !end && !!it && prIsMathSci(it.q);
         const savedQNote = !end && it ? (prNotesGet()[it.q.id] || "") : "";
         const padHtml = !end && PR.showPad && it ? `<div class="pr-note-box">
+          <div class="pr-note-head">
+            <b>Notes &amp; Formula Scratchpad</b>
+            ${isMathSci ? prBtn("calc", PR.showCalc ? "🧮 Hide Sci Calc" : "🧮 Scientific Calculator", PR.showCalc ? "on" : "") : ""}
+          </div>
           <div class="grid2">
             <label>Question Note (saved for this item)<textarea id="prQNote" placeholder="Add presenter note or explanation…" oninput="prSaveNote('${esc(it.q.id)}',this.value)">${esc(savedQNote)}</textarea></label>
             <label>Formula / Scratchpad Notepad<textarea id="prPad" placeholder="Write formulas, steps, or solutions live on screen…" oninput="prSavePad(this.value)">${esc(PR.pad)}</textarea></label>
@@ -4258,6 +4621,7 @@
           !cards && !mock && !PR.show ? prBtn("hint", `${ico("bulb", "sm")} Hint`) : "",
           prBtn("markq", curMarkedAns ? "✓ Answered" : "✓ Mark Answered", curMarkedAns ? "on" : ""),
           prBtn("pad", PR.showPad ? "Hide Notepad" : "📝 Note & Pad", PR.showPad ? "on" : ""),
+          isMathSci ? prBtn("calc", PR.showCalc ? "🧮 Calc: On" : "🧮 Sci Calc", PR.showCalc ? "on" : "") : "",
           mock ? prBtn("flag", PR.flag[PR.i] ? "⚑ Unflag" : "⚑ Flag", PR.flag[PR.i] ? "on" : "") + prBtn("grid", PR.grid ? "Hide Grid" : "Item Grid") + prBtn("submit", "Submit", "main") : "",
           cards ? prBtn("again", "Again later") : "",
           prBtn("shuf", `${ico("shuffle", "sm")} Shuffle`),
@@ -4268,7 +4632,8 @@
           ${end ? "" : prBtn("skip", "Skip ⏭")}
           ${end || mock ? "" : prBtn("show", cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Reveal Answer"), "pr-reveal")}
           ${end ? prBtn("new", "New Set", "pr-reveal") : prBtn("next", PR.i === PR.items.length - 1 ? "Finish →" : "Next →", mock ? "pr-reveal" : "pr-next")}
-        </nav></div>`;
+        </nav></div>${isMathSci && PR.showCalc ? prCalcHTML() : ""}`;
+        if (isMathSci && PR.showCalc) prCalcWire(el);
       }
       function prRun() {
         clearInterval(PR.timer);
@@ -4305,7 +4670,7 @@
           }
           const qs = shuffle(pool).slice(0, needN);
           if (!qs.length) { toast("No questions match. Change the topic or reset Done."); return prDraw(); }
-          PR.items = qs.map(makeItem); PR.usedKeys = keys; PR.ans = {}; PR.flag = {}; PR.paused = false; PR.left = 0; PR.lives = 5; PR.streak = 0; PR.crossMode = false; PR.showPad = false;
+          PR.items = qs.map(makeItem); PR.usedKeys = keys; PR.ans = {}; PR.flag = {}; PR.paused = false; PR.left = 0; PR.lives = 5; PR.streak = 0; PR.crossMode = false; PR.showPad = false; PR.showCalc = false;
           if (PR.mode === "mock") { PR.left = Math.round(CFG.mock.minutes * 60 * qs.length / CFG.mock.items); prRun(); }
           prGo(0);
         } catch (_) { toast("Couldn't load questions. Check your connection and try again."); prDraw(); }
@@ -4359,6 +4724,7 @@
           prAnsSave(arr); return prDraw();
         }
         if (cmd === "pad") { PR.showPad = !PR.showPad; return prDraw(); }
+        if (cmd === "calc") { PR.showCalc = !PR.showCalc; return prDraw(); }
         if (cmd === "skip") return prGo(PR.i + 1);
         if (cmd === "zoom") { PR.scale = Math.max(0.8, Math.min(1.4, Math.round(((PR.scale || 1) + Number(a)) * 10) / 10)); return prDraw(); }
         if (cmd === "exit") return closePresent();
@@ -4424,7 +4790,7 @@
       }
       function prKey(e) {
         if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-        if (e.key === "Escape") return closePresent();
+        if (e.key === "Escape") { if (PR.showCalc) { PR.showCalc = false; return prDraw(); } return closePresent(); }
         if (!PR.items.length) return;
         const k = e.key.toLowerCase();
         if (k === "x" && PR.mode !== "cards" && PR.i < PR.items.length) { e.preventDefault(); return prAct("xmode"); }
