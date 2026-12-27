@@ -985,11 +985,11 @@
       .step-actions { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
       .step-h + .pills .pill { flex: 1 1 auto; justify-content: center; text-align: center; }
       .mode-seg-card { padding: 12px; }
-      .badges-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 11px; border-radius: 10px; border: 1.5px solid rgba(250, 204, 21, 0.65); background: rgba(250, 204, 21, 0.14); color: var(--flat-yellow); font-weight: 800; font-size: 12.5px; transition: background-color .15s, border-color .15s; }
+      .badges-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 6px 12px; border-radius: 10px; border: 1.5px solid rgba(250, 204, 21, 0.65); background: rgba(250, 204, 21, 0.14); color: var(--flat-yellow); font-weight: 800; font-size: 12.5px; line-height: 1.2; overflow: visible; transition: background-color .15s, border-color .15s; }
       .badges-btn:hover { background: rgba(250, 204, 21, 0.24); border-color: var(--flat-yellow); }
       .badges-btn.has-unlocked { background: rgba(250, 204, 21, 0.22); }
-      .badges-cnt { display: inline-flex; align-items: center; justify-content: center; padding: 1px 6px; border-radius: 99px; background: var(--flat-yellow); color: #101B3D; font-size: 11px; font-weight: 900; line-height: 1.3; }
-      @media (max-width: 420px) { .badges-btn > span:not(.badges-cnt) { display: none; } }
+      .badges-cnt { display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 2px 7px; border-radius: 99px; background: var(--flat-yellow); color: #101B3D; font-size: 11px; font-weight: 900; line-height: 1.25; }
+      @media (max-width: 520px) { .jhero-actions { flex-direction: column; } .jhero-actions > .btn { width: 100%; flex: none; } }
       #btnBadges[hidden] { display: none !important; }
       .jhelp { font-size: 12.5px; line-height: 1.45; margin: 10px 0 0; padding: 8px 11px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: #e2e8f0; }
 
@@ -1480,6 +1480,65 @@
       .lx-count-num span { font-size: 12.5px; color: var(--flat-muted); font-weight: 600; }
       .lx-date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
       .lx-date-row input[type="date"] { flex: 1 1 140px; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--flat-border); background: var(--flat-bg); color: var(--flat-text); font: inherit; font-size: 13px; }
+      /* Admin Overview scroll+slider, Mobile Student Cards, ITSM Tickets, Live Presentation Upgrades */
+      .ad-scroll { max-height: 270px; overflow-y: auto; padding-right: 4px; }
+      .ad-stu-grid { display: grid; gap: 10px; margin-top: 12px; }
+      @media (min-width: 720px) { .ad-stu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .ad-stu-card { padding: 14px; border-radius: 14px; background: var(--flat-surface); border: 1px solid var(--flat-border); display: grid; gap: 10px; }
+      .ad-stu-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+      .ad-stu-id { min-width: 0; }
+      .ad-stu-id button.link { font-size: 14.5px; font-weight: 800; text-align: left; padding: 0; }
+      .ad-stu-id small { display: block; font-size: 11.5px; color: var(--flat-muted); word-break: break-all; }
+      .ad-stu-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; border-radius: 10px; background: var(--flat-bg); border: 1px solid var(--flat-border); text-align: center; }
+      .ad-stu-metrics b { display: block; font-size: 14px; font-variant-numeric: tabular-nums; }
+      .ad-stu-metrics span { display: block; font-size: 11px; color: var(--flat-muted); }
+      .itsm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+      .itsm-edit-grid { display: grid; gap: 8px; margin-top: 10px; }
+      /* Live Presentation Upgrades */
+      .pr-mock-timer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        max-width: 860px;
+        margin: 0 auto 12px;
+        padding: 12px 18px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #0F1B3D 0%, #17275A 100%);
+        border: 2px solid var(--flat-yellow);
+        color: #FFFFFF;
+      }
+      .pr-mock-timer b { font-size: clamp(22px, 3vw, 30px); color: var(--flat-yellow); font-variant-numeric: slashed-zero tabular-nums; letter-spacing: 0.02em; }
+      .pr-mock-timer span { font-size: 12.5px; font-weight: 700; color: #CBD5E1; text-transform: uppercase; letter-spacing: 0.06em; }
+      .pr-hearts {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 99px;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1.5px solid rgba(239, 68, 68, 0.45);
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--flat-text);
+      }
+      .pr-hearts .pr-streak-tag { padding: 2px 7px; border-radius: 99px; background: var(--flat-yellow); color: #101B3D; font-size: 11px; font-weight: 900; }
+      .pr-btn.done-mark { opacity: 0.65; border-style: dashed; }
+      .pr-btn.done-mark::after { content: " ✓"; color: var(--ok); font-weight: 900; }
+      .pr-note-box { width: 100%; max-width: 860px; margin: 10px auto 0; padding: 12px 14px; border-radius: 14px; background: var(--flat-surface); border: 1.5px solid var(--flat-border); display: grid; gap: 8px; }
+      .pr-note-box textarea { width: 100%; min-height: 76px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; }
+      .pr-bottom { background: var(--flat-surface); border-top: 1px solid var(--flat-border); padding: 8px 14px max(10px, env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+      .pr-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 0; }
+      .pr-tools .pr-btn { min-height: 36px; padding: 6px 11px; font-size: 12.5px; border-radius: 10px; }
+      .pr-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 0; border-top: 0; background: transparent; }
+      .pr-nav .pr-btn { min-height: 42px; padding: 8px 16px; font-size: 14px; border-radius: 12px; }
+      @media (max-width: 600px) {
+        .pr-bottom { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
+        .pr-tools .pr-btn { flex: 1 1 auto; min-width: 0; padding: 6px 8px; font-size: 12px; }
+        .pr-nav { grid-template-columns: 1fr auto 1fr; }
+        .pr-nav .pr-btn { padding: 8px 10px; font-size: 13px; }
+      }
       @media print {        .top, .bottom, .jtools, .jtabs, .journey-save, .btn, .sticky-next, .cookie-bar { display: none !important; }
         body { background: #fff !important; color: #000 !important; }
         .card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
@@ -1996,7 +2055,12 @@
       const makeItem = (q) => ({ q, ord: q.fixed ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]) });
 
       const Bank = {
-        topics: [], cache: {}, cachedKeys: new Set(), version: "v1",
+        topics: [], cache: {}, cachedKeys: new Set(), fixes: {}, version: "v1",
+        applyFixes(qs) {
+          if (!Array.isArray(qs) || !Object.keys(this.fixes).length) return qs;
+          qs.forEach((q) => { const f = this.fixes[q.id]; if (f) Object.assign(q, f); });
+          return qs;
+        },
         async init() {
           let files = [];
           const syl = fetch("data/syllabus.json").then((r) => r.json()).catch(() => null), stored = IDB.keys();
@@ -2051,6 +2115,7 @@
           if (!forceNet) {
             const hit = await IDB.get(key);
             if (hit && hit.v === this.ver(key) && Array.isArray(hit.qs)) {
+              this.applyFixes(hit.qs);
               this.cache[key] = hit.qs; tp.n = hit.qs.length; this.cachedKeys.add(key); this.syncHeroCounter();
               return hit.qs;
             }
@@ -2063,6 +2128,7 @@
             text = await r.text();
           }
           const res = toQuestions(parseTsv(text), key);
+          this.applyFixes(res.qs);
           this.cache[key] = res.qs; tp.n = res.qs.length; this.cachedKeys.add(key);
           IDB.set(key, { v: ver, qs: res.qs });
           this.syncHeroCounter();
@@ -2078,6 +2144,7 @@
             for (const k of needIdb) {
               const hit = hits[k];
               if (hit && hit.v === this.ver(k) && Array.isArray(hit.qs)) {
+                this.applyFixes(hit.qs);
                 this.cache[k] = hit.qs; const tp = this.topic(k); if (tp) tp.n = hit.qs.length;
                 out[k] = hit.qs; done++;
               }
@@ -2139,8 +2206,17 @@
               F.getDoc(F.doc(db, "userAccess", this.uid)).catch(() => null),
               F.getDoc(F.doc(db, "accessRequests", this.uid)).catch(() => null),
             ]);
-            this.engMajorUnlocked = !!(accSnap && accSnap.exists() && accSnap.data().engMajorUnlocked === true);
-            this.accessReq = reqSnap && reqSnap.exists() ? reqSnap.data() : null;
+            const accData = accSnap && accSnap.exists() ? accSnap.data() : null;
+            const reqData = reqSnap && reqSnap.exists() ? reqSnap.data() : null;
+            this.engMajorUnlocked = !!(accData?.engMajorUnlocked === true || reqData?.status === "approved");
+            this.accessReq = reqData;
+            if (accData?.nudge?.id && accData.nudge.id !== lsGet("let_nudge_seen", "")) {
+              const nd = accData.nudge;
+              lsSet("let_nudge_seen", nd.id);
+              setTimeout(() => {
+                if (!dlgEl()?.open) modal("Message from Sir JC 💛", `<p style="font-size:14.5px;line-height:1.55;white-space:pre-wrap">${esc(nd.msg || "We miss you! Jump back in with a quick 10-item drill today.")}</p><div class="row mt12"><a class="btn primary" href="#/drills" data-act="mclose">Start Fast Drills</a><button type="button" class="btn" data-act="mclose">Close</button></div>`);
+              }, 900);
+            }
           } catch (_) { this.engMajorUnlocked = false; }
           return this.engMajorUnlocked;
         },
@@ -2169,6 +2245,13 @@
               if (!tp) Bank.topics.push((tp = { key, file: m.file, cat: "EngMajor", group: "English Majorship", label: key.split("--").pop().replace(/-/g, " ") }));
               tp.n = m.items; delete Bank.cache[key];
               if (m.at !== lsGet("let_p_" + key, 0)) { await IDB.set(key, null); lsSet("let_p_" + key, m.at); }
+            }
+          } catch (_) {}
+          try {
+            const fx = await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "config", "questionFixes"));
+            if (fx.exists() && fx.data().items) {
+              Bank.fixes = fx.data().items;
+              Object.values(Bank.cache).forEach((qs) => Bank.applyFixes(qs));
             }
           } catch (_) {}
           try {
@@ -3343,121 +3426,152 @@
         if (line) lines.push(line);
         return lines;
       }
+      const qotdUsedGet = () => lsGet("let_qotd_used", []);
+      const qotdMarkUsed = (id) => { if (!id) return; const a = qotdUsedGet(); if (!a.includes(id)) { a.push(id); lsSet("let_qotd_used", a); } };
+      async function pickFreshQotd(forceNext = false) {
+        const used = new Set(qotdUsedGet());
+        if (!forceNext && XT.qotd && !used.has(XT.qotd.id)) return XT.qotd;
+        const list = shuffle(Bank.topics.filter((x) => !isEngKey(x.key)));
+        for (const tp of list) {
+          const qs = await Bank.load(tp.key).catch(() => []);
+          const fresh = qs.filter((q) => !used.has(q.id) && q.id !== XT.qotd?.id);
+          if (fresh.length) { XT.qotd = fresh[Math.floor(Math.random() * fresh.length)]; return XT.qotd; }
+        }
+        return await ensureQotd();
+      }
+      function qotdMetaParts(q) {
+        const tp = Bank.topic(q.f);
+        const cat = tp ? Bank.catName(tp.cat) : "General Review";
+        const topic = tp?.group || tp?.label || q.f;
+        const sub = (tp?.group && tp?.label && tp.label !== tp.group) ? tp.label : (q.sub || "");
+        return { cat, topic, sub };
+      }
       function buildQotdPosterCanvas(q, theme = XT.posterTheme || "dark") {
         const size = 1080, cv = document.createElement("canvas");
         cv.width = cv.height = size;
         const ctx = cv.getContext("2d");
         const isLight = theme === "light";
-        const tp = Bank.topic(q.f);
-        const catLabel = tp ? Bank.catName(tp.cat) : "General Review";
-        const topicLabel = tp ? tp.label : q.f;
-        const metaRight = `${catLabel} • ${topicLabel}`;
+        const { cat, topic, sub } = qotdMetaParts(q);
+        const metaRight = [cat, topic, sub].filter(Boolean).join(" • ");
 
         const bg = ctx.createLinearGradient(0, 0, size, size);
-        if (isLight) { bg.addColorStop(0, "#F3F5FA"); bg.addColorStop(1, "#FFFFFF"); }
+        if (isLight) { bg.addColorStop(0, "#F3F5FB"); bg.addColorStop(1, "#FFFFFF"); }
         else { bg.addColorStop(0, "#0A1128"); bg.addColorStop(0.55, "#0F1B3D"); bg.addColorStop(1, "#121C3A"); }
         ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size);
 
         ctx.strokeStyle = isLight ? "#0F1B3D" : "rgba(250, 204, 21, 0.55)";
         ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.roundRect(24, 24, size - 48, size - 48, 32); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(22, 22, size - 44, size - 44, 30); ctx.stroke();
 
-        // Top Header: Left = TARA-LETS! By Sir JC, Right = Category + Topic
+        // Compact Top Header: Left = smaller TARA-LETS! by Sir JC, Right = Category + Topic + Subtopic (wraps up to 2 lines)
         ctx.textBaseline = "middle";
+        const brandX = 48, brandY = 44, brandW = 266, headH = 74;
         ctx.fillStyle = isLight ? "#0F1B3D" : "#FACC15";
-        ctx.beginPath(); ctx.roundRect(54, 48, 356, 62, 16); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(brandX, brandY, brandW, headH, 16); ctx.fill();
         ctx.fillStyle = isLight ? "#FACC15" : "#101B3D";
-        ctx.font = "900 26px Inter, system-ui, sans-serif";
+        ctx.font = "900 20px Inter, system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("TARA-LETS! By Sir JC", 232, 79);
+        ctx.fillText("TARA-LETS! by Sir JC", brandX + brandW / 2, brandY + headH / 2);
 
-        ctx.fillStyle = isLight ? "#ECEFF7" : "#1A2750";
-        ctx.strokeStyle = isLight ? "#D5DBEA" : "#2A3A68";
+        const metaX = brandX + brandW + 14, metaW = size - metaX - 48;
+        ctx.fillStyle = isLight ? "#E9EEF8" : "#19264D";
+        ctx.strokeStyle = isLight ? "#D2DAEC" : "#28396B";
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(426, 48, size - 480, 62, 16); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(metaX, brandY, metaW, headH, 16); ctx.fill(); ctx.stroke();
         ctx.fillStyle = isLight ? "#0F1B3D" : "#FACC15";
-        ctx.font = "800 21px Inter, system-ui, sans-serif";
-        ctx.textAlign = "right";
-        ctx.fillText(metaRight.slice(0, 44), size - 74, 80);
+        ctx.font = "800 20px Inter, system-ui, sans-serif";
+        const mLines = wrapCanvasLines(ctx, metaRight, metaW - 32).slice(0, 2);
+        ctx.textAlign = "left";
+        if (mLines.length === 1) {
+          ctx.fillText(mLines[0], metaX + 18, brandY + headH / 2);
+        } else {
+          ctx.fillText(mLines[0], metaX + 18, brandY + 25);
+          ctx.fillText(mLines[1], metaX + 18, brandY + 51);
+        }
 
-        // Main 3/4 Q&A Card
-        const cardX = 54, cardY = 132, cardW = size - 108, cardH = 772;
+        // Main Q&A Card (maximized height for larger question & options)
+        const cardX = 48, cardY = 136, cardW = size - 96, cardH = 796;
         ctx.fillStyle = isLight ? "#FFFFFF" : "#121C3A";
-        ctx.strokeStyle = isLight ? "#D5DBEA" : "#2A3A68";
+        ctx.strokeStyle = isLight ? "#D2DAEC" : "#28396B";
         ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 28); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 26); ctx.fill(); ctx.stroke();
 
-        // Question of the day pill/card
+        // Question of the Day badge
         ctx.fillStyle = "#FACC15";
-        ctx.beginPath(); ctx.roundRect(cardX + 34, cardY + 28, 310, 48, 24); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(cardX + 28, cardY + 22, 290, 44, 22); ctx.fill();
         ctx.fillStyle = "#101B3D";
-        ctx.font = "900 21px Inter, system-ui, sans-serif";
+        ctx.font = "900 19px Inter, system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("QUESTION OF THE DAY", cardX + 189, cardY + 52);
+        ctx.fillText("QUESTION OF THE DAY", cardX + 173, cardY + 44);
 
-        // Question inside a pill/card
-        ctx.font = "800 34px Inter, system-ui, sans-serif";
-        const qLines = wrapCanvasLines(ctx, q.q, cardW - 116).slice(0, 4);
-        const qBoxH = Math.max(150, qLines.length * 46 + 44);
-        ctx.fillStyle = isLight ? "#F3F5FA" : "#1A2750";
-        ctx.strokeStyle = isLight ? "#D5DBEA" : "#2A3A68";
+        // Larger Question Stem (40px bold)
+        ctx.font = "800 40px Inter, system-ui, sans-serif";
+        const qLines = wrapCanvasLines(ctx, q.q, cardW - 96).slice(0, 4);
+        const qLineH = 50;
+        const qBoxH = Math.max(152, qLines.length * qLineH + 40);
+        ctx.fillStyle = isLight ? "#F3F5FB" : "#19264D";
+        ctx.strokeStyle = isLight ? "#D2DAEC" : "#28396B";
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(cardX + 34, cardY + 94, cardW - 68, qBoxH, 22); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cardX + 28, cardY + 80, cardW - 56, qBoxH, 20); ctx.fill(); ctx.stroke();
 
         ctx.fillStyle = isLight ? "#0F1B3D" : "#F1F4FF";
         ctx.textAlign = "left";
-        let qy = cardY + 124;
-        for (const ln of qLines) { ctx.fillText(ln, cardX + 60, qy); qy += 46; }
+        let qy = cardY + 114;
+        for (const ln of qLines) { ctx.fillText(ln, cardX + 50, qy); qy += qLineH; }
 
-        // Inline Choices: A. Answer, B. Answer
-        let cy = cardY + 114 + qBoxH;
+        // Larger Options A-D (35px bold)
+        let cy = cardY + 98 + qBoxH;
         const letters = ["A", "B", "C", "D"];
+        const availH = (cardY + cardH - 22) - cy;
+        const perOptMax = Math.floor((availH - 36) / 4);
         (q.o || []).slice(0, 4).forEach((optText, idx) => {
           const prefix = `${letters[idx]}. `;
-          ctx.font = "700 31px Inter, system-ui, sans-serif";
-          const lines = wrapCanvasLines(ctx, prefix + optText, cardW - 120).slice(0, 2);
-          const boxH = lines.length > 1 ? 104 : 84;
+          ctx.font = "700 35px Inter, system-ui, sans-serif";
+          const lines = wrapCanvasLines(ctx, prefix + optText, cardW - 104).slice(0, 2);
+          const boxH = Math.min(perOptMax, lines.length > 1 ? 110 : 88);
 
-          ctx.fillStyle = isLight ? "#ECEFF7" : "#0F1B3D";
-          ctx.strokeStyle = isLight ? "#CBD5E1" : "#2A3A68";
+          ctx.fillStyle = isLight ? "#E9EEF8" : "#0F1B3D";
+          ctx.strokeStyle = isLight ? "#CBD5E1" : "#28396B";
           ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.roundRect(cardX + 34, cy, cardW - 68, boxH, 18); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(cardX + 28, cy, cardW - 56, boxH, 16); ctx.fill(); ctx.stroke();
 
           ctx.fillStyle = isLight ? "#0F1B3D" : "#F1F4FF";
           if (lines.length === 1) {
-            ctx.fillText(lines[0], cardX + 62, cy + boxH / 2 + 1);
+            ctx.fillText(lines[0], cardX + 52, cy + boxH / 2 + 1);
           } else {
-            ctx.fillText(lines[0], cardX + 62, cy + 34);
-            ctx.fillText(lines[1], cardX + 62, cy + 72);
+            ctx.fillText(lines[0], cardX + 52, cy + boxH * 0.34);
+            ctx.fillText(lines[1], cardX + 52, cy + boxH * 0.72);
           }
-          cy += boxH + 16;
+          cy += boxH + 12;
         });
 
-        // Footer
+        // Footer CTA
         ctx.fillStyle = isLight ? "#0F1B3D" : "#17275A";
         ctx.strokeStyle = "#FACC15";
         ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.roundRect(54, size - 144, size - 108, 86, 22); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(48, size - 124, size - 96, 76, 20); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#FACC15";
-        ctx.font = "800 28px Inter, system-ui, sans-serif";
+        ctx.font = "800 26px Inter, system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("Try Tara-LETs! now using the link in the comments!", size / 2, size - 101);
+        ctx.fillText("Try Tara-LETs! now using the link in the comments!", size / 2, size - 86);
         return cv;
       }
       function buildQotdCaption(q) {
-        const tp = Bank.topic(q.f);
-        const meta = tp ? `${Bank.catName(tp.cat)} • ${tp.label}` : q.f;
+        const { cat, topic, sub } = qotdMetaParts(q);
+        const headerMeta = [topic, cat, sub].filter(Boolean).join(" · ");
         return [
-          `DAILY LEPT DRILL — ${meta}`,
-          "Gusto mo bang masanay sa totoong pacing ng LET / LEPT kahit self-reviewee ka lang?",
-          `Question of the day: ${q.q}`,
+          `Tara, Daily Drills! ${headerMeta}`,
+          "",
+          `Question of the Day:\n${q.q}`,
+          "Options:",
           ...(q.o || []).map((o, i) => `${"ABCD"[i]}. ${o}`),
           "",
-          "Sa Tara-LETs! by Sir JC:",
+          "-",
+          "",
+          "Try Tara-LETs! by Sir JC now! ",
           "✅ Free GenEd & ProfEd practice tests, drills, flashcards, at mock exam",
           "✅ Rationalization pagkatapos ng bawat sagot",
           "✅ ₱50 one-time access lang para sa English Majorship",
-          "",
           "Huwag nang hintaying ma-pressure bago mag-drill — subukan mo na ngayon!",
           "👉 Try Tara-LETs! now using the link in the comments!",
           "#March2027LET #FutureLPT #LEPTReview #TaraLETs #SirJC",
@@ -3465,14 +3579,21 @@
       }
       A.qotdposter = async () => {
         if (!Cloud.admin) return toast("Admins only.");
-        const q = await ensureQotd(); if (!q) return toast("No Question of the Day available yet.");
+        const q = await pickFreshQotd(false); if (!q) return toast("No Question of the Day available yet.");
         const theme = XT.posterTheme || "dark";
         const cv = buildQotdPosterCanvas(q, theme);
         XT.qotdCaption = buildQotdCaption(q);
+        const usedN = qotdUsedGet().length;
         modal(
           `<span style="display:block;width:100%;text-align:center">QOTD Social Poster</span>`,
-          `<div class="poster-preview${theme === "light" ? " light" : ""}"><img src="${cv.toDataURL("image/png")}" alt="Tara-Lets QOTD Poster"></div><div class="poster-caption">${esc(XT.qotdCaption)}</div><div class="poster-actions"><button type="button" class="btn primary" data-act="dlqotdposter">${ico("download", "sm")} Download PNG</button><button type="button" class="btn" data-act="qotdtheme">${theme === "light" ? "Switch to Dark" : "Switch to Light"}</button><button type="button" class="btn" data-act="qotdcopy">${ico("copy", "sm")} Copy Caption</button></div>`
+          `<div class="poster-preview${theme === "light" ? " light" : ""}"><img src="${cv.toDataURL("image/png")}" alt="Tara-Lets QOTD Poster"></div><div class="poster-caption">${esc(XT.qotdCaption)}</div><p class="muted center m0" style="font-size:12px">${usedN} past QOTD item${usedN === 1 ? "" : "s"} tracked (never repeats)</p><div class="poster-actions"><button type="button" class="btn primary" data-act="dlqotdposter">${ico("download", "sm")} Download PNG</button><button type="button" class="btn" data-act="qotdcopy">${ico("copy", "sm")} Copy Caption</button><button type="button" class="btn" data-act="qotdnext">Next Fresh Q</button><button type="button" class="btn" data-act="qotdtheme">${theme === "light" ? "Dark Theme" : "Light Theme"}</button></div>`
         );
+      };
+      A.qotdnext = async () => {
+        if (!Cloud.admin) return toast("Admins only.");
+        if (XT.qotd?.id) qotdMarkUsed(XT.qotd.id);
+        await pickFreshQotd(true);
+        A.qotdposter();
       };
       A.qotdtheme = () => {
         if (!Cloud.admin) return toast("Admins only.");
@@ -3481,11 +3602,13 @@
       };
       A.dlqotdposter = async () => {
         if (!Cloud.admin) return toast("Admins only.");
-        const q = await ensureQotd(); if (!q) return;
+        const q = await pickFreshQotd(false); if (!q) return;
+        qotdMarkUsed(q.id);
         const theme = XT.posterTheme || "dark";
         downloadCanvasPng(buildQotdPosterCanvas(q, theme), `tara-lets-qotd-${theme}-${dayKey()}.png`);
+        toast("Poster downloaded & marked as used!");
       };
-      A.qotdcopy = () => { if (!Cloud.admin) return toast("Admins only."); if (XT.qotdCaption) navigator.clipboard?.writeText(XT.qotdCaption).then(() => toast("Caption copied!")); };
+      A.qotdcopy = () => { if (!Cloud.admin) return toast("Admins only."); if (XT.qotd?.id) qotdMarkUsed(XT.qotd.id); if (XT.qotdCaption) navigator.clipboard?.writeText(XT.qotdCaption).then(() => toast("Caption copied & marked as used!")); };
       function downloadCanvasPng(cv, filename) {
         cv.toBlob((b) => {
           if (!b) return;
@@ -3988,19 +4111,30 @@
       };
       window.addEventListener("hashchange", () => { window.TARA_CLOSE_PPT(); closePresent(); });
       /* Presentation screen (admins only) */
-      const PR = { mode: "practice", cat: "*", grps: [], keys: [], q: {}, n: 20, lv: "ALL", sec: 30, scale: 1, survival: false, lives: 3, crossMode: false, items: [], i: 0, show: false, pick: null, x: {}, ans: {}, flag: {}, left: 0, timer: 0, paused: false };
+      const PR = { mode: "practice", cat: "*", grps: [], keys: [], q: {}, n: 20, lv: "ALL", sec: 30, scale: 1, survival: true, lives: 5, streak: 0, crossMode: false, hideDone: true, showPad: false, pad: "", items: [], i: 0, show: false, pick: null, x: {}, ans: {}, flag: {}, left: 0, timer: 0, paused: false, usedKeys: [] };
+      const prDoneGet = () => lsGet("let_pr_done", { cat: [], grp: [], key: [] });
+      const prDoneSave = (d) => lsSet("let_pr_done", d);
+      const prAnsGet = () => lsGet("let_pr_ans", []);
+      const prAnsSave = (a) => lsSet("let_pr_ans", a);
+      const prNotesGet = () => lsGet("let_pr_qnotes", {});
+      const prNotesSave = (o) => lsSet("let_pr_qnotes", o);
+      window.prSaveNote = (qid, val) => { const o = prNotesGet(); if (val.trim()) o[qid] = val; else delete o[qid]; prNotesSave(o); };
+      window.prSavePad = (val) => { PR.pad = val; };
       const prEl = () => $("#present");
       function closePresent() { clearInterval(PR.timer); const el = prEl(); if (!el) return; el.remove(); document.removeEventListener("keydown", prKey); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
       const prBtn = (v, label, cls = "", extra = "") => `<button type="button" class="pr-btn ${cls}" data-pr="${v}"${extra}>${label}</button>`;
       const prTopics = () => Bank.byCat(PR.cat);
       const prGroup = (x) => x.group || x.label;
-      const prPick = (f, title, list, multi = false) => {
+      const prPick = (f, title, list, multi = false, doneSet = new Set()) => {
         const selArr = multi ? PR[f] : null;
         const selCount = multi ? selArr.length : 0;
         const isOn = (v) => multi ? (v === "" ? selCount === 0 : selArr.includes(v)) : PR[f] === v;
         const cmd = multi ? "tog" : "set";
         const meta = multi && selCount ? `${selCount} selected · multi-select` : multi ? `Multi-select · ${list.length - 1} available` : `${list.length} options`;
-        return `<fieldset class="pr-pick"><legend>${title} <small class="muted">(${meta})</small></legend><input type="search" data-q="${f}" placeholder="Search ${title.toLowerCase()}…" aria-label="Search ${title.toLowerCase()}" value="${esc(PR.q[f] || "")}" autocomplete="off"><div id="prList_${f}" class="pr-list" data-pscroll="prSl_${f}">${list.map(([v, l]) => prBtn(`${cmd}:${f}:${esc(v)}`, esc(l), isOn(v) ? "on" : "")).join("")}</div><div class="slider-bar"><span>A</span><input id="prSl_${f}" type="range" data-scroll min="0" max="100" value="0" aria-label="Scroll ${title.toLowerCase()}"><span>Z</span></div></fieldset>`;
+        return `<fieldset class="pr-pick"><legend>${title} <small class="muted">(${meta})</small></legend><input type="search" data-q="${f}" placeholder="Search ${title.toLowerCase()}…" aria-label="Search ${title.toLowerCase()}" value="${esc(PR.q[f] || "")}" autocomplete="off"><div id="prList_${f}" class="pr-list" data-pscroll="prSl_${f}">${list.map(([v, l]) => {
+          const isD = v && v !== "*" && doneSet.has(v);
+          return prBtn(`${cmd}:${f}:${esc(v)}`, esc(l), `${isOn(v) ? "on" : ""}${isD ? " done-mark" : ""}`);
+        }).join("")}</div><div class="slider-bar"><span>A</span><input id="prSl_${f}" type="range" data-scroll min="0" max="100" value="0" aria-label="Scroll ${title.toLowerCase()}"><span>Z</span></div></fieldset>`;
       };
       const prFilter = (el) => {
         const q = el.value.trim().toLowerCase(), box = el.nextElementSibling;
@@ -4022,31 +4156,45 @@
         const sizeBtns = PR.items.length ? `${prBtn("zoom:-0.1", "A−", "pr-top-btn")}${prBtn("zoom:0.1", "A+", "pr-top-btn")}` : "";
         const top = `<header class="pr-top"><div class="pr-top-left"><b class="pr-logo">TARA-LETS! by Sir JC</b>${livePill}</div><div class="pr-top-actions">${sizeBtns}${prBtn("theme", `${isDark ? "☀ Light" : "☾ Dark"}`, "pr-top-btn")}${prBtn("full", document.fullscreenElement ? "✕ Exit Full" : "⛶ Fullscreen", "pr-top-btn")}${prBtn("exit", "✕ Exit", "pr-top-btn pr-exit")}</div></header>`;
         if (!PR.items.length) {
+          const done = prDoneGet(), doneCat = new Set(done.cat || []), doneGrp = new Set(done.grp || []), doneKey = new Set(done.key || []);
+          const ansList = prAnsGet();
           const tps = prTopics(), groups = [...new Set(tps.map(prGroup))].sort(azSort);
-          const subs = PR.grps.length ? tps.filter((x) => x.group && PR.grps.includes(x.group)).sort((a, b) => azSort(a.label, b.label)).map((x) => [x.key, x.label]) : [];
-          const catList = [["*", "All categories"], ...Bank.cats().map((c) => [c.id, Bank.catName(c.id)])];
+          const grpCnt = (g) => tps.filter((x) => prGroup(x) === g).reduce((s, x) => s + (x.n || 0), 0);
+          const subs = PR.grps.length ? tps.filter((x) => x.group && PR.grps.includes(x.group)).sort((a, b) => azSort(a.label, b.label)).map((x) => [x.key, `${x.label} (${x.n || 0})`]) : [];
+          const catList = [["*", `All categories (${Bank.count(Bank.topics)})`], ...Bank.cats().map((c) => [c.id, `${Bank.catName(c.id)} (${Bank.count(Bank.byCat(c.id))})`])];
+          const grpList = [["", `Random topics (${Bank.count(tps)})`], ...groups.map((g) => [g, `${g} (${grpCnt(g)})`])];
+          const itemOpts = [[10, "10"], [20, "20"], [30, "30"], [50, "50"], [100, "100"], [200, "200"], [300, "300"], [0, "All"]];
           el.innerHTML = `${top}<div class="pr-body pr-setup"><h1>Setup Live Presentation</h1>
             <div class="pr-modes" role="group" aria-label="Study mode">${[["practice", "Practice"], ["drills", "Fast drills"], ["mock", "Mock exam"], ["cards", "Flashcards"]].map(([v, l]) => prBtn("set:mode:" + v, l, PR.mode === v ? "on" : "")).join("")}</div>
-            ${prPick("cat", "Category", catList, false)}
-            ${prPick("grps", "Topics", [["", "Random topics"], ...groups.map((g) => [g, g])], true)}
-            ${subs.length ? prPick("keys", "Subtopics", [["", "All subtopics"], ...subs], true) : ""}
+            ${prPick("cat", "Category", catList, false, doneCat)}
+            ${prPick("grps", "Topics", grpList, true, doneGrp)}
+            ${subs.length ? prPick("keys", "Subtopics", [["", "All subtopics"], ...subs], true, doneKey) : ""}
             <div class="pr-modes">${PR.mode === "cards" ? `<span class="chip sm lv">LOTS flashcards only</span>` : ["ALL", "LOTS", "HOTS"].map((v) => prBtn("set:lv:" + v, v === "ALL" ? "All levels" : v, PR.lv === v ? "on" : "")).join("")}</div>
             <div class="pr-setup-row">
-              <label>Items <input type="number" data-num="n" min="1" max="300" value="${PR.n}"></label>
+              <label>Items <select data-prsel="n">${itemOpts.map(([v, l]) => `<option value="${v}"${PR.n === v ? " selected" : ""}>${l} items</option>`).join("")}</select></label>
               ${PR.mode === "drills" ? `<label>Seconds per item <input type="number" data-num="sec" min="5" max="180" value="${PR.sec}"></label>` : ""}
             </div>
-            ${PR.mode === "drills" ? `<label class="check" style="margin:0"><input type="checkbox" data-prchk="survival"${PR.survival ? " checked" : ""}> Survival mode (3 lives)</label>` : ""}
+            <div class="pr-modes">
+              ${prBtn("markdone", "✓ Mark Selected Done")}
+              ${prBtn("toghidedone", PR.hideDone ? "Skip Done: On" : "Skip Done: Off", PR.hideDone ? "on" : "")}
+              ${prBtn("resetdone", `Reset Done (${doneCat.size + doneGrp.size + doneKey.size})`)}
+              ${ansList.length ? prBtn("resetans", `Reset Answered Qs (${ansList.length})`) : ""}
+            </div>
+            ${PR.mode === "drills" ? `<p class="muted m0" style="font-size:12.5px">Fast Drills Hearts: 5/5 ♥ — wrong answer loses 1 ♥, 3 correct in a row restores +1 ♥.</p>` : ""}
             ${prBtn("gen", "Start Presentation →", "main pr-start")}</div>`;
           el.querySelectorAll("[data-q]").forEach(prFilter);
+          el.querySelector("[data-prsel='n']")?.addEventListener("change", (ev) => { PR.n = Number(ev.target.value); });
           return;
         }
-        const end = PR.i >= PR.items.length, it = PR.items[PR.i], cards = PR.mode === "cards", mock = PR.mode === "mock";
+        const end = PR.i >= PR.items.length, it = PR.items[PR.i], cards = PR.mode === "cards", mock = PR.mode === "mock", drills = PR.mode === "drills";
+        const ansSet = new Set(prAnsGet()), curMarkedAns = it && ansSet.has(it.q.id);
         let body;
         if (end) {
           const finalPct = pct(prScore(), PR.items.length);
           body = `<section class="pr-stage pr-summary-stage">
             <span class="pr-qbadge">${cards ? "Deck Complete" : finalPct >= CFG.passingScore ? "Passed" : "Session Summary"}</span>
-            <h1>${cards ? "All Flashcards Reviewed!" : PR.survival && PR.lives === 0 ? `Out of Lives · ${prScore()} / ${PR.items.length} (${finalPct}%)` : `Final Score: ${prScore()} / ${PR.items.length} (${finalPct}%)`}</h1>
+            <h1>${cards ? "All Flashcards Reviewed!" : drills && PR.lives === 0 ? `Out of Lives · ${prScore()} / ${PR.items.length} (${finalPct}%)` : `Final Score: ${prScore()} / ${PR.items.length} (${finalPct}%)`}</h1>
+            <div class="pr-note-box" style="margin:8px auto"><b style="font-size:14px">Mark this set as Done so it won’t repeat in future drills?</b><div class="pr-modes">${prBtn("marksetdone", "✓ Yes, Mark Set as Done", "main")}${prBtn("resetdone", "Reset All Done")}</div></div>
             ${cards ? "" : `<p class="pr-why">Green = correct pick · Red = missed. Tap any item number to review on screen.</p><div class="pr-key">${PR.items.map((x, i) => prBtn("go:" + i, `${i + 1}. ${"ABCD"[x.ord.indexOf(x.q.a)]}`, PR.ans[i] === undefined ? "" : x.ord[PR.ans[i]] === x.q.a ? "ok" : "bad")).join("")}</div>`}
           </section>`;
         } else if (cards) {
@@ -4067,32 +4215,44 @@
           </div>`;
         } else {
           const cleanRat = (it.q.r[it.q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
-          body = `<section class="pr-stage">
-            <div class="pr-stage-meta"><span class="pr-qbadge">Q${PR.i + 1}</span>${qMeta(it.q)}</div>
+          const mockTimerCard = mock ? `<div class="pr-mock-timer"><div><span>Mock Exam Time Remaining</span><br><b id="prTime">${prClock()}</b></div>${prBtn("pause", PR.paused ? "▶ Resume" : "⏸ Pause", "pr-top-btn")}</div>` : "";
+          body = `${mockTimerCard}<section class="pr-stage">
+            <div class="pr-stage-meta"><span class="pr-qbadge">Q${PR.i + 1}</span>${qMeta(it.q)}${curMarkedAns ? `<span class="chip sm ok">Answered ✓</span>` : ""}</div>
             <h1 class="pr-qhead">${esc(it.q.q)}</h1>
             <div class="pr-opts">${it.ord.map((o, k) => `<div class="pr-row"><button type="button" data-pr="p:${k}" class="pr-opt${PR.pick === k ? " pick" : ""}${PR.x[k] ? " x" : ""}${PR.show && o === it.q.a ? " ok" : PR.show && PR.pick === k ? " bad" : ""}"><b>${"ABCD"[k]}</b><span>${esc(it.q.o[o])}</span></button>${prBtn("x:" + k, PR.x[k] ? "↺" : "✕", PR.x[k] ? "pr-xbtn on" : "pr-xbtn", ` title="${PR.x[k] ? "Restore option" : "Cross out option"}" aria-label="${PR.x[k] ? "Restore option" : "Cross out option"}"`)}</div>`).join("")}</div>
             ${PR.show ? `<div class="pr-why-box"><div class="pr-why-head">${ico("check", "sm")} <b>Correct Answer: ${"ABCD"[it.ord.indexOf(it.q.a)]}. ${esc(it.q.o[it.q.a])}</b></div>${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}${cleanRat ? `<p class="pr-why">${esc(cleanRat)}</p>` : ""}</div>` : ""}
           </section>`;
         }
+        const savedQNote = !end && it ? (prNotesGet()[it.q.id] || "") : "";
+        const padHtml = !end && PR.showPad && it ? `<div class="pr-note-box">
+          <div class="grid2">
+            <label>Question Note (saved for this item)<textarea id="prQNote" placeholder="Add presenter note or explanation…" oninput="prSaveNote('${esc(it.q.id)}',this.value)">${esc(savedQNote)}</textarea></label>
+            <label>Formula / Scratchpad Notepad<textarea id="prPad" placeholder="Write formulas, steps, or solutions live on screen…" oninput="prSavePad(this.value)">${esc(PR.pad)}</textarea></label>
+          </div>
+        </div>` : "";
         const grid = mock && PR.grid ? `<section class="pr-stage"><div class="pr-stage-meta"><span class="pr-qbadge">Item Grid</span><span class="muted">Tap any number to jump</span></div><div class="pr-key">${PR.items.map((_, i) => prBtn("go:" + i, (PR.flag[i] ? "⚑ " : "") + (i + 1), PR.ans[i] === undefined ? "" : "on")).join("")}</div></section>` : "";
+        const heartsHtml = drills ? `<span class="pr-hearts" title="5/5 Hearts: -1 on wrong, +1 after 3 correct in a row">${"♥".repeat(PR.lives)}${"♡".repeat(Math.max(0, 5 - PR.lives))} ${PR.lives}/5 ${PR.streak ? `<span class="pr-streak-tag">🔥 ${PR.streak}/3</span>` : ""}</span>` : "";
         const tools = end ? "" : [
-          PR.left ? prBtn("pause", `${PR.paused ? "▶" : "⏸"} <em id="prTime">${prClock()}</em>`) : "",
-          PR.mode === "drills" && PR.survival ? `<span class="life-hud">${ico("heart", "sm")} ${PR.lives}/3</span>` : "",
+          !mock && PR.left ? prBtn("pause", `${PR.paused ? "▶" : "⏸"} <em id="prTime">${prClock()}</em>`) : "",
+          heartsHtml,
           !cards ? prBtn("xmode", `${ico("scissors", "sm")} ${PR.crossMode ? "Cross-out: On" : "Cross-out"}`, PR.crossMode ? "on" : "") : "",
           !cards && !mock && !PR.show ? prBtn("hint", `${ico("bulb", "sm")} Hint`) : "",
+          prBtn("markq", curMarkedAns ? "✓ Answered" : "✓ Mark Answered", curMarkedAns ? "on" : ""),
+          prBtn("pad", PR.showPad ? "Hide Notepad" : "📝 Note & Pad", PR.showPad ? "on" : ""),
           mock ? prBtn("flag", PR.flag[PR.i] ? "⚑ Unflag" : "⚑ Flag", PR.flag[PR.i] ? "on" : "") + prBtn("grid", PR.grid ? "Hide Grid" : "Item Grid") + prBtn("submit", "Submit", "main") : "",
           cards ? prBtn("again", "Again later") : "",
           prBtn("shuf", `${ico("shuffle", "sm")} Shuffle`),
         ].filter(Boolean).join("");
         const pctDone = PR.items.length ? Math.round((Math.min(PR.i, PR.items.length) / PR.items.length) * 100) : 0;
-        el.innerHTML = `${top}<div class="progressbar pr-prog"><i style="width:${end ? 100 : pctDone}%"></i></div><div class="pr-body">${grid || body}</div>${tools ? `<div class="pr-tools">${tools}</div>` : ""}<nav class="pr-nav">
+        el.innerHTML = `${top}<div class="progressbar pr-prog"><i style="width:${end ? 100 : pctDone}%"></i></div><div class="pr-body">${grid || body}${padHtml}</div><div class="pr-bottom">${tools ? `<div class="pr-tools">${tools}</div>` : ""}<nav class="pr-nav">
           ${prBtn("prev", "← Back", "", PR.i <= 0 ? " disabled" : "")}
           <span class="pr-counter">${end ? "Summary" : `${PR.i + 1} / ${PR.items.length}`}</span>
           <div class="pr-nav-right">
+            ${end ? "" : prBtn("skip", "Skip ⏭")}
             ${end || mock ? "" : prBtn("show", cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Show Answer"))}
             ${end ? prBtn("new", "New Set", "main") : prBtn("next", PR.i === PR.items.length - 1 ? "Finish →" : "Next →", "main")}
           </div>
-        </nav><div class="pr-kbd-hint">Keys: ← / → Navigate · Space ${cards ? "Flip Card" : "Show Answer"} · ${cards ? "" : "1–4 or A–D Pick · X Cross-out · "}Esc Exit</div>`;
+        </nav></div>`;
       }
       function prRun() {
         clearInterval(PR.timer);
@@ -4109,15 +4269,27 @@
         prDraw();
       }
       async function prGenerate() {
-        const tps = prTopics().filter((x) => !PR.grps.length || PR.grps.includes(prGroup(x)));
-        const keys = PR.keys.length ? PR.keys : PR.grps.length ? tps.map((x) => x.key) : shuffle(tps.map((x) => x.key)).slice(0, Math.max(CFG.randomTopics, Math.ceil(PR.n / 5)));
+        const done = prDoneGet(), doneCat = new Set(done.cat || []), doneGrp = new Set(done.grp || []), doneKey = new Set(done.key || []);
+        const ansSet = new Set(prAnsGet());
+        let tps = prTopics().filter((x) => !PR.grps.length || PR.grps.includes(prGroup(x)));
+        if (PR.hideDone) {
+          const fresh = tps.filter((x) => !doneCat.has(x.cat) && !doneGrp.has(prGroup(x)) && !doneKey.has(x.key));
+          if (fresh.length) tps = fresh;
+        }
+        const needN = PR.n === 0 ? 99999 : PR.n;
+        const keys = PR.keys.length ? PR.keys : PR.grps.length ? tps.map((x) => x.key) : PR.n === 0 ? tps.map((x) => x.key) : shuffle(tps.map((x) => x.key)).slice(0, Math.max(CFG.randomTopics, Math.ceil(needN / 5)));
         prEl().querySelector(".pr-body").innerHTML = skelHTML("Loading questions…");
         try {
           await Bank.loadMany(keys);
           const lv = PR.mode === "cards" ? "LOTS" : PR.lv;
-          const qs = shuffle(keys.flatMap((k) => Bank.cache[k] || []).filter((q) => lv === "ALL" || q.lv === lv)).slice(0, PR.n);
-          if (!qs.length) { toast("No questions match. Change the topic or level."); return prDraw(); }
-          PR.items = qs.map(makeItem); PR.ans = {}; PR.flag = {}; PR.paused = false; PR.left = 0; PR.lives = 3; PR.crossMode = false;
+          let pool = keys.flatMap((k) => Bank.cache[k] || []).filter((q) => lv === "ALL" || q.lv === lv);
+          if (PR.hideDone) {
+            const unans = pool.filter((q) => !ansSet.has(q.id));
+            if (unans.length) pool = unans;
+          }
+          const qs = shuffle(pool).slice(0, needN);
+          if (!qs.length) { toast("No questions match. Change the topic or reset Done."); return prDraw(); }
+          PR.items = qs.map(makeItem); PR.usedKeys = keys; PR.ans = {}; PR.flag = {}; PR.paused = false; PR.left = 0; PR.lives = 5; PR.streak = 0; PR.crossMode = false; PR.showPad = false;
           if (PR.mode === "mock") { PR.left = Math.round(CFG.mock.minutes * 60 * qs.length / CFG.mock.items); prRun(); }
           prGo(0);
         } catch (_) { toast("Couldn't load questions. Check your connection and try again."); prDraw(); }
@@ -4144,6 +4316,34 @@
           }
           const top = prEl().querySelector(".pr-body").scrollTop; prDraw(); prEl().querySelector(".pr-body").scrollTop = top; return;
         }
+        if (cmd === "toghidedone") { PR.hideDone = !PR.hideDone; return prDraw(); }
+        if (cmd === "markdone") {
+          const d = prDoneGet();
+          if (PR.keys.length) d.key = [...new Set([...(d.key || []), ...PR.keys])];
+          else if (PR.grps.length) d.grp = [...new Set([...(d.grp || []), ...PR.grps])];
+          else if (PR.cat && PR.cat !== "*") d.cat = [...new Set([...(d.cat || []), PR.cat])];
+          else return toast("Select a category, topic, or subtopic first.");
+          prDoneSave(d); toast("Marked as Done!"); return prDraw();
+        }
+        if (cmd === "marksetdone") {
+          const d = prDoneGet();
+          if (PR.keys.length) d.key = [...new Set([...(d.key || []), ...PR.keys])];
+          else if (PR.grps.length) d.grp = [...new Set([...(d.grp || []), ...PR.grps])];
+          else if (PR.usedKeys.length) d.key = [...new Set([...(d.key || []), ...PR.usedKeys])];
+          else if (PR.cat && PR.cat !== "*") d.cat = [...new Set([...(d.cat || []), PR.cat])];
+          prDoneSave(d); toast("Set marked as Done — won't repeat!"); return prDraw();
+        }
+        if (cmd === "resetdone") { prDoneSave({ cat: [], grp: [], key: [] }); toast("Done markers reset!"); return prDraw(); }
+        if (cmd === "resetans") { prAnsSave([]); toast("Answered question history reset!"); return prDraw(); }
+        if (cmd === "markq") {
+          const it = PR.items[PR.i]; if (!it) return;
+          const arr = prAnsGet(), idx = arr.indexOf(it.q.id);
+          if (idx >= 0) { arr.splice(idx, 1); toast("Removed answered mark."); }
+          else { arr.push(it.q.id); toast("Marked as answered (won't repeat)."); }
+          prAnsSave(arr); return prDraw();
+        }
+        if (cmd === "pad") { PR.showPad = !PR.showPad; return prDraw(); }
+        if (cmd === "skip") return prGo(PR.i + 1);
         if (cmd === "zoom") { PR.scale = Math.max(0.8, Math.min(1.4, Math.round(((PR.scale || 1) + Number(a)) * 10) / 10)); return prDraw(); }
         if (cmd === "exit") return closePresent();
         if (cmd === "theme") { A.theme(); return prDraw(); }
@@ -4167,13 +4367,23 @@
         if (cmd === "p") {
           const k = Number(a);
           if (PR.crossMode) { PR.x[k] = !PR.x[k]; if (PR.pick === k) { PR.pick = null; delete PR.ans[PR.i]; } return prDraw(); }
+          const firstTry = PR.ans[PR.i] === undefined;
           PR.pick = k; PR.ans[PR.i] = k; delete PR.x[k];
           const it = PR.items[PR.i], ok = it && it.ord[k] === it.q.a;
           if (PR.mode === "practice" || PR.mode === "drills") {
             PR.show = true;
-            if (PR.mode === "drills" && PR.survival && !ok) {
-              PR.lives = Math.max(0, PR.lives - 1);
-              if (PR.lives === 0) return prGo(PR.items.length);
+            if (PR.mode === "drills" && firstTry) {
+              if (ok) {
+                PR.streak = (PR.streak || 0) + 1;
+                if (PR.streak >= 3) {
+                  PR.streak = 0;
+                  if (PR.lives < 5) { PR.lives++; toast("3-streak! +1 ♥ restored!"); }
+                }
+              } else {
+                PR.streak = 0;
+                PR.lives = Math.max(0, PR.lives - 1);
+                if (PR.lives === 0) return prGo(PR.items.length);
+              }
             }
           }
           return prDraw();
@@ -4271,6 +4481,20 @@
         AD.busy = false; rerender();
       };
 
+      window.adFilterList = (inp, listId, slId) => {
+        const q = (inp.value || "").trim().toLowerCase(), box = $("#" + listId), sl = $("#" + slId);
+        if (!box) return;
+        let vis = 0;
+        [...box.children].forEach((el) => {
+          const hit = !q || el.textContent.toLowerCase().includes(q);
+          el.hidden = !hit;
+          if (hit) vis++;
+        });
+        box.scrollTop = 0;
+        if (sl) sl.value = 0;
+        const cnt = $("#" + listId + "Cnt");
+        if (cnt) cnt.textContent = `${vis} shown`;
+      };
       const adOverview = () => {
         if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
         const R = AD.rows, wk = Date.now() - 7 * 864e5, act = R.filter((r) => r.last > wk).length, a = R.reduce((s, r) => s + (r.a || 0), 0), c = R.reduce((s, r) => s + (r.c || 0), 0);
@@ -4280,53 +4504,88 @@
           for (const [k, [ta, tc]] of Object.entries(r.top || {})) { tAgg[k] = tAgg[k] || [0, 0]; tAgg[k][0] += ta; tAgg[k][1] += tc; }
           for (const [qid, cnt] of Object.entries(r.miss || {})) mAgg[qid] = (mAgg[qid] || 0) + cnt;
         });
-        const weakT = Object.entries(tAgg).filter(([, [ta]]) => ta >= 5).sort((x, y) => pct(x[1][1], x[1][0]) - pct(y[1][1], y[1][0])).slice(0, 8);
-        const topMiss = Object.entries(mAgg).sort((x, y) => y[1] - x[1]).slice(0, 10);
+        const weakT = Object.entries(tAgg).filter(([, [ta]]) => ta >= 5).sort((x, y) => pct(x[1][1], x[1][0]) - pct(y[1][1], y[1][0])).slice(0, 40);
+        const topMiss = Object.entries(mAgg).sort((x, y) => y[1] - x[1]).slice(0, 50);
         return `<div class="ad-kpi"><div><b>${R.length}</b><span>Students</span></div><div><b>${act}</b><span>Active (7d)</span></div><div><b>${pct(c, a)}%</b><span>Avg accuracy</span></div><div><b>${unlockedN}</b><span>EngMajor Unlocked</span></div></div>
           <div class="journey-grid ad-grid">
             <section class="card ad-panel">
-              <div class="ad-panel-h"><div><h3>Hardest Topics (class-wide)</h3><p class="muted ad-sub">Lowest accuracy first · topics with at least 5 answers</p></div><span class="chip sm">${weakT.length} shown</span></div>
-              ${weakT.length ? `<ol class="ad-list">${weakT.map(([k, [ta, tc]], idx) => { const p = pct(tc, ta), low = p < CFG.passingScore; return `<li><span class="ad-rank">${idx + 1}</span><span class="ad-name" title="${esc(Bank.label(k))}">${esc(Bank.label(k))}<small>${tc}/${ta} correct · ${ta} answers</small></span><span class="chip sm ${low ? "bad" : "ok"}">${p}%</span><i class="${low ? "low" : ""}" style="--w:${p}%"></i></li>`; }).join("")}</ol>` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`}
+              <div class="ad-panel-h"><div><h3>Hardest Topics (class-wide)</h3><p class="muted ad-sub">Lowest accuracy first · search or slide to browse</p></div><span id="adHardListCnt" class="chip sm">${weakT.length} shown</span></div>
+              ${weakT.length ? `<input type="search" class="subtopic-search" placeholder="Search hardest topics…" aria-label="Search hardest topics" oninput="adFilterList(this,'adHardList','adHardSl')"><ol id="adHardList" class="ad-list ad-scroll" data-pscroll="adHardSl">${weakT.map(([k, [ta, tc]], idx) => { const p = pct(tc, ta), low = p < CFG.passingScore; return `<li><span class="ad-rank">${idx + 1}</span><span class="ad-name" title="${esc(Bank.label(k))}">${esc(Bank.label(k))}<small>${tc}/${ta} correct · ${ta} answers</small></span><span class="chip sm ${low ? "bad" : "ok"}">${p}%</span><i class="${low ? "low" : ""}" style="--w:${p}%"></i></li>`; }).join("")}</ol>${weakT.length > 4 ? `<div class="slider-bar"><span>1</span><input id="adHardSl" type="range" min="0" max="100" value="0" data-pslider="adHardList" aria-label="Scroll hardest topics"><span>${weakT.length}</span></div>` : ""}` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`}
             </section>
             <section class="card ad-panel">
-              <div class="ad-panel-h"><div><h3>Most Missed Questions</h3><p class="muted ad-sub">Tap any row to inspect the Question ID and answer key</p></div><span class="chip sm">${topMiss.length} shown</span></div>
-              ${topMiss.length ? `<div class="ad-miss-list">${topMiss.map(([qid, cnt], idx) => `<details class="ad-miss"><summary><span class="ad-rank">${idx + 1}</span><span class="ad-miss-q">${esc(AD.qmap?.[qid]?.q || qid)}</span><b class="ad-miss-cnt">${cnt}×</b></summary><div class="ad-miss-body"><div class="ad-miss-id"><span class="muted">ID:</span> <code>${esc(qid)}</code></div>${AD.qmap?.[qid] ? `<p class="okc m0"><b>Key:</b> ${esc(AD.qmap[qid].o[AD.qmap[qid].a])}</p>` : ""}</div></details>`).join("")}</div>` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`}
+              <div class="ad-panel-h"><div><h3>Most Missed Questions</h3><p class="muted ad-sub">Search or slide · tap any row to inspect ID &amp; key</p></div><span id="adMissListCnt" class="chip sm">${topMiss.length} shown</span></div>
+              ${topMiss.length ? `<input type="search" class="subtopic-search" placeholder="Search missed questions or ID…" aria-label="Search missed questions" oninput="adFilterList(this,'adMissList','adMissSl')"><div id="adMissList" class="ad-miss-list ad-scroll" data-pscroll="adMissSl">${topMiss.map(([qid, cnt], idx) => `<details class="ad-miss"><summary><span class="ad-rank">${idx + 1}</span><span class="ad-miss-q">${esc(AD.qmap?.[qid]?.q || qid)}</span><b class="ad-miss-cnt">${cnt}×</b></summary><div class="ad-miss-body"><div class="ad-miss-id"><span class="muted">ID:</span> <code>${esc(qid)}</code></div>${AD.qmap?.[qid] ? `<p class="okc m0"><b>Key:</b> ${esc(AD.qmap[qid].o[AD.qmap[qid].a])}</p>` : ""}</div></details>`).join("")}</div>${topMiss.length > 4 ? `<div class="slider-bar"><span>1</span><input id="adMissSl" type="range" min="0" max="100" value="0" data-pslider="adMissList" aria-label="Scroll missed questions"><span>${topMiss.length}</span></div>` : ""}` : `<div class="empty-state"><p>${t("none_yet")}</p></div>`}
             </section>
           </div>`;
       };
 
-      const adStudents = () => {
-        if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
-        const q = AD.q.trim().toLowerCase();
-        const filtered = AD.rows.filter((r) => !q || [r.name, r.email, r.id].join(" ").toLowerCase().includes(q));
+      const adStuListHTML = () => {
+        const q = (AD.q || "").trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const filtered = (AD.rows || []).filter((r) => {
+          if (!terms.length) return true;
+          const hay = [r.name, r.email, r.id].join(" ").toLowerCase();
+          return terms.every((w) => hay.includes(w));
+        });
         filtered.sort((a, b) => AD.sort === "a" ? (b.a || 0) - (a.a || 0) : AD.sort === "acc" ? pct(b.c, b.a) - pct(a.c, a.a) : AD.sort === "streak" ? (b.streak || 0) - (a.streak || 0) : (b.last || 0) - (a.last || 0));
         const pageSize = 50, pages = Math.max(1, Math.ceil(filtered.length / pageSize)), pg = Math.min(AD.page, pages - 1);
         const slice = filtered.slice(pg * pageSize, (pg + 1) * pageSize);
         const act7 = filtered.filter((r) => r.last > Date.now() - 7 * 864e5).length;
         const below = filtered.filter((r) => r.a && pct(r.c, r.a) < CFG.passingScore).length;
+        return {
+          summary: `<span class="chip sm">${filtered.length} students</span><span class="chip sm ok">${act7} active (7d)</span><span class="chip sm ${below ? "bad" : ""}">${below} below ${CFG.passingScore}%</span>`,
+          cards: slice.length ? `<div class="ad-stu-grid">${slice.map((r) => {
+            const on = !!AD.access[r.id], acc = r.a ? pct(r.c, r.a) : null;
+            return `<article class="ad-stu-card">
+              <div class="ad-stu-top">
+                <div class="ad-stu-id"><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || "Unnamed Student")}</button><small>${esc(r.email || "No email")}</small><small><code>${esc(r.id)}</code></small></div>
+                <span class="chip sm ${acc === null ? "" : acc < CFG.passingScore ? "bad" : "ok"}">${acc === null ? "—" : acc + "%"}</span>
+              </div>
+              <div class="ad-stu-metrics"><div><b>${r.a || 0}</b><span>Answered</span></div><div><b>${r.streak || 0}d</b><span>Streak</span></div><div><b>${r.last ? new Date(r.last).toLocaleDateString() : "—"}</b><span>Last Active</span></div></div>
+              <div class="row m0"><button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " EngMajor Unlocked" : ico("lock", "sm") + " Unlock EngMajor"}</button></div>
+            </article>`;
+          }).join("")}</div>` : `<div class="card center mt12"><p class="muted">No students match "${esc(AD.q)}".</p></div>`,
+          pager: `<div class="row-h mt8"><span class="muted">Showing ${slice.length} of ${filtered.length} (Page ${pg + 1}/${pages})</span><div class="row m0"><button class="btn sm" data-act="adpage" data-d="-1"${pg <= 0 ? " disabled" : ""}>${ico("arrowLeft", "sm")} Prev</button><button class="btn sm" data-act="adpage" data-d="1"${pg >= pages - 1 ? " disabled" : ""}>Next ${ico("arrowRight", "sm")}</button></div></div>`,
+        };
+      };
+      window.adStuSearch = (inp) => {
+        AD.q = inp.value; AD.page = 0;
+        const res = adStuListHTML();
+        const sEl = $("#adStuSum"), wEl = $("#adStuWrap");
+        if (sEl) sEl.innerHTML = res.summary;
+        if (wEl) wEl.innerHTML = res.cards + res.pager;
+      };
+      const adStudents = () => {
+        if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
+        const res = adStuListHTML();
         return `<section class="card ad-toolbar-card">
             <div class="ad-toolbar">
-              <input type="search" style="flex:1;min-width:200px;margin:0" data-chg="adq" value="${esc(AD.q)}" placeholder="Search name, email, or UID…">
+              <input type="search" style="flex:1;min-width:180px;margin:0" oninput="adStuSearch(this)" value="${esc(AD.q)}" placeholder="Type name, email, or UID…" autocomplete="off">
               <select style="width:auto;margin:0" data-chg="adsort" aria-label="Sort students"><option value="last"${sel(AD.sort, "last")}>Recent</option><option value="a"${sel(AD.sort, "a")}>Most Answered</option><option value="acc"${sel(AD.sort, "acc")}>Highest Accuracy</option><option value="streak"${sel(AD.sort, "streak")}>Best Streak</option></select>
-              <button class="btn sm" data-act="adcsv">${ico("download", "sm")} Export CSV</button>
+              <button class="btn sm" data-act="adcsv">${ico("download", "sm")} CSV</button>
             </div>
-            <div class="ad-stu-summary">
-              <span class="chip sm">${filtered.length} students</span>
-              <span class="chip sm ok">${act7} active (7d)</span>
-              <span class="chip sm ${below ? "bad" : ""}">${below} below ${CFG.passingScore}%</span>
-            </div>
+            <div id="adStuSum" class="ad-stu-summary">${res.summary}</div>
           </section>
-          <div tabindex="0" role="region" aria-label="Students table" class="tablewrap mt12 ad-stu"><table><thead><tr><th>Student</th><th>Answered</th><th>Accuracy</th><th>Streak</th><th>EngMajor</th></tr></thead><tbody>${slice.map((r) => {
-            const on = !!AD.access[r.id], acc = r.a ? pct(r.c, r.a) : null;
-            return `<tr><td><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || "—")}</button><div class="muted ad-stu-meta">${esc(r.email || "")}<span><code>${esc(r.id)}</code></span></div></td><td data-l="Answered"><b>${r.a || 0}</b></td><td data-l="Accuracy"><span class="chip sm ${acc === null ? "" : acc < CFG.passingScore ? "bad" : "ok"}">${acc === null ? "—" : acc + "%"}</span></td><td data-l="Streak">${r.streak || 0}d</td><td data-l="EngMajor"><button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " Unlocked" : ico("lock", "sm") + " Locked"}</button></td></tr>`;
-          }).join("")}</tbody></table></div>
-          <div class="row-h mt8"><span class="muted">Showing ${slice.length} of ${filtered.length} (Page ${pg + 1}/${pages})</span><div class="row m0"><button class="btn sm" data-act="adpage" data-d="-1"${pg <= 0 ? " disabled" : ""}>${ico("arrowLeft", "sm")} Prev</button><button class="btn sm" data-act="adpage" data-d="1"${pg >= pages - 1 ? " disabled" : ""}>Next ${ico("arrowRight", "sm")}</button></div></div>`;
+          <div id="adStuWrap">${res.cards}${res.pager}</div>`;
       };
 
       const adAccess = () => {
         if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
         return `<section class="card"><h3>Manual Unlock by UID</h3><form class="row m0" data-submit="adunlockuid"><input id="adUidInp" type="text" style="flex:1;margin:0" placeholder="Paste student UID…"><button class="btn primary sm" type="submit">Unlock EngMajor</button></form></section>
-          <section class="card"><h3>Payment / Access Requests (${AD.requests.length})</h3>${capNote(AD.requests.length)}${AD.requests.length ? `<div tabindex="0" role="region" aria-label="Access requests" class="tablewrap"><table><thead><tr><th>Student</th><th>Method &amp; Ref</th><th>Status</th><th>Action</th></tr></thead><tbody>${[...AD.requests].sort((x, y) => (y.status === "pending") - (x.status === "pending")).slice(0, 100).map((r) => `<tr><td><b>${esc(r.name || "—")}</b><div class="muted" style="font-size:11.5px">${esc(r.email || "")}<br><code>${esc(r.id)}</code></div></td><td><b>${esc(r.method || "")}</b><br><code>${esc(r.ref || "")}</code></td><td><span class="chip sm ${r.status === "approved" ? "ok" : ""}">${esc(r.status || "pending")}</span></td><td>${reused(r.ref) ? `<span class="chip sm bad">Reused reference</span> ` : ""}${AD.payments.some((p) => p.id === r.id) ? "Recorded" : `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(r.id)}">${r.status === "approved" ? "Record payment" : "Approve"}</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No payment requests yet.</p>`}</section>`;
+          <section class="card"><h3>Payment / Access Requests (${AD.requests.length})</h3>${capNote(AD.requests.length)}${AD.requests.length ? `<div class="ad-stu-grid">${[...AD.requests].sort((x, y) => (y.status === "pending") - (x.status === "pending")).slice(0, 100).map((r) => {
+            const unlocked = !!AD.access[r.id], recorded = AD.payments.some((p) => p.id === r.id);
+            return `<article class="ad-stu-card">
+              <div class="ad-stu-top">
+                <div class="ad-stu-id"><b>${esc(r.name || "Unnamed")}</b><small>${esc(r.email || "")}</small><small><code>${esc(r.id)}</code></small></div>
+                <span class="chip sm ${unlocked ? "ok" : r.status === "approved" ? "ok" : ""}">${unlocked ? "Unlocked" : esc(r.status || "pending")}</span>
+              </div>
+              <div class="muted" style="font-size:12.5px"><b>${esc(r.method || "GCash")}</b> · Ref: <code>${esc(r.ref || "—")}</code> ${reused(r.ref) ? `<span class="chip sm bad">Reused ref</span>` : ""}</div>
+              <div class="row m0">
+                ${!unlocked || !recorded ? `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(r.id)}">${unlocked ? "Record Payment" : "Approve & Unlock"}</button>` : `<span class="chip sm ok">Approved &amp; Recorded</span>`}
+                <button class="btn sm${unlocked ? " bad" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${unlocked ? "Revoke Access" : "Quick Unlock"}</button>
+              </div>
+            </article>`;
+          }).join("")}</div>` : `<p class="muted">No payment requests yet.</p>`}</section>`;
       };
 
       A.adrf = (el) => { AD[el.dataset.k] = el.dataset.v; rerender(); };
@@ -4334,30 +4593,46 @@
         if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
         const f = AD.rf || "open", sort = AD.rs || "new", n = {};
         AD.reports.forEach((r) => { n[r.qid] = (n[r.qid] || 0) + 1; });
-        const done = (r) => r.status === "resolved", count = { open: AD.reports.filter((r) => !done(r)).length, resolved: AD.reports.filter(done).length, all: AD.reports.length };
-        const list = AD.reports.filter((r) => f === "all" || done(r) === (f === "resolved")).sort((x, y) => (sort === "most" ? n[y.qid] - n[x.qid] : 0) || (sort === "old" ? (x.at || 0) - (y.at || 0) : (y.at || 0) - (x.at || 0)));
+        const stOf = (r) => r.status || "open";
+        const done = (r) => stOf(r) === "resolved", inProg = (r) => stOf(r) === "in_progress";
+        const count = { open: AD.reports.filter((r) => stOf(r) === "open").length, in_progress: AD.reports.filter(inProg).length, resolved: AD.reports.filter(done).length, all: AD.reports.length };
+        const list = AD.reports.filter((r) => f === "all" || stOf(r) === f).sort((x, y) => (sort === "most" ? n[y.qid] - n[x.qid] : 0) || (sort === "old" ? (x.at || 0) - (y.at || 0) : (y.at || 0) - (x.at || 0)));
         const chip = (k, v, label, cur) => `<button type="button" class="pill${cur === v ? " on" : ""}" aria-pressed="${cur === v}" data-act="adrf" data-k="${k}" data-v="${v}">${label}</button>`;
         return `<section class="card ad-toolbar-card">
-            <div class="ad-panel-h"><div><h3>Question Issue Reports</h3><p class="muted ad-sub">Filter by status or sort by volume to fix high-impact questions first.</p></div><span class="chip sm ${count.open ? "bad" : "ok"}">${count.open} open</span></div>
+            <div class="ad-panel-h"><div><h3>ITSM Question Issue Tickets</h3><p class="muted ad-sub">Triage reported items, edit questions live in the database, and close tickets.</p></div><span class="chip sm ${count.open ? "bad" : "ok"}">${count.open} open</span></div>
             <div class="ad-rep-controls">
-              <div class="pills">${[["open", "Open"], ["resolved", "Resolved"], ["all", "All"]].map(([v, l]) => chip("rf", v, `${l} <span class="ad-count">${count[v]}</span>`, f)).join("")}</div>
+              <div class="pills">${[["open", "Open"], ["in_progress", "In Progress"], ["resolved", "Resolved"], ["all", "All"]].map(([v, l]) => chip("rf", v, `${l} <span class="ad-count">${count[v]}</span>`, f)).join("")}</div>
               <div class="pills">${[["new", "Newest"], ["old", "Oldest"], ["most", "Most reported"]].map(([v, l]) => chip("rs", v, l, sort)).join("")}</div>
             </div>
           </section>
-          ${capNote(list.length)}${list.length ? list.slice(0, 100).map((r) => { const q = AD.qmap?.[r.qid], isDone = done(r); return `<article class="card ad-rep${isDone ? " done" : ""}">
+          ${capNote(list.length)}${list.length ? list.slice(0, 100).map((r) => {
+            const q = AD.qmap?.[r.qid], st = stOf(r), isDone = st === "resolved", isP1 = n[r.qid] > 1 || /wrong answer/i.test(r.type || "");
+            const tktId = "INC-" + String(r.id || "").slice(0, 6).toUpperCase();
+            return `<article class="card ad-rep${isDone ? " done" : ""}">
             <div class="ad-rep-h">
-              <span class="chip sm ${isDone ? "ok" : "bad"}">${isDone ? "Resolved" : "Open"}</span>
+              <span class="chip sm"><code>${tktId}</code></span>
+              <span class="chip sm ${isDone ? "ok" : st === "in_progress" ? "" : "bad"}">${st === "in_progress" ? "In Progress" : isDone ? "Resolved" : "Open"}</span>
+              <span class="chip sm ${isP1 ? "bad" : ""}">${isP1 ? "P1 High" : "P2 Normal"}</span>
               <span class="chip sm">${esc(r.type)}</span>
               ${n[r.qid] > 1 ? `<span class="chip sm bad">${n[r.qid]} reports</span>` : ""}
               <small class="muted" style="margin-left:auto">${r.at ? new Date(r.at).toLocaleDateString() : ""}</small>
             </div>
             <p class="ad-rep-note">${esc(r.note || "No details provided.")}</p>
-            ${q ? `<details class="ad-rep-q"><summary class="link">${esc(q.q)}</summary><div class="ad-rep-opts">${q.o.map((o, i) => `<div class="${i === q.a ? "okc" : ""}"><b>${"ABCD"[i]}.</b> ${esc(o)}${i === q.a ? " (key)" : ""}</div>`).join("")}</div><small class="muted">File: ${esc(Bank.topic(q.f)?.file || q.f)}, row ${q.n + 1}</small></details>` : `<p class="muted m0" style="font-size:12.5px">Question not found in current bank (may have been edited or removed).</p>`}
+            ${r.resolution ? `<p class="okc m0" style="font-size:12.5px"><b>Resolution:</b> ${esc(r.resolution)}</p>` : ""}
+            ${q ? `<details class="ad-rep-q"><summary class="link">${esc(q.q)}</summary><div class="ad-rep-opts">${q.o.map((o, i) => `<div class="${i === q.a ? "okc" : ""}"><b>${"ABCD"[i]}.</b> ${esc(o)}${i === q.a ? " (key)" : ""}</div>`).join("")}</div><small class="muted">File: ${esc(Bank.topic(q.f)?.file || q.f)}, row ${q.n + 1}</small></details>` : `<p class="muted m0" style="font-size:12.5px">Question not found in current bank.</p>`}
             <div class="ad-rep-foot">
               <small class="muted">${esc(r.email || r.uid)} · <code>${esc(r.qid)}</code></small>
-              <div class="row m0"><button class="btn sm${isDone ? "" : " primary"}" data-act="adresrep" data-id="${esc(r.id)}">${isDone ? "Reopen" : "Mark resolved"}</button><button class="btn sm bad" data-act="addelrep" data-id="${esc(r.id)}">Delete</button></div>
+              <div class="row m0">
+                ${q ? `<button class="btn sm primary" data-act="adeditq" data-qid="${esc(r.qid)}" data-rid="${esc(r.id)}">Edit Live Q</button>` : ""}
+                <select class="btn sm" style="width:auto;min-height:36px" data-chg="adrepstatus" data-id="${esc(r.id)}" aria-label="Ticket status">
+                  <option value="open"${sel(st, "open")}>Open</option>
+                  <option value="in_progress"${sel(st, "in_progress")}>In Progress</option>
+                  <option value="resolved"${sel(st, "resolved")}>Resolved</option>
+                </select>
+                <button class="btn sm bad" data-act="addelrep" data-id="${esc(r.id)}">Delete</button>
+              </div>
             </div>
-          </article>`; }).join("") : `<div class="card center"><p class="muted">No ${f === "all" ? "" : f} reports.</p></div>`}`;
+          </article>`; }).join("") : `<div class="card center"><p class="muted">No ${f === "all" ? "" : f.replace("_", " ")} tickets.</p></div>`}`;
       };
 
       const adValidator = () => {
@@ -4382,33 +4657,89 @@
         dloadText("tara-lets-students-" + dayKey() + ".csv", lines.join("\n"), "text/csv");
       };
       async function setUserAccess(uid, unlocked) {
+        if (!Cloud.fb) throw new Error("Firebase not initialized.");
         const { F, db } = Cloud.fb;
-        await F.setDoc(F.doc(db, "userAccess", uid), { engMajorUnlocked: unlocked, updatedAt: Date.now(), by: Cloud.uid }, { merge: true });
-        AD.access[uid] = unlocked;
+        await F.setDoc(F.doc(db, "userAccess", uid), { engMajorUnlocked: !!unlocked, updatedAt: Date.now(), by: Cloud.uid }, { merge: true });
+        AD.access[uid] = !!unlocked;
       }
       A.adtoggle = async (el) => {
         const uid = el.dataset.uid, next = !AD.access[uid];
-        try { await setUserAccess(uid, next); toast(next ? "EngMajor unlocked!" : "EngMajor locked."); rerender(); } catch (e) { toast(e.message); }
+        try { await setUserAccess(uid, next); toast(next ? "EngMajor unlocked!" : "EngMajor locked."); rerender(); } catch (e) { toast("Access update failed: " + (e.code || e.message)); }
       };
       A.adunlockuid = async () => {
         const uid = ($("#adUidInp")?.value || "").trim(); if (!uid) return toast("Enter a UID.");
-        try { await setUserAccess(uid, true); $("#adUidInp").value = ""; toast("EngMajor unlocked for " + uid); rerender(); } catch (e) { toast(e.message); }
+        try { await setUserAccess(uid, true); $("#adUidInp").value = ""; toast("EngMajor unlocked for " + uid); rerender(); } catch (e) { toast("Unlock failed: " + (e.code || e.message)); }
       };
-      A.adapprove = async (el) => {
+      A.adapprove = (el) => {
         const uid = el.dataset.uid;
         const req = AD.requests.find((r) => r.id === uid) || {};
-        if (reused(req.ref) && !confirm("This reference number is used by another account. Continue?")) return;
-        const amount = Number(prompt("Amount received (₱)", "50"));
-        if (!(amount > 0)) return;
+        modal("Approve & Unlock EngMajor", `<form class="itsm-edit-grid" data-submit="adapprovego" data-uid="${esc(uid)}">
+          <p class="muted m0">Student: <b>${esc(req.name || uid)}</b> (${esc(req.email || "—")})<br>Method: <b>${esc(req.method || "GCash")}</b> · Ref: <code>${esc(req.ref || "—")}</code></p>
+          ${reused(req.ref) ? `<div class="rat bad"><b>Warning:</b> This reference number appears on another payment record.</div>` : ""}
+          <label>Amount Received (₱)<input id="apAmt" type="number" min="1" value="50" required></label>
+          <div class="row mt8"><button type="submit" class="btn primary">Confirm Approve &amp; Unlock</button><button type="button" class="btn" data-act="mclose">Cancel</button></div>
+        </form>`);
+      };
+      A.adapprovego = async (form) => {
+        const uid = form.dataset.uid, amount = Number($("#apAmt")?.value) || 50;
+        const req = AD.requests.find((r) => r.id === uid) || {};
         try {
           await setUserAccess(uid, true);
-          const pay = { name: req.name || "", email: req.email || "", method: req.method || "", ref: req.ref || "", amount, at: Date.now() };
-          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "payments", uid), pay);
+          const pay = { name: req.name || "", email: req.email || "", method: req.method || "GCash", ref: req.ref || "", amount, at: Date.now() };
+          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "payments", uid), pay, { merge: true });
           AD.payments = [...AD.payments.filter((p) => p.id !== uid), { id: uid, ...pay }];
-          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "accessRequests", uid), { status: "approved", approvedAt: Date.now() }, { merge: true });
+          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "accessRequests", uid), { status: "approved", approvedAt: Date.now(), approvedBy: Cloud.uid }, { merge: true });
           req.status = "approved";
-          toast("Approved and unlocked!"); rerender();
-        } catch (e) { toast(e.message); }
+          closeModal();
+          toast("Approved & EngMajor unlocked!");
+          rerender();
+        } catch (e) { toast("Approval error: " + (e.code || e.message)); }
+      };
+      A.adrepstatus = async (el) => {
+        const id = el.dataset.id, next = el.value, rep = AD.reports.find((r) => r.id === id);
+        try { await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "reports", id), { status: next, updatedAt: Date.now() }, { merge: true }); if (rep) rep.status = next; toast("Ticket status updated."); rerender(); } catch (e) { toast(e.message); }
+      };
+      A.adeditq = (el) => {
+        const qid = el.dataset.qid, rid = el.dataset.rid || "", q = AD.qmap?.[qid];
+        if (!q) return toast("Question not found in loaded bank.");
+        modal(`Edit Live Question (${esc(qid)})`, `<form class="itsm-edit-grid" data-submit="adsaveq" data-qid="${esc(qid)}" data-rid="${esc(rid)}">
+          <label>Question Stem<textarea id="eqStem" rows="3" required>${esc(q.q)}</textarea></label>
+          <div class="grid2">
+            <label>Option A<input id="eqA" type="text" value="${esc(q.o[0] || "")}" required></label>
+            <label>Option B<input id="eqB" type="text" value="${esc(q.o[1] || "")}" required></label>
+            <label>Option C<input id="eqC" type="text" value="${esc(q.o[2] || "")}" required></label>
+            <label>Option D<input id="eqD" type="text" value="${esc(q.o[3] || "")}" required></label>
+          </div>
+          <div class="grid2">
+            <label>Correct Answer<select id="eqKey">${["A", "B", "C", "D"].map((L, i) => `<option value="${i}"${sel(q.a, i)}>${L}</option>`).join("")}</select></label>
+            <label>Keyword<input id="eqKw" type="text" value="${esc(q.kw || "")}"></label>
+          </div>
+          <label>Rationale (for correct answer)<textarea id="eqRat" rows="3">${esc(q.r?.[q.a] || "")}</textarea></label>
+          <label>ITSM Resolution Note<input id="eqRes" type="text" placeholder="e.g. Fixed answer key and clarified rationale"></label>
+          <div class="row mt8"><button type="submit" class="btn primary">Save Live Fix &amp; Resolve</button><button type="button" class="btn" data-act="mclose">Cancel</button></div>
+        </form>`);
+      };
+      A.adsaveq = async (form) => {
+        const qid = form.dataset.qid, rid = form.dataset.rid, q = AD.qmap?.[qid];
+        if (!q || !Cloud.fb) return;
+        const a = Number($("#eqKey").value), rArr = [...(q.r || ["", "", "", ""])];
+        rArr[a] = $("#eqRat").value.trim();
+        const fix = { q: $("#eqStem").value.trim(), o: [$("#eqA").value.trim(), $("#eqB").value.trim(), $("#eqC").value.trim(), $("#eqD").value.trim()], a, kw: $("#eqKw").value.trim(), r: rArr, updatedAt: Date.now() };
+        try {
+          const { F, db } = Cloud.fb;
+          await F.setDoc(F.doc(db, "config", "questionFixes"), { items: { [qid]: fix } }, { merge: true });
+          Object.assign(q, fix);
+          Bank.fixes[qid] = fix;
+          if (rid) {
+            const resNote = ($("#eqRes")?.value || "").trim() || "Edited live in database.";
+            await F.setDoc(F.doc(db, "reports", rid), { status: "resolved", resolution: resNote, resolvedAt: Date.now() }, { merge: true });
+            const rep = AD.reports.find((x) => x.id === rid);
+            if (rep) { rep.status = "resolved"; rep.resolution = resNote; }
+          }
+          closeModal();
+          toast("Live question updated & ticket resolved!");
+          rerender();
+        } catch (e) { toast("Save failed: " + (e.code || e.message)); }
       };
       A.adresrep = async (el) => {
         const id = el.dataset.id, rep = AD.reports.find((r) => r.id === id), next = rep?.status === "resolved" ? "open" : "resolved";
@@ -4832,8 +5163,62 @@
       function adInactive() {
         if (!AD.rows) return needData;
         const list = idle();
-        return `<section class="card"><div class="row-h"><h3>No sync in 7 days (${list.length})</h3><button class="btn sm primary" data-act="adcopyidle">Copy emails</button></div>${capNote(list.length)}${list.slice(0, 100).map((r) => `<div class="rowl"><div><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || r.id)}</button><br><small class="muted">${esc(r.email || "")}</small></div><small>${r.last ? new Date(r.last).toLocaleDateString() : "never"}</small></div>`).join("") || `<p class="muted">Everyone has been active.</p>`}</section>`;
+        const gmailUrl = (r) => {
+          const first = (r.name || "Future LPT").split(" ")[0];
+          const sub = encodeURIComponent("TARA-LETS! Quick Review Check-in 💛");
+          const body = encodeURIComponent(`Hi ${first}!\n\nWe noticed you haven't reviewed on TARA-LETS! for a few days. Even 10 items a day adds up fast before the LET!\n\nJump back in here: https://tara-lets.online/\n\n— Sir JC`);
+          return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(r.email || "")}&su=${sub}&body=${body}`;
+        };
+        return `<section class="card">
+          <div class="row-h"><h3>Inactive 7+ days (${list.length})</h3><div class="row m0"><button class="btn sm primary" data-act="adnudgeall"${list.length ? "" : " disabled"}>Notify All (Popup)</button><button class="btn sm" data-act="adcopyidle">Copy emails</button></div></div>
+          ${capNote(list.length)}
+          ${list.length ? `<div class="ad-stu-grid">${list.slice(0, 100).map((r) => {
+            const daysAgo = r.last ? Math.floor((Date.now() - r.last) / 864e5) : null;
+            return `<article class="ad-stu-card">
+              <div class="ad-stu-top">
+                <div class="ad-stu-id"><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || r.id)}</button><small>${esc(r.email || "No email")}</small></div>
+                <span class="chip sm bad">${daysAgo === null ? "Never synced" : `${daysAgo}d idle`}</span>
+              </div>
+              <div class="row m0">
+                <button class="btn sm primary" data-act="adnudge" data-uid="${esc(r.id)}" data-name="${esc(r.name || "")}">Send Login Popup</button>
+                ${r.email ? `<a class="btn sm" href="${gmailUrl(r)}" target="_blank" rel="noopener noreferrer">Email (Gmail)</a>` : ""}
+              </div>
+            </article>`;
+          }).join("")}</div>` : `<p class="muted">Everyone has been active.</p>`}
+        </section>`;
       }
+      A.adnudge = (el) => {
+        const uid = el.dataset.uid, first = (el.dataset.name || "Future LPT").split(" ")[0];
+        modal(`Send Login Popup to ${esc(el.dataset.name || uid)}`, `<form class="itsm-edit-grid" data-submit="adnudgesend" data-uid="${esc(uid)}">
+          <label>Message shown as popup when student logs in<textarea id="nudgeMsg" rows="4" required>Hi ${esc(first)}! We miss seeing you on TARA-LETS! 💛 Even 5–10 items today keeps your LET momentum strong. Let’s do a quick Fast Drill now!</textarea></label>
+          <div class="row mt8"><button type="submit" class="btn primary">Send Notification</button><button type="button" class="btn" data-act="mclose">Cancel</button></div>
+        </form>`);
+      };
+      A.adnudgesend = async (form) => {
+        const uid = form.dataset.uid, msg = ($("#nudgeMsg")?.value || "").trim();
+        if (!msg || !Cloud.fb) return;
+        try {
+          const { F, db } = Cloud.fb;
+          await F.setDoc(F.doc(db, "userAccess", uid), { nudge: { id: "nd_" + Date.now(), msg, at: Date.now(), by: Cloud.uid } }, { merge: true });
+          closeModal(); toast("Login popup notification queued!");
+        } catch (e) { toast("Failed: " + (e.code || e.message)); }
+      };
+      A.adnudgeall = () => {
+        const list = idle(); if (!list.length) return;
+        modal(`Send Login Popup to ${list.length} Inactive Students`, `<form class="itsm-edit-grid" data-submit="adnudgeallgo">
+          <label>Message shown as popup on their next login<textarea id="nudgeAllMsg" rows="4" required>Hi Future LPT! 💛 It’s been a few days since your last review on TARA-LETS!. Even 10 items a day builds huge momentum before the March 2027 LET — jump back in today!</textarea></label>
+          <div class="row mt8"><button type="submit" class="btn primary">Queue Popup for ${list.length} Students</button><button type="button" class="btn" data-act="mclose">Cancel</button></div>
+        </form>`);
+      };
+      A.adnudgeallgo = async () => {
+        const list = idle(), msg = ($("#nudgeAllMsg")?.value || "").trim();
+        if (!msg || !Cloud.fb) return;
+        const { F, db } = Cloud.fb, nid = "nd_" + Date.now();
+        try {
+          await Promise.all(list.slice(0, 100).map((r) => F.setDoc(F.doc(db, "userAccess", r.id), { nudge: { id: nid, msg, at: Date.now(), by: Cloud.uid } }, { merge: true })));
+          closeModal(); toast(`Login popup queued for ${Math.min(list.length, 100)} inactive students!`);
+        } catch (e) { toast("Failed: " + (e.code || e.message)); }
+      };
       function adMuted() {
         return `<section class="card"><h3>Muted in chat (${AD.muted.length})</h3>${AD.muted.map((m) => `<div class="rowl"><div>${esc(m.name || m.id)}</div><button class="btn sm" data-act="adunmute" data-id="${esc(m.id)}">Unmute</button></div>`).join("") || `<p class="muted">Nobody is muted. Use Mute on a chat message.</p>`}</section>`;
       }
