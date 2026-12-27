@@ -1526,18 +1526,37 @@
       .pr-hearts .pr-streak-tag { padding: 2px 7px; border-radius: 99px; background: var(--flat-yellow); color: #101B3D; font-size: 11px; font-weight: 900; }
       .pr-btn.done-mark { opacity: 0.65; border-style: dashed; }
       .pr-btn.done-mark::after { content: " ✓"; color: var(--ok); font-weight: 900; }
-      .pr-note-box { width: 100%; max-width: 860px; margin: 10px auto 0; padding: 12px 14px; border-radius: 14px; background: var(--flat-surface); border: 1.5px solid var(--flat-border); display: grid; gap: 8px; }
+      .pr-top { padding: max(10px, env(safe-area-inset-top)) 20px 10px; }
+      .pr-stage { border: 1.5px solid var(--flat-border); border-top: 1.5px solid var(--flat-border); border-radius: 22px; padding: clamp(22px, 3vw, 36px); gap: 20px; }
+      .pr-stage-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--flat-border); }
+      .pr-item-count {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 13px;
+        border-radius: 99px;
+        background: var(--flat-yellow);
+        color: #101B3D;
+        font-weight: 900;
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        font-variant-numeric: slashed-zero tabular-nums;
+      }
+      .pr-note-box { width: 100%; max-width: 1080px; margin: 10px auto 0; padding: 12px 14px; border-radius: 14px; background: var(--flat-surface); border: 1.5px solid var(--flat-border); display: grid; gap: 8px; }
       .pr-note-box textarea { width: 100%; min-height: 76px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; }
-      .pr-bottom { background: var(--flat-surface); border-top: 1px solid var(--flat-border); padding: 8px 14px max(10px, env(safe-area-inset-bottom)); display: grid; gap: 8px; }
-      .pr-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 0; }
-      .pr-tools .pr-btn { min-height: 36px; padding: 6px 11px; font-size: 12.5px; border-radius: 10px; }
-      .pr-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 0; border-top: 0; background: transparent; }
-      .pr-nav .pr-btn { min-height: 42px; padding: 8px 16px; font-size: 14px; border-radius: 12px; }
+      .pr-bottom { background: var(--flat-surface); border-top: 1px solid var(--flat-border); padding: 10px 18px max(12px, env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+      .pr-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; padding: 0; max-width: 1080px; width: 100%; margin: 0 auto; }
+      .pr-tools .pr-btn { min-height: 36px; padding: 6px 12px; font-size: 12.5px; border-radius: 10px; }
+      .pr-nav { display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 820px; width: 100%; margin: 0 auto; padding: 0; border-top: 0; background: transparent; }
+      .pr-nav .pr-btn { flex: 1 1 0; min-height: 44px; padding: 8px 14px; font-size: 14px; border-radius: 12px; }
+      .pr-nav .pr-btn.pr-reveal { flex: 1.7 1 0; min-height: 48px; font-size: 15.5px; font-weight: 900; background: var(--flat-yellow); border-color: var(--flat-yellow); color: #101B3D; }
+      .pr-nav .pr-btn.pr-next { background: var(--flat-soft); border-color: var(--flat-border); font-weight: 800; }
       @media (max-width: 600px) {
-        .pr-bottom { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
+        .pr-bottom { padding: 8px 10px max(10px, env(safe-area-inset-bottom)); gap: 8px; }
         .pr-tools .pr-btn { flex: 1 1 auto; min-width: 0; padding: 6px 8px; font-size: 12px; }
-        .pr-nav { grid-template-columns: 1fr auto 1fr; }
-        .pr-nav .pr-btn { padding: 8px 10px; font-size: 13px; }
+        .pr-nav { gap: 6px; }
+        .pr-nav .pr-btn { padding: 8px 8px; font-size: 12.5px; min-height: 42px; }
+        .pr-nav .pr-btn.pr-reveal { flex: 1.5 1 0; min-height: 44px; font-size: 13.5px; }
       }
       @media print {        .top, .bottom, .jtools, .jtabs, .journey-save, .btn, .sticky-next, .cookie-bar { display: none !important; }
         body { background: #fff !important; color: #000 !important; }
@@ -4201,12 +4220,12 @@
           body = `<div class="pr-flip-wrap">
             <div class="pr-flipcard${PR.show ? " flipped" : ""}" data-pr="show" role="button" tabindex="0" aria-pressed="${PR.show}" aria-label="Flip flashcard">
               <div class="pr-face front">
-                <div class="pr-stage-meta"><span class="pr-qbadge">Card ${PR.i + 1}</span>${qMeta(it.q)}</div>
+                <div class="pr-stage-meta" style="width:100%"><span class="pr-qbadge">Card ${PR.i + 1}</span>${qMeta(it.q)}<span class="pr-item-count">${PR.i + 1} / ${PR.items.length}</span></div>
                 <h1 class="pr-qhead">${esc(it.q.cardFront || it.q.q)}</h1>
                 <span class="pr-flip-cue">Tap card or press Space to flip ↻</span>
               </div>
               <div class="pr-face back">
-                <div class="pr-stage-meta"><span class="pr-qbadge ok">Answer</span>${qMeta(it.q)}</div>
+                <div class="pr-stage-meta" style="width:100%"><span class="pr-qbadge ok">Answer</span>${qMeta(it.q)}<span class="pr-item-count">${PR.i + 1} / ${PR.items.length}</span></div>
                 <h1 class="pr-qhead">${esc(it.q.cardBack || it.q.o[it.q.a])}</h1>
                 ${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}
                 <span class="pr-flip-cue">Tap card to flip back ↺</span>
@@ -4217,7 +4236,7 @@
           const cleanRat = (it.q.r[it.q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
           const mockTimerCard = mock ? `<div class="pr-mock-timer"><div><span>Mock Exam Time Remaining</span><br><b id="prTime">${prClock()}</b></div>${prBtn("pause", PR.paused ? "▶ Resume" : "⏸ Pause", "pr-top-btn")}</div>` : "";
           body = `${mockTimerCard}<section class="pr-stage">
-            <div class="pr-stage-meta"><span class="pr-qbadge">Q${PR.i + 1}</span>${qMeta(it.q)}${curMarkedAns ? `<span class="chip sm ok">Answered ✓</span>` : ""}</div>
+            <div class="pr-stage-meta"><span class="pr-qbadge">Q${PR.i + 1}</span>${qMeta(it.q)}${curMarkedAns ? `<span class="chip sm ok">Answered ✓</span>` : ""}<span class="pr-item-count">${PR.i + 1} / ${PR.items.length}</span></div>
             <h1 class="pr-qhead">${esc(it.q.q)}</h1>
             <div class="pr-opts">${it.ord.map((o, k) => `<div class="pr-row"><button type="button" data-pr="p:${k}" class="pr-opt${PR.pick === k ? " pick" : ""}${PR.x[k] ? " x" : ""}${PR.show && o === it.q.a ? " ok" : PR.show && PR.pick === k ? " bad" : ""}"><b>${"ABCD"[k]}</b><span>${esc(it.q.o[o])}</span></button>${prBtn("x:" + k, PR.x[k] ? "↺" : "✕", PR.x[k] ? "pr-xbtn on" : "pr-xbtn", ` title="${PR.x[k] ? "Restore option" : "Cross out option"}" aria-label="${PR.x[k] ? "Restore option" : "Cross out option"}"`)}</div>`).join("")}</div>
             ${PR.show ? `<div class="pr-why-box"><div class="pr-why-head">${ico("check", "sm")} <b>Correct Answer: ${"ABCD"[it.ord.indexOf(it.q.a)]}. ${esc(it.q.o[it.q.a])}</b></div>${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}${cleanRat ? `<p class="pr-why">${esc(cleanRat)}</p>` : ""}</div>` : ""}
@@ -4230,7 +4249,7 @@
             <label>Formula / Scratchpad Notepad<textarea id="prPad" placeholder="Write formulas, steps, or solutions live on screen…" oninput="prSavePad(this.value)">${esc(PR.pad)}</textarea></label>
           </div>
         </div>` : "";
-        const grid = mock && PR.grid ? `<section class="pr-stage"><div class="pr-stage-meta"><span class="pr-qbadge">Item Grid</span><span class="muted">Tap any number to jump</span></div><div class="pr-key">${PR.items.map((_, i) => prBtn("go:" + i, (PR.flag[i] ? "⚑ " : "") + (i + 1), PR.ans[i] === undefined ? "" : "on")).join("")}</div></section>` : "";
+        const grid = mock && PR.grid ? `<section class="pr-stage"><div class="pr-stage-meta"><span class="pr-qbadge">Item Grid</span><span class="muted">Tap any number to jump</span><span class="pr-item-count">${PR.i + 1} / ${PR.items.length}</span></div><div class="pr-key">${PR.items.map((_, i) => prBtn("go:" + i, (PR.flag[i] ? "⚑ " : "") + (i + 1), PR.ans[i] === undefined ? "" : "on")).join("")}</div></section>` : "";
         const heartsHtml = drills ? `<span class="pr-hearts" title="5/5 Hearts: -1 on wrong, +1 after 3 correct in a row">${"♥".repeat(PR.lives)}${"♡".repeat(Math.max(0, 5 - PR.lives))} ${PR.lives}/5 ${PR.streak ? `<span class="pr-streak-tag">🔥 ${PR.streak}/3</span>` : ""}</span>` : "";
         const tools = end ? "" : [
           !mock && PR.left ? prBtn("pause", `${PR.paused ? "▶" : "⏸"} <em id="prTime">${prClock()}</em>`) : "",
@@ -4246,12 +4265,9 @@
         const pctDone = PR.items.length ? Math.round((Math.min(PR.i, PR.items.length) / PR.items.length) * 100) : 0;
         el.innerHTML = `${top}<div class="progressbar pr-prog"><i style="width:${end ? 100 : pctDone}%"></i></div><div class="pr-body">${grid || body}${padHtml}</div><div class="pr-bottom">${tools ? `<div class="pr-tools">${tools}</div>` : ""}<nav class="pr-nav">
           ${prBtn("prev", "← Back", "", PR.i <= 0 ? " disabled" : "")}
-          <span class="pr-counter">${end ? "Summary" : `${PR.i + 1} / ${PR.items.length}`}</span>
-          <div class="pr-nav-right">
-            ${end ? "" : prBtn("skip", "Skip ⏭")}
-            ${end || mock ? "" : prBtn("show", cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Show Answer"))}
-            ${end ? prBtn("new", "New Set", "main") : prBtn("next", PR.i === PR.items.length - 1 ? "Finish →" : "Next →", "main")}
-          </div>
+          ${end ? "" : prBtn("skip", "Skip ⏭")}
+          ${end || mock ? "" : prBtn("show", cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Reveal Answer"), "pr-reveal")}
+          ${end ? prBtn("new", "New Set", "pr-reveal") : prBtn("next", PR.i === PR.items.length - 1 ? "Finish →" : "Next →", mock ? "pr-reveal" : "pr-next")}
         </nav></div>`;
       }
       function prRun() {

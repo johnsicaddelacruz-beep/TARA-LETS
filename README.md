@@ -1,60 +1,115 @@
-# TARA-LETS!
+# TARA-LETS! by Sir JC
+### Accessible, Offline-First Board Exam Review Platform for Future Licensed Professional Teachers (LET / LEPT)
 
-A lightweight LET reviewer that runs entirely in the browser and is hosted free on GitHub Pages. **The whole app is one file: `index.html`.** Questions come from TSV files in `data/`.
+**Live Web App:** https://tara-lets.online/ · **Facebook Page:** https://www.facebook.com/taraletsbysirjc · **Daily Drills Community:** https://www.facebook.com/groups/taraletsbysirjc
 
-Modes: **Fast Drills**, **Custom Sessions** (practice test), **Mock Exam** (150 items, timed), **Flashcards** (LOTS-only, with answer and keyword), question search, and **My Journey** (progress, analytics, mistakes bank, daily goal, and saved questions). Study sessions can be resumed on the same device; focus mode and keyboard shortcuts are available while studying. The app has English and Filipino, light (default) and dark mode, offline use and phone install.
+---
 
-## Run it on your computer
+## Executive Summary (For Sponsors, Funders & Partners)
 
-Open a terminal in this folder and run `python3 -m http.server 8000`, then open `http://localhost:8000`. (Opening `index.html` by double-click will not load the questions.)
+Every year, hundreds of thousands of aspiring Filipino educators prepare for the **Licensure Examination for Teachers (LET / LEPT)**. Traditional review centers often cost thousands of pesos and require reliable internet or physical attendance—creating a barrier for working students, provincial reviewees, and self-reviewees.
 
-## Deploy on GitHub Pages
+**TARA-LETS! by Sir JC** solves this with a **zero-bloat, offline-first Progressive Web App (PWA)** engineered for extreme speed, low data usage, and near-zero hosting overhead:
 
-1. Create a public repository and upload **everything in this folder**.
-2. **Settings → Pages → Source → GitHub Actions**.
-3. Push to `main`. The workflow rebuilds `data/manifest.json` and publishes at `https://<username>.github.io/<repository>/`.
-
-Prefer **Deploy from a branch**? Choose that instead, and after changing questions run `node tools/build-manifest.mjs` and commit `data/manifest.json`.
-
-## Add questions
-
-Put one TSV per topic in `data/`, named `Category-Topic.tsv` (for example `GenEd-Rizal.tsv`, `ProfEd-Assessment.tsv`, `EngMajor-Final-Coaching.tsv`). Push, and the site updates. Start from `data/template.tsv`.
-
-| Column | Required | Notes |
-|---|---|---|
-| `Item No.` | No | Any number. File order is what counts. |
-| `Cognitive Level` | No | `LOTS` or `HOTS`. |
-| `Question` | **Yes** | English or Filipino. |
-| `Keyword` | No | Also accepted: `Clue`, `Formula`. |
-| `Option A` to `Option D` | **Yes** | Exactly four choices. |
-| `Correct Answer` | **Yes*** | `A`, `B`, `C` or `D`. |
-| `Rationale: Option A` to `Rationale: Option D` | Recommended | Fill in only the column of the correct option. The app never shows explanations for wrong options. |
-| `Subject` (or `Topic`) | No | Small tag shown on the question. |
-| `Flashcard Front` | No | Optional front-of-card text. Defaults to `Question`. |
-| `Flashcard Back` | No | Optional back-of-card text. Defaults to the correct option plus `Keyword`; flashcards do not show rationales. |
-
-\*If empty, the single rationale starting with **Correct**, **Tama** or **Tumpak** is used. Save as UTF-8. Choices such as "All of the above" keep their order. Editing a question's wording resets its mistake and flashcard history.
-
-## Where to change things (all in `index.html`)
-
-Search the file for the section marker:
-
-| I want to change… | Look for |
+| Metric / Pillar | Platform Capability |
 |---|---|
-| Pass mark, mock time/items, drill size, mistakes-bank rule, categories, Firebase keys | `SECTION 1` |
-| **Hero title and subtitle, the three home cards, nav names, any wording or Filipino translation** | `SECTION 2` (`hero_title`, `hero_sub`, `fast_drills`, `custom_sessions`, `mock_exam`, `card_desc`, `share`, `journey`) |
-| Colors, fonts, button styles | the `<style>` block; start at `COLORS` |
-| Header logo text ("TARA-LETS!") | `class="logo"` in the `<header>` |
-| How answers are recorded, TSV columns accepted | `SECTION 3` |
-| Home screen, Back/Skip/Flag bar, shuffle buttons, flashcards, My Journey, bottom nav | `SECTION 5` |
-| Admin dashboard | `SECTION 6` |
+| **Question Bank Scale** | **20,000+ curated LET items** across General Education (GenEd), Professional Education (ProfEd), and English Majorship (22 topics · 10,000+ items) |
+| **Access Model** | **100% Free & Unlimited** GenEd + ProfEd · **₱50 one-time** unlock for full English Majorship (no recurring subscriptions, no ads) |
+| **Offline-First Reach** | Installable on any phone (PWA) with IndexedDB caching—reviewees can download banks and study without mobile data or Wi-Fi |
+| **Infrastructure Efficiency** | Single-file static frontend (`index.html`) hosted on GitHub Pages + serverless Firebase Auth/Firestore—scales to tens of thousands of learners at minimal operating cost |
+| **Educator & Content Studio** | Built-in Admin Analytics, ITSM Question Quality Ticketing, Live Class Presentation mode, PPT/Video Drill Generator, and Daily QOTD Social Poster Maker |
+| **Compliance & Trust** | Philippine Data Privacy Act (**RA 10173**) notice, **RA 7394** refund clarity, zero third-party ad trackers, analytics opt-out, and explicit PRC non-affiliation |
 
-Other files: `manifest.webmanifest` (installed-app name and colors), `sw.js` (offline), `icons/` (app icons, 192 and 512 px), `firestore.rules` (paste into Firebase), `tools/` and `.github/` (auto-build on GitHub).
+---
 
-## Publishing an update to phones
+## Why TARA-LETS! Matters (Value Proposition)
 
-After editing `index.html`, raise `VERSION` in `sw.js` (for example `tara-1.0.1`) and push.
+### 1. For LET Reviewees
+- **4 Core Study Modes (Unlimited Tries):**
+  - **Fast Drills:** Bite-sized 10–30 item recall sessions with optional timers and survival challenges.
+  - **Practice Tests:** Custom scope by Category, Topic, Subtopic, and Cognitive Level (**LOTS / HOTS**) with full rationales after every item.
+  - **150-Item Timed Mock Exam:** Realistic exam simulation with countdown timer, pause/flagging, item navigation grid, and full score breakdown.
+  - **Interactive Flashcards:** Tap-to-flip cards with spaced-review grading (*Again, Hard, Got it*).
+- **Adaptive Learning & My Journey Dashboard:**
+  - **Smart Review:** Automatically builds targeted review sets from missed, due, and weak topics.
+  - **Mistakes Bank:** Tracks wrong answers and only clears them after repeated mastery.
+  - **Visual Analytics:** Score Trend chart, 5-week Study Calendar, Accuracy by Category, LOTS vs. HOTS comparison, Topic Breakdown, and Mock Exam History.
+  - **Habit & Motivation:** Daily Goal & Exam Countdown, XP & Ranks, **Milestones & Badges**, Daily 5, and Bilingual support (**English & Filipino**).
+- **Accessible & Distraction-Free:** Flat, zero-shadow Light Theme and navy Dark Theme, High Contrast & Easy-Read typography modes, keyboard shortcuts, and full offline functionality.
 
-## Google sign-in and admin
+### 2. For Educators, Review Coaches & Admins
+- **Admin Intelligence Dashboard:** Class-wide **Hardest Topics** and **Most Missed Questions** (with search & sliders), live-searchable **Students** directory, EngMajor access & revenue tracking, and **Inactive Student Nudges** (in-app login popups + 1-click Gmail check-ins).
+- **ITSM Question Quality Management:** Students can report typos or answer-key issues directly from any question; admins triage tickets (`Open` / `In Progress` / `Resolved`, `P1/P2` priority) and **edit questions live in the database** without redeploying files.
+- **Built-in Teaching & Marketing Studio:**
+  - **PPT & Video Drills Maker (`tools/ppt-maker.html`):** Pulls directly from the live question bank to export branded `.pptx`, `.pdf`, PNG ZIPs, or timed drill videos.
+  - **Live Class Presentation Mode:** Projector-ready full-screen presenter view with 5/5 hearts + 3-streak recovery (Fast Drills), highlighted Mock Exam timer card, interactive option cross-out, 3D click-to-flip flashcards, live formula scratchpad notepad, and Mark-as-Done tracking so drilled sets never repeat.
+  - **QOTD Poster & FB Brand Kit:** One-click social media posters (Dark/Light), ready-to-post captions, no-repeat QOTD tracking, and official Facebook Logo/Cover generators.
 
-Optional. Follow **FIREBASE_SETUP.md**. Without it, progress is saved on each student's device.
+### 3. For Sponsors, Funders & Institutional Partners
+- **Proven Acquisition & Retention Loop:** Organic Facebook Page QOTD posts + Daily Drills FB Group + automated Messenger onboarding funnel feed learners directly into the web app.
+- **Transparent, High-Margin Sustainability:** Static hosting eliminates server scaling bottlenecks; the micro-priced **₱50 one-time** Majorship unlock validates willingness to pay while keeping core education free for underserved students.
+- **Partnership Opportunities:**
+  - **Scholarship & Access Sponsorships:** Sponsor free Majorship unlocks for student organizations, state universities, or provincial cohorts.
+  - **Subject-Matter Expansion:** Co-fund additional LET Majorships (Mathematics, Science, Filipino, Social Studies, Values, MAPEH, TLE, Early Childhood) using the existing `.tsv` content pipeline.
+  - **Institutional / Review Center Licensing:** White-label Studio & Live Class Presentation tools for partner colleges of education.
+
+---
+
+## Privacy, Governance & Legal Compliance
+
+- **Philippine Data Privacy Act (RA 10173):** Guest mode collects zero personal data; optional Google Sign-In stores only name, email, UID, and study progress. Users can export JSON backups, wipe local data, or opt out of cloud stats/leaderboard sync anytime.
+- **Consumer Protection (RA 7394):** Clear refund policy for duplicate or unfulfilled ₱50 digital access requests.
+- **Zero Ad Trackers:** No third-party ad networks, tracking pixels, or intrusive banners.
+- **PRC Non-Affiliation:** TARA-LETS! by Sir JC is an independent educational review tool and is **not affiliated with, endorsed by, or officially connected to the Professional Regulation Commission (PRC)**.
+
+---
+
+## Repository Structure
+
+```text
+TARA-LETS/
+├── index.html                  # Main single-file offline-first PWA application
+├── sw.js                       # Service Worker (offline shell & question bank caching)
+├── DESIGN.md                   # Design system tokens, typography & UI craft rules
+├── manifest.webmanifest        # PWA install manifest
+├── firestore.rules             # Firebase Firestore security rules
+├── README.md                   # Platform overview, sponsorship brief & technical guide
+├── FIREBASE_SETUP.md           # Optional Firebase Auth & Firestore setup guide
+├── STUDENT-GUIDE.md            # Quick guide for LET reviewees
+├── TSV-GUIDE.md                # Question bank formatting specification
+├── tools/
+│   ├── ppt-maker.html          # Admin Studio: PPTX, PDF, PNG & Video Drills generator
+│   └── build-manifest.mjs      # Generates data/manifest.json from .tsv question banks
+├── data/                       # Categorized .tsv question banks (GenEd, ProfEd, EngMajor)
+├── icons/                      # App & social preview icons (192px, 512px, maskable)
+├── assets/                     # Payment QR images for optional EngMajor unlock
+└── .github/                    # GitHub Actions workflows for automated builds/deploy
+```
+
+---
+
+## Technical Quick Start
+
+### Run Locally
+```bash
+python3 -m http.server 8000
+```
+Open `http://localhost:8000` in your browser. *(Opening `index.html` directly via `file://` will not fetch `.tsv` banks due to browser CORS rules.)*
+
+### Deploy on GitHub Pages
+1. Push the repository to GitHub (`main` branch).
+2. Go to **Settings → Pages → Source → GitHub Actions** (or **Deploy from a branch** after running `node tools/build-manifest.mjs`).
+3. Whenever you update `index.html`, bump `VERSION` in `sw.js` (e.g., `tara-1.0.48`) so installed mobile PWAs automatically pull the latest release.
+
+### Adding Question Banks (`.tsv`)
+Place UTF-8 `.tsv` files inside `data/<Category>/<Topic>/` using `data/template.tsv` as a reference. Required columns: `Question`, `Option A`–`Option D`, `Correct Answer` (`A`–`D`), plus recommended `Cognitive Level` (`LOTS`/`HOTS`), `Keyword`, and `Rationale: Option A`–`D`. See [TSV-GUIDE.md](TSV-GUIDE.md) for full specs and [FIREBASE_SETUP.md](FIREBASE_SETUP.md) for optional cloud sync & Admin setup.
+
+---
+
+## Contact & Sponsorship Inquiries
+
+- **Founder & Educator:** Sir JC (John Clarence Dela Cruz)
+- **Email:** `john.sicad.dela.cruz@gmail.com`
+- **Web App:** https://tara-lets.online/
+- **Facebook Page:** https://www.facebook.com/taraletsbysirjc
+- **Community Group:** https://www.facebook.com/groups/taraletsbysirjc
