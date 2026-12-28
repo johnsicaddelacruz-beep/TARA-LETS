@@ -28,12 +28,14 @@
     <meta name="twitter:description" content="Free offline-first LET reviewer with Fast Drills, Practice Tests, 150-item Timed Mock Exams, Flashcards, and Smart Review." />
     <meta name="twitter:image" content="icons/icon-512.png" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#090F1D" />
+    <meta name="theme-color" content="#182135" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="TARA-LETS!" />
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
     <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="preload" href="data/manifest.json" as="fetch" crossorigin />
+    <link rel="preload" href="data/syllabus.json" as="fetch" crossorigin />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23facc15'/%3E%3Ctext x='50' y='66' font-size='46' text-anchor='middle' fill='%23101b3d' font-family='Arial' font-weight='700'%3ETL%3C/text%3E%3C/svg%3E" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <script>
@@ -47,7 +49,7 @@
           var active = stored === "light" || stored === "dark" ? stored : (sysDark ? "dark" : "light");
           if (meta) meta.content = stored === "light" || stored === "dark" ? stored : "light dark";
           document.documentElement.setAttribute("data-theme", active);
-          if (themeMeta) themeMeta.content = active === "dark" ? "#090F1D" : "#F4F6FA";
+          if (themeMeta) themeMeta.content = active === "dark" ? "#182135" : "#F4F6FA";
         } catch (_) {
           document.documentElement.setAttribute("data-theme", "dark");
         }
@@ -57,7 +59,7 @@
 :root{--flat-navy:#0F1B3D;--flat-yellow:#FACC15;--flat-blue:#0F1B3D;--flat-bg:#F4F6FA;--flat-surface:#FFFFFF;--flat-surface-2:#F7F9FC;--flat-soft:#EDF2FA;--flat-topbar:#0F1B3D;--flat-border:#D7E0EE;--flat-border-strong:#BCC8DC;--flat-hover:#EDF2FA;--flat-text:#0F172A;--flat-muted:#52607A;--flat-accent:#0F1B3D;--flat-accent-ink:#FFFFFF;--flat-accent-soft:#E8EEF9;--flat-accent-hover:#EEF3FC;--flat-accent-border:#0F1B3D;--flat-ul:#2563EB;--flat-ul-ink:#FFFFFF;--flat-ring:#0F1B3D;--flat-shadow:none;--flat-shadow-raised:none;--ok:#16A34A;--okbg:#F0FDF4;--bad:#DC2626;--badbg:#FEF2F2;--warn:#B45309;--warnbg:#FEF9C3;--warntx:#0F172A;font-family:ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;color:var(--flat-text);background:var(--flat-bg);color-scheme:light dark}
 :root:has(> head > meta[name="color-scheme"][content="dark"]){color-scheme:dark}
 :root:has(> head > meta[name="color-scheme"][content="light"]){color-scheme:light}
-:root[data-theme="dark"]{--flat-navy:#0F1B3D;--flat-yellow:#FACC15;--flat-blue:#FACC15;--flat-bg:#090F1D;--flat-surface:#11192C;--flat-surface-2:#0D1526;--flat-soft:#18233C;--flat-topbar:#0B1326;--flat-border:rgba(148, 163, 184, 0.18);--flat-border-strong:rgba(148, 163, 184, 0.30);--flat-hover:rgba(255, 255, 255, 0.06);--flat-text:#F1F5F9;--flat-muted:#94A3B8;--flat-accent:#FACC15;--flat-accent-ink:#0F172A;--flat-accent-soft:rgba(250, 204, 21, 0.14);--flat-accent-hover:rgba(250, 204, 21, 0.09);--flat-accent-border:rgba(250, 204, 21, 0.45);--flat-ul:#38BDF8;--flat-ul-ink:#0F172A;--flat-ring:#FACC15;--flat-shadow:0 4px 18px rgba(4, 8, 22, 0.42);--flat-shadow-raised:0 18px 40px rgba(4, 8, 22, 0.58);--ok:#22C55E;--okbg:rgba(34, 197, 94, 0.11);--bad:#EF4444;--badbg:rgba(239, 68, 68, 0.11);--warn:#FACC15;--warnbg:rgba(250, 204, 21, 0.12);--warntx:#FEF9C3}
+:root[data-theme="dark"]{--flat-navy:#0F1B3D;--flat-yellow:#FACC15;--flat-blue:#FACC15;--flat-bg:#182135;--flat-surface:#222D45;--flat-surface-2:#1D273D;--flat-soft:#2C3955;--flat-topbar:#19233A;--flat-border:rgba(148, 163, 184, 0.18);--flat-border-strong:rgba(148, 163, 184, 0.30);--flat-hover:rgba(255, 255, 255, 0.06);--flat-text:#F1F5F9;--flat-muted:#94A3B8;--flat-accent:#FACC15;--flat-accent-ink:#0F172A;--flat-accent-soft:rgba(250, 204, 21, 0.14);--flat-accent-hover:rgba(250, 204, 21, 0.09);--flat-accent-border:rgba(250, 204, 21, 0.45);--flat-ul:#38BDF8;--flat-ul-ink:#0F172A;--flat-ring:#FACC15;--flat-shadow:0 4px 18px rgba(4, 8, 22, 0.42);--flat-shadow-raised:0 18px 40px rgba(4, 8, 22, 0.58);--ok:#22C55E;--okbg:rgba(34, 197, 94, 0.11);--bad:#EF4444;--badbg:rgba(239, 68, 68, 0.11);--warn:#FACC15;--warnbg:rgba(250, 204, 21, 0.12);--warntx:#FEF9C3}
 *{box-sizing:border-box}
 html{overflow-x:clip}
 body{margin:0;min-height:100vh;min-height:100svh;overflow-x:clip;display:flex;flex-direction:column;background:var(--flat-bg);color:var(--flat-text);transition:background-color 140ms ease, color 140ms ease}
@@ -1196,7 +1198,18 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
 @media (max-width: 560px){.home-utility-row{grid-template-columns: minmax(0, 1fr)}}
 @media (max-width: 480px){.quick-row{grid-template-columns: 1fr}.step-row .step-h{font-size: 14px}}
 @media (max-width: 460px){.top-in{padding: 8px}.top-in .tools{gap: 4px}#btnAcct.signin-pill span{display: none}}
-    </style>
+          .rank-me{text-align:center;padding:12px;border-radius:12px;background:var(--flat-accent-soft);border:1px solid var(--flat-accent-border)}
+      .rank-me strong{font-size:24px}.rank-me p{margin:4px 0 0}
+      .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:16px 0;text-align:center}
+      .pod{display:grid;gap:2px;min-width:0}.pod span{font-size:28px}.pod b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .pod i{display:grid;place-items:center;height:44px;border-radius:12px 12px 0 0;background:var(--flat-soft);font-size:20px;font-weight:700;font-style:normal}
+      .pod.p1 i{height:80px;background:#FACC15;color:#0F172A}.pod.p2 i{height:60px}
+      .ranks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+      .ranks li{text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid var(--flat-border)}
+      .ranks u{display:block;height:6px;margin-top:4px;border-radius:8px;background:var(--flat-accent);text-decoration:none}
+      .ranks li.me,.pod.me{outline:2px solid var(--flat-accent);border-radius:12px}
+      .ping-box{display:grid;gap:10px}.ping-box select,.ping-box textarea{width:100%;box-sizing:border-box;padding:10px}
+</style>
   </head>
   <body>
     <a class="skip" href="#app">Skip to content</a>
@@ -1766,7 +1779,7 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         async init() {
           let files = [];
           const swr = (url, key) => {
-            const net = fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) lsSet(key, j); return j; }).catch(() => null);
+            const net = fetch(url).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) lsSet(key, j); return j; }).catch(() => null);
             const saved = lsGet(key, null);
             return saved ? Promise.resolve(saved) : net;
           };
@@ -1933,6 +1946,22 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
           }
         },
         async signOut() { await this.push(true).catch(() => {}); if (this.fb) await this.fb.Au.signOut(this.fb.auth); lsSet("let_signed", false); },
+        nudgeUnsub: null,
+        showNudge(nd) {
+          if (!nd?.id || nd.id === lsGet("let_nudge_seen", "")) return;
+          clearTimeout(this._nt);
+          this._nt = setTimeout(() => {
+            if (dlgEl()?.open) return this.showNudge(nd);
+            lsSet("let_nudge_seen", nd.id);
+            modal("Message from Sir JC 💛", `<p style="white-space:pre-wrap">${esc(nd.msg || "")}</p>`);
+          }, 1500);
+        },
+        stopWatchNudge() { clearTimeout(this._nt); this.nudgeUnsub?.(); this.nudgeUnsub = null; },
+        watchNudge() {
+          this.stopWatchNudge();
+          const { F, db } = this.fb;
+          this.nudgeUnsub = F.onSnapshot(F.doc(db, "userAccess", this.uid), (d) => this.showNudge(d.data()?.nudge), () => {});
+        },
         async refreshAccess() {
           if (!this.uid || !this.fb) { this.engMajorUnlocked = false; this.accessReq = null; return false; }
           try {
@@ -1945,22 +1974,16 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
             const reqData = reqSnap && reqSnap.exists() ? reqSnap.data() : null;
             this.engMajorUnlocked = !!(accData?.engMajorUnlocked === true || reqData?.status === "approved");
             this.accessReq = reqData;
-            if (accData?.nudge?.id && accData.nudge.id !== lsGet("let_nudge_seen", "")) {
-              const nd = accData.nudge;
-              lsSet("let_nudge_seen", nd.id);
-              setTimeout(() => {
-                if (!dlgEl()?.open) modal("Message from Sir JC 💛", `<p style="font-size:14px;line-height:1.55;white-space:pre-wrap">${esc(nd.msg || "We miss you! Jump back in with a quick 10-item drill today.")}</p><div class="row mt12"><a class="btn primary" href="#/drills" data-act="mclose">Start Fast Drills</a><button type="button" class="btn" data-act="mclose">Close</button></div>`);
-              }, 900);
-            }
+            this.showNudge(accData?.nudge);
           } catch (_) { this.engMajorUnlocked = false; }
           return this.engMajorUnlocked;
         },
         async onUser(u) {
-          if (!u) { this.uid = null; this.user = null; this.admin = false; this.engMajorUnlocked = false; this.accessReq = null; this.seenRev = 0; Store.load(); this.setStatus("idle"); return refreshChrome(); }
+          if (!u) { this.stopWatchNudge(); this.uid = null; this.user = null; this.admin = false; this.engMajorUnlocked = false; this.accessReq = null; this.seenRev = 0; Store.load(); this.setStatus("idle"); return refreshChrome(); }
           this.uid = u.uid; this.user = { name: u.displayName || "", email: u.email || "", photo: u.photoURL || "" };
           lsSet("let_signed", true);
           const guest = Store.peek("guest"); Store.load(); this.setStatus("syncing"); refreshChrome();
-          try { await this.pull(guest); await Promise.all([this.checkAdmin().then(() => this.pullConfig()), this.refreshAccess()]); this.setStatus("ok"); }
+          try { await this.pull(guest); await Promise.all([this.checkAdmin().then(() => this.pullConfig()), this.refreshAccess()]); this.watchNudge(); this.setStatus("ok"); }
           catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
           refreshChrome();
         },
@@ -2030,7 +2053,8 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
             if (!lsGet("let_optout_analytics", false)) {
               const sd = this.statsDoc(d);
               await F.setDoc(F.doc(db, "stats", this.uid), sd);
-              await F.setDoc(F.doc(db, "leaderboard", this.uid), { name: (sd.name || "Reviewer").split(" ")[0], xp: sd.xp, a: sd.a, c: sd.c, streak: sd.streak }).catch(() => {});
+              const lb = { name: (sd.name || "Reviewer").split(" ")[0], xp: sd.xp, a: sd.a, c: sd.c, streak: sd.streak }, lbKey = "let_lb_" + this.uid;
+              if (lsGet(lbKey, "") !== JSON.stringify(lb)) await F.setDoc(F.doc(db, "leaderboard", this.uid), lb).then(() => lsSet(lbKey, JSON.stringify(lb))).catch(() => {});
             }
             Store.d = d; Store.persist(); lsSet("let_sig_" + this.uid, sig()); this.seenRev = d.rev; this.last = Date.now(); this._pending = false; this.setStatus("ok");
           } catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
@@ -2447,15 +2471,15 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
             ? "Pick deck, topics & count"
             : "Pick category, topics & timer";
         return `<div class="quick-row prog-fade">
-          <button type="button" class="btn primary big quick-btn" data-act="start" data-mode="${mode}" data-quick="1">
-            <span class="qb-title">Quick Start ${ico("arrowRight", "sm")}</span>
-            <small class="qb-sub">${esc(quickSub)}</small>
-          </button>
-          <button type="button" class="btn big quick-btn" data-act="modeproceed" data-mode="${mode}">
+<button type="button" class="btn primary big quick-btn" data-act="modeproceed" data-mode="${mode}">
             <span class="qb-title">Customize</span>
             <small class="qb-sub">${custSub}</small>
           </button>
-        </div>`;
+<button type="button" class="btn big quick-btn" data-act="start" data-mode="${mode}" data-quick="1">
+            <span class="qb-title">Quick Start ${ico("arrowRight", "sm")}</span>
+            <small class="qb-sub">${esc(quickSub)}</small>
+          </button>
+</div>`;
       };
       const flowSteps = (mode, catOk, hasTopic, ready) => {
         const s = S.setup[mode] || {};
@@ -2594,7 +2618,8 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
           </form>
           <div class="search-status">
             <span class="ic-inline">${ico("download", "sm")} Offline cache: <b>${cachedCount}/${targetKeys.length}</b> topics ready</span>
-            ${s.results !== null ? `<span><b>${s.results.length}</b> match${s.results.length === 1 ? "" : "es"}${s.ms ? ` (${s.ms}ms${s.offline ? " · offline" : ""})` : ""}</span>` : ""}
+            ${s.scanning ? `<span role="status">Scanning ${s.scanning} topics…</span>` : ""}
+${s.results !== null ? `<span><b>${s.results.length}</b> match${s.results.length === 1 ? "" : "es"}${s.ms ? ` (${s.ms}ms${s.offline ? " · offline" : ""})` : ""}</span>` : ""}
           </div>
           ${s.results === null
             ? `<div class="empty-state"><p>${t("search_first")}</p></div>`
@@ -2608,23 +2633,38 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
                     ${rat || q.kw ? `<details><summary class="link">View rationale &amp; keyword</summary>${rat ? `<div class="rat mt8">${highlight(rat, needle)}</div>` : ""}${q.kw ? `<div class="kw"><b>${t("keyword")}:</b> ${highlight(q.kw, needle)}</div>` : ""}</details>` : ""}
                   </section>`;
                 }).join("")
-              : `<div class="empty-state"><p>${t("search_no_results")}</p></div>`}`;
+              : s.scanning ? "" : `<div class="empty-state"><p>${t("search_no_results")}</p></div>`}`;
       };
       A.searchchange = (el) => { S.search[el.dataset.field] = el.value; if (el.dataset.field === "cat") { S.search.topic = "*"; S.search.results = null; } if (el.dataset.field !== "query") rerender(); };
-      A.searchclear = () => { S.search.query = ""; S.search.results = null; rerender(); };
+      A.searchclear = () => { _searchRunId++; S.search.scanning = ""; S.search.query = ""; S.search.results = null; rerender(); };
       A.homeSearch = () => { S.search.query = $("[data-search-query]")?.value || ""; S.search.cat = "*"; S.search.topic = "*"; go("search"); A.searchrun(); };
+      let _searchRunId = 0;
       A.searchrun = async () => {
-        const inp = $("[data-search-query]"); if (inp) S.search.query = inp.value;
-        if (!S.search.query.trim()) return toast(t("search_first"));
-        const keys = Bank.topics.filter((tp) => (S.search.cat === "*" || tp.cat === S.search.cat) && (canEngMajor() || !isEngKey(tp.key)) && (S.search.topic === "*" || tp.key === S.search.topic)).map((tp) => tp.key);
-        const allLocal = keys.every((k) => Bank.isCached(k));
-        const t0 = performance.now();
-        const pools = await gather(keys, true); if (!pools) return;
-        const needle = S.search.query.trim().toLowerCase();
-        S.search.results = pools.flat().filter((q) => [q.q, q.kw, ...q.o, ...q.r].join(" ").toLowerCase().includes(needle)).slice(0, 100);
-        S.search.ms = Math.max(1, Math.round(performance.now() - t0));
-        S.search.offline = allLocal;
-        go("search");
+        const inp = $("[data-search-query]"); if (inp) { S.search.query = inp.value; inp.blur(); }
+        const tokens = S.search.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        if (!tokens.length) return toast(t("search_first"));
+        const run = ++_searchRunId, t0 = performance.now(), hits = [], done = new Set();
+        const hit = (tp) => tokens.some((w) => `${tp.label} ${tp.group}`.toLowerCase().includes(w)) ? 0 : 1;
+        const keys = Bank.topics.filter((tp) => (S.search.cat === "*" || tp.cat === S.search.cat) && (canEngMajor() || !isEngKey(tp.key)) && (S.search.topic === "*" || tp.key === S.search.topic)).sort((a, b) => hit(a) - hit(b)).map((tp) => tp.key);
+        const live = () => run === _searchRunId && curRoute() === "search";
+        const scan = (k, qs) => { done.add(k); for (const q of qs) { if (hits.length >= 100) break; q._hay ??= [q.q, q.kw, q.sub, ...q.o, ...q.r].join(" ").toLowerCase(); if (tokens.every((w) => q._hay.includes(w))) hits.push(q); } };
+        const flush = (end) => { if (!live()) return; S.search.results = [...hits]; S.search.ms = Math.max(1, Math.round(performance.now() - t0)); S.search.scanning = end ? "" : `${done.size}/${keys.length}`; S.search.offline = false; view(); };
+        const take = (k, qs) => { Bank.applyFixes(qs); Bank.cache[k] = qs; Bank.cachedKeys.add(k); scan(k, qs); };
+        S.search.results = []; S.search.scanning = `0/${keys.length}`; go("search");
+        await new Promise((r) => setTimeout(r));
+        for (const k of keys) { if (Bank.cache[k]) scan(k, Bank.cache[k]); else { const qs = Bank.lsGetTopic(k, Bank.ver(k)); if (qs) take(k, qs); } }
+        flush();
+        let rest = keys.filter((k) => !done.has(k));
+        if (rest.length && hits.length < 100) {
+          const got = await IDB.getMany(rest).catch(() => ({})); if (!live()) return;
+          for (const k of rest) if (got[k]?.v === Bank.ver(k) && Array.isArray(got[k].qs)) take(k, got[k].qs);
+          flush();
+        }
+        rest = keys.filter((k) => !done.has(k));
+        let shown = hits.length;
+        const worker = async () => { while (rest.length && hits.length < 100 && live()) { const k = rest.shift(); const qs = await Bank.load(k).catch(() => []); if (!live()) return; scan(k, qs); if (hits.length > shown || done.size % 10 === 0) { shown = hits.length; flush(); } } };
+        await Promise.all(Array.from({ length: 12 }, worker));
+        flush(true);
       };
 
       /* Saved Questions & Notes Manager */
@@ -3825,15 +3865,19 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         const fb = Cloud.fb || (await Cloud.init());
         if (!fb) return modal("Top Reviewers", `<p class="muted">Needs internet connection.</p>`);
         try {
-          const snap = await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "leaderboard"), fb.F.orderBy("xp", "desc"), fb.F.limit(15)));
-          const rows = snap.docs.map((d) => d.data());
-          const html = rows.length
-            ? `<div class="tablewrap"><table><thead><tr><th>#</th><th>Reviewer</th><th>XP</th><th>Accuracy</th><th>Streak</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><b>${i + 1}</b></td><td>${esc((r.name || "Reviewer").split(" ")[0])}</td><td>${r.xp || 0}</td><td>${pct(r.c, r.a)}%</td><td>${r.streak || 0}d</td></tr>`).join("")}</tbody></table></div>`
-            : `<p class="muted">No leaderboard entries yet.</p>`;
-          modal("Top Reviewers", html);
-        } catch (_) {
-          modal("Top Reviewers", `<p class="muted">Sign in to see the ranks.</p>`);
-        }
+          let c = lsGet("let_ranks", null);
+          if (!c || Date.now() - c.t > 3e5) {
+            const snap = await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "leaderboard"), fb.F.orderBy("xp", "desc"), fb.F.limit(15)));
+            c = { t: Date.now(), rows: snap.docs.map((d) => ({ ...d.data(), id: d.id })) }; lsSet("let_ranks", c);
+          }
+          const rows = c.rows, mine = Cloud.uid ? Cloud.statsDoc(Store.d).xp || 0 : 0, at = rows.findIndex((r) => r.id === Cloud.uid);
+          if (!rows.length) return modal("Top Reviewers", `<p class="muted">No entries yet. Be the first!</p>`);
+          const top = rows[0].xp || 1, nm = (r) => esc((r.name || "Reviewer").split(" ")[0]);
+          const above = at > 0 ? rows[at - 1] : at < 0 ? rows[rows.length - 1] : null;
+          const msg = !Cloud.uid ? "Sign in with Google to join the ranks." : at === 0 ? "🏆 You're #1! Keep your lead." : `<b>${Math.max(1, (above.xp || 0) - mine + 1)} XP</b> to ${at > 0 ? `pass #${at}` : `enter the top ${rows.length}`}${at === 1 ? "" : ` · <b>${Math.max(1, top - mine + 1)} XP</b> to reach #1`}`;
+          const step = (i) => rows[i] ? `<div class="pod p${i + 1}${i === at ? " me" : ""}"><span>${["🥇", "🥈", "🥉"][i]}</span><b>${nm(rows[i])}</b><small>${rows[i].xp || 0} XP</small><i>${i + 1}</i></div>` : "<div></div>";
+          modal("Top Reviewers", `<div class="rank-me">${at >= 0 ? `<strong>You are #${at + 1}</strong>` : ""}<p>${msg}</p></div><div class="podium">${step(1)}${step(0)}${step(2)}</div><ol class="ranks">${rows.slice(3).map((r, i) => `<li class="${i + 3 === at ? "me" : ""}"><b>${i + 4}</b><div><span>${nm(r)}${i + 3 === at ? " (you)" : ""}</span><u style="width:${Math.round(((r.xp || 0) / top) * 100)}%"></u></div><small>${r.xp || 0} XP</small></li>`).join("")}</ol>`);
+        } catch (_) { modal("Top Reviewers", `<p class="muted">Sign in to see the ranks.</p>`); }
       };
 
       /* Communities: Community Chat (24h, 15/day) + Admin Announcements (6 months) */
@@ -5007,7 +5051,8 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
                 <span class="chip sm ${acc === null ? "" : acc < CFG.passingScore ? "bad" : "ok"}">${acc === null ? "—" : acc + "%"}</span>
               </div>
               <div class="ad-stu-metrics"><div><b>${r.a || 0}</b><span>Answered</span></div><div><b>${r.streak || 0}d</b><span>Streak</span></div><div><b>${r.last ? new Date(r.last).toLocaleDateString() : "—"}</b><span>Last Active</span></div></div>
-              <div class="row m0"><button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " EngMajor Unlocked" : ico("lock", "sm") + " Unlock EngMajor"}</button></div>
+              <div class="row m0">
+<button type="button" class="btn sm tonal" data-act="adping" data-uid="${esc(r.id)}" data-name="${esc(r.name || r.email || "Student")}">${ico("megaphone", "sm")} Notify</button><button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " EngMajor Unlocked" : ico("lock", "sm") + " Unlock EngMajor"}</button></div>
             </article>`;
           }).join("")}</div>` : `<div class="card center mt12"><p class="muted">No students match "${esc(AD.q)}".</p></div>`,
           pager: `<div class="row-h mt8"><span class="muted">Showing ${slice.length} of ${filtered.length} (Page ${pg + 1}/${pages})</span><div class="row m0"><button class="btn sm" data-act="adpage" data-d="-1"${pg <= 0 ? " disabled" : ""}>${ico("arrowLeft", "sm")} Prev</button><button class="btn sm" data-act="adpage" data-d="1"${pg >= pages - 1 ? " disabled" : ""}>Next ${ico("arrowRight", "sm")}</button></div></div>`,
@@ -5046,6 +5091,7 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
               </div>
               <div class="muted" style="font-size:12px"><b>${esc(r.method || "GCash")}</b> · Ref: <code>${esc(r.ref || "—")}</code> ${reused(r.ref) ? `<span class="chip sm bad">Reused ref</span>` : ""}</div>
               <div class="row m0">
+<button type="button" class="btn sm tonal" data-act="adping" data-uid="${esc(r.id)}" data-name="${esc(r.name || r.email || "Student")}">${ico("megaphone", "sm")} Notify</button>
                 ${!unlocked || !recorded ? `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(r.id)}">${unlocked ? "Record Payment" : "Approve & Unlock"}</button>` : `<span class="chip sm ok">Approved &amp; Recorded</span>`}
                 <button class="btn sm${unlocked ? " bad" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${unlocked ? "Revoke Access" : "Quick Unlock"}</button>
               </div>
@@ -5238,7 +5284,7 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         const tcMeta = $('meta[name="theme-color"]');
         if (csMeta) csMeta.content = stored === "light" || stored === "dark" ? stored : "light dark";
         document.documentElement.setAttribute("data-theme", active);
-        if (tcMeta) tcMeta.content = active === "dark" ? "#090F1D" : "#F4F6FA";
+        if (tcMeta) tcMeta.content = active === "dark" ? "#182135" : "#F4F6FA";
       }
 
       function chrome() {
@@ -5681,6 +5727,7 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
                 <span class="chip sm bad">${daysAgo === null ? "Never synced" : `${daysAgo}d idle`}</span>
               </div>
               <div class="row m0">
+<button type="button" class="btn sm tonal" data-act="adping" data-uid="${esc(r.id)}" data-name="${esc(r.name || r.email || "Student")}">${ico("megaphone", "sm")} Notify</button>
                 <button class="btn sm primary" data-act="adnudge" data-uid="${esc(r.id)}" data-name="${esc(r.name || "")}">Send Login Popup</button>
                 ${r.email ? `<a class="btn sm" href="${gmailUrl(r)}" target="_blank" rel="noopener noreferrer">Email (Gmail)</a>` : ""}
               </div>
@@ -5688,6 +5735,22 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
           }).join("")}</div>` : `<p class="muted">Everyone has been active.</p>`}
         </section>`;
       }
+      const PING_TEMPLATES = [
+        "Hey, it seems like you are having a hard time, how can we help? Reply in Community Chat or message us on Facebook anytime.",
+        "Kumusta, future LPT? We noticed you haven't been drilling lately — try a quick 10-item Fast Drill today to keep your momentum!",
+        "You've got this! Focus on one weak topic for 10 minutes today — small daily reps beat cramming every time.",
+        "Need help with a tough GenEd, ProfEd, or EngMajor concept? Drop the question in Community Chat and Sir JC & the group will help break it down.",
+        "Quick check-in from Sir JC: How's your March 2027 LET review going? Take a short Practice Test today and celebrate every small win!",
+      ];
+      A.adping = (el) => modal(`Notify ${esc(el.dataset.name)}`, `<div class="ping-box"><select onchange="document.getElementById('pingMsg').value=this.options[this.selectedIndex].dataset.m">${PING_TEMPLATES.map((m, i) => `<option data-m="${esc(m)}">Message ${i + 1}</option>`).join("")}</select><textarea id="pingMsg" rows="4" maxlength="400">${esc(PING_TEMPLATES[0])}</textarea><button type="button" class="btn primary" data-act="adpingsend" data-uid="${esc(el.dataset.uid)}">Send</button></div>`);
+      A.adpingsend = async (el) => {
+        const msg = ($("#pingMsg")?.value || "").trim(); if (!msg) return toast("Write a message first.");
+        try {
+          const { F, db } = Cloud.fb;
+          await F.setDoc(F.doc(db, "userAccess", el.dataset.uid), { nudge: { id: Date.now().toString(36) + rnd(1e4).toString(36), msg, at: Date.now() } }, { merge: true });
+          closeModal(); toast("Sent.");
+        } catch (_) { toast("Could not send."); }
+      };
       A.adnudge = (el) => {
         const uid = el.dataset.uid, first = (el.dataset.name || "Future LPT").split(" ")[0];
         modal(`Send Login Popup to ${esc(el.dataset.name || uid)}`, `<form class="itsm-edit-grid" data-submit="adnudgesend" data-uid="${esc(uid)}">
