@@ -24,8 +24,6 @@ jobs:
           node-version: 20
       - name: Build question manifest
         run: node tools/build-manifest.mjs
-      - name: Minify app
-        run: npx -y html-minifier-terser@7.2.0 --collapse-whitespace --conservative-collapse --remove-comments --minify-css true --minify-js true -o index.html index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
