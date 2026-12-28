@@ -1,5 +1,5 @@
 /* TARA-LETS! service worker. Raise VERSION whenever you change index.html. */
-const VERSION = 'tara-1.4.2';
+const VERSION = 'tara-1.4.3';
 const DATA = 'tara-data';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 

@@ -228,7 +228,7 @@ input[type="range"]{width:100%;margin:10px 0;accent-color:var(--flat-navy)}
 .home-search input[type="search"]:focus{outline:none}
 .home-search .btn{margin:0;min-height:38px;padding:6px 16px}
             ${s.results !== null ? `<span><b>${s.results.length}</b> match${s.results.length === 1 ? "" : "es"}${s.ms ? ` (${s.ms}ms${s.offline ? " · offline" : ""})` : ""}${s.scanning ? ` · <em>${esc(s.scanning)}</em>` : ""}</span>` : ""}
-.hero{color:#fff;border:2px solid var(--flat-yellow);border-radius:16px;padding:44px 24px;width:100%;text-align:center;box-shadow:none}
+.hero{padding:44px 24px;width:100%;text-align:center;box-shadow:none !important}
 .hero h1{font-size:clamp(27px, 4.8vw, 40px);line-height:1.14;margin:0 0 12px;color:#fff}
 .hero .y{color:var(--flat-yellow)}
 .hero p{max-width:560px;margin:0 auto 22px;color:#dbe3ff;font-size:16px;line-height:1.55}
@@ -2196,13 +2196,9 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         const s = S.setup[mode], isCards = mode === "cards";
         const cur = isCards ? (s.pool || "all") : (s.mode || "random");
         const rndVal = isCards ? "all" : "random", selVal = isCards ? "sel" : "selected";
-        const isSel = cur === selVal;
         const mis = isCards ? Object.keys(Store.d.mis).length : 0;
         const lnk = (v, lbl) => `<button type="button" class="link${cur === v ? " on" : ""}" aria-pressed="${cur === v}" data-act="setmode" data-mode="${mode}" data-v="${v}">${lbl}</button>`;
-        const selActs = isSel
-          ? `<span class="muted">|</span><button type="button" class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button><span class="muted">·</span><button type="button" class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button>`
-          : "";
-        return `${lnk(rndVal, t("random_topics"))}<span class="muted">·</span>${lnk(selVal, t("selected_topics"))}${isCards ? `<span class="muted">·</span>${lnk("mis", `${t("pool_mis")} (${mis})`)}` : ""}${selActs}${extra}`;
+        return `${lnk(rndVal, t("random_topics"))}<span class="muted">·</span>${lnk(selVal, t("selected_topics"))}${isCards ? `<span class="muted">·</span>${lnk("mis", `${t("pool_mis")} (${mis})`)}` : ""}${extra}`;
       };
       const selectNum = (path, vals, cur, fmt) => `<select data-chg="set" data-path="${path}" data-num>${vals.map((v) => `<option value="${v}"${sel(cur, v)}>${fmt ? fmt(v) : v}</option>`).join("")}</select>`;
 
