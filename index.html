@@ -2127,7 +2127,20 @@
         .card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
       }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
-    </style>
+    
+      /* Unified "Live Class" theme */
+      header.top { background: #0F1B3D; color: #fff; border-bottom: 3px solid var(--flat-yellow); }
+      header.top > * { color: inherit; }
+      .card, .q-surface { border: 1.5px solid var(--flat-border); border-top: 5px solid var(--flat-yellow); border-radius: 20px; }
+      .btn { border-radius: 10px; font-weight: 700; }
+      .btn:hover:not(:disabled), .opt:hover:not(:disabled) { border-color: var(--flat-yellow); }
+      .btn.primary, .btn.on { background: var(--flat-yellow); color: #101B3D; border-color: var(--flat-yellow); font-weight: 800; }
+      .opt { border-radius: 12px; }
+      .opt-shuf { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; cursor: pointer; }
+      .opt-shuf input { width: 20px; height: 20px; accent-color: #FACC15; }
+      :focus-visible { outline: 3px solid var(--flat-yellow); outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition: none !important; } }
+</style>
   </head>
   <body>
     <a class="skip" href="#app">Skip to content</a>
@@ -2635,13 +2648,27 @@
         }
         return out;
       }
-      const makeItem = (q) => ({ q, ord: q.fixed ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]) });
+      const optShuf = () => { try { return localStorage.getItem("let_shuffle_opts") !== "0"; } catch { return true; } };
+      const optToggle = () => `<label class="opt-shuf"><input type="checkbox" data-optshuf${optShuf() ? " checked" : ""}> ${t("shuffle")} A–D</label>`;
+      document.addEventListener("change", (e) => { if (e.target.matches?.("[data-optshuf]")) try { localStorage.setItem("let_shuffle_opts", e.target.checked ? "1" : "0"); } catch {} });
+      const bare = (x) => String(x || "").trim().replace(/^(a|an|the|ang|si)\s+/i, "").replace(/^["'“‘(]+|[.!?;:,"'”’)]+$/g, "");
+      const wordRe = (w) => new RegExp("(?<![\\p{L}\\p{N}])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\p{N}])", "giu");
+      function maskAnswer(q) {
+        const ans = bare(q.o[q.a]);
+        if (ans.length < 3 || !/\p{L}/u.test(ans)) return;
+        const re = wordRe(ans);
+        // Questions that list the choices ("Which is bigger, X or Y?") stay intact.
+        if (q.o.some((o, i) => i !== q.a && bare(o).length > 2 && q.q.search(wordRe(bare(o))) >= 0)) return;
+        q.raw ??= q.q;
+        for (const k of ["q", "cardFront", "hint"]) if (q[k]) q[k] = q[k].replace(re, "_____");
+      }
+      const makeItem = (q) => ({ q, ord: q.fixed || !optShuf() ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]) });
 
       const Bank = {
         topics: [], cache: {}, cachedKeys: new Set(), fixes: {}, version: "v1",
         applyFixes(qs) {
           if (!Array.isArray(qs) || !Object.keys(this.fixes).length) return qs;
-          qs.forEach((q) => { const f = this.fixes[q.id]; if (f) Object.assign(q, f); });
+          qs.forEach((q) => { const f = this.fixes[q.id]; if (f) { Object.assign(q, f); if (f.q) q.raw = f.q; } maskAnswer(q); });
           return qs;
         },
         async init() {
@@ -3260,7 +3287,7 @@
         const canQuick = (mode === "mock") || ((mode === "cards" ? s.pool !== "sel" : (s.mode || "random") === "random") || (s.topics || []).length > 0);
         const quickSub = mode === "mock" ? `${catLbl} · ${CFG.mock.items} items` : `${catLbl} · ${s.n || 20} items`;
         return canQuick
-          ? `<div class="quick-row prog-fade"><button type="button" class="btn primary big" data-act="start" data-mode="${mode}">Quick Start (${esc(quickSub)}) ${ico("arrowRight", "sm")}</button><button type="button" class="btn big" data-act="modeproceed" data-mode="${mode}">Customize</button></div>`
+          ? `${mode === "cards" ? "" : optToggle()}<div class="quick-row prog-fade"><button type="button" class="btn primary big" data-act="start" data-mode="${mode}">Quick Start (${esc(quickSub)}) ${ico("arrowRight", "sm")}</button><button type="button" class="btn big" data-act="modeproceed" data-mode="${mode}">Customize</button></div>`
           : `<button type="button" class="btn primary big prog-fade" data-act="modeproceed" data-mode="${mode}">Proceed ${ico("arrowRight", "sm")}</button>`;
       };
       const flowSteps = (mode, catOk, hasTopic, ready) => {
@@ -3297,7 +3324,7 @@
           ${catOk ? `<section class="card prog-fade mode-seg-card">${modeSeg("practice")}</section>
           ${rnd_ ? "" : topicPicker("practice")}
           ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
+          ${optToggle()}<button class="btn primary big prog-fade" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
       };
 
       VIEWS.drills = () => {
@@ -3320,7 +3347,7 @@
           ${catOk ? `<section class="card prog-fade mode-seg-card">${modeSeg("drills")}</section>
           ${rnd_ ? "" : topicPicker("drills")}
           ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}> ${t("survival_mode")}</label></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
+          ${optToggle()}<button class="btn primary big prog-fade" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
       };
 
       VIEWS.mock = () => {
@@ -3339,7 +3366,7 @@
           ${opened ? `${flowSteps("mock", !!S.catPicked.mock, false, !!S.catPicked.mock)}
           <section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("mock", true)}${s.cat === "*" ? `<label>Track (mix for All categories)<select data-chg="set" data-path="mock.track"><option value="secondary"${sel(s.track || "secondary", "secondary")}>Secondary, English: 20 / 40 / 40</option><option value="elementary"${sel(s.track, "elementary")}>Elementary: GenEd 40 / ProfEd 60</option></select></label>` : ""}</section>
           ${S.catPicked.mock ? `<section class="card prog-fade"><div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div><p class="muted center">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="mock">${t("start_exam")}</button>` : ""}` : ""}`;
+          ${optToggle()}<button class="btn primary big prog-fade" data-act="start" data-mode="mock">${t("start_exam")}</button>` : ""}` : ""}`;
       };
 
       VIEWS.cards = () => {
@@ -3506,7 +3533,7 @@
           return `<h1>${r.survival && r.lives === 0 ? "Out of Lives" : t("session_summary")}</h1><div class="scorebox ${pct(c, n) >= CFG.passingScore ? "pass" : "fail"}"><b>${pct(c, n)}%</b><span>${c} / ${n}</span></div><div class="stats3"><div><b>${fmtDur(ms / 1000)}</b><span>${t("time")}</span></div><div><b>${n ? (ms / n / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_item")}</span></div><div><b>${missed.length}</b><span>${t("missed")}</span></div></div>${r.mode === "daily" ? `<button class="btn big accent" data-act="sharedaily">${ico("copy", "sm")} Share Daily 5 Result</button>` : ""}${missed.length ? `<button class="btn big" data-act="review">${t("review_missed")}</button>${S.showReview ? list(missed) : ""}` : ""}${flagged.length ? `<button class="btn big" data-act="reviewflag">${t("rev_flag")} (${flagged.length})</button>${S.showFlag ? list(flagged) : ""}` : ""}<div class="row three">${missed.length ? `<button class="btn" data-act="retry">${t("retry_missed")}</button>` : ""}<button class="btn primary" data-act="again">${t("new_session")}</button><a class="btn" href="#/home">${t("back_home")}</a></div>`;
         }
         const it = r.items[r.i], q = it.q, res = r.res[r.i], n = r.items.length, canHint = !res && (r.mode === "practice" || r.mode === "drills"), hinted = canHint && !!it.hinted, cut = hinted && !q.hint ? it.cut : -1;
-        return `<div class="topbar"><button class="link" data-act="quit">${ico("x", "sm")} ${t("quit")}</button>${r.survival ? `<span class="life-hud">${ico("heart", "sm")} ${r.lives}/3</span>` : "<span></span>"}<span class="tcount">${shufBtn("shuf")}${t("q_of", { i: r.i + 1, n })}</span></div>
+        return `<div class="topbar"><button class="link" data-act="quit">${ico("x", "sm")} ${t("quit")}</button>${r.survival ? `<span class="life-hud">${ico("heart", "sm")} ${r.lives}/3</span>` : "<span></span>"}<span class="tcount">${t("q_of", { i: r.i + 1, n })}</span></div>
           <div class="study-actions"><button class="btn sm${S.focusMode ? " accent" : ""}" aria-pressed="${S.focusMode}" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" aria-pressed="${isSaved(q.id)}" data-act="saveq" data-id="${esc(q.id)}">${ico("bookmark", "sm")} ${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div>
           <div class="progressbar"><i style="width:${(r.i / n) * 100}%"></i></div>
           ${r.timer && !res ? `<div class="tline"><div class="tbar"><i id="tbar" style="width:100%"></i></div><b id="tnum">${r.timer}</b></div>` : ""}
@@ -3600,7 +3627,7 @@
       VIEWS.exam = () => {
         const M = S.mock; if (!M) { go("mock"); return ""; }
         const n = M.items.length, it = M.items[M.i], q = it.q, ans = M.ans.filter((x) => x >= 0).length, cur = M.ans[M.i];
-        const barHtml = `<div class="exam-bar"><div id="clock" class="clock">${fmtDur(mLeft())}</div><span>${t("answered")}: ${ans}/${n}</span><div class="row">${shufBtn("mshuf")}<button class="btn sm" data-act="mpause">${t("pause")}</button><button class="btn sm primary" data-act="msubmit">${t("submit")}</button></div></div>`;
+        const barHtml = `<div class="exam-bar"><div id="clock" class="clock">${fmtDur(mLeft())}</div><span>${t("answered")}: ${ans}/${n}</span><div class="row"><button class="btn sm" data-act="mpause">${t("pause")}</button><button class="btn sm primary" data-act="msubmit">${t("submit")}</button></div></div>`;
         if (M.paused) return `${barHtml}<div class="card center"><h2>${t("paused")}</h2><button class="btn primary big" data-act="mplay">${t("resume")}</button></div>`;
         const gf = S.gridFilter;
         const gridIndices = M.items.map((_, i) => i).filter((i) => gf === "all" || (gf === "blank" && M.ans[i] < 0) || (gf === "flag" && M.flag.includes(i)));
@@ -3672,7 +3699,7 @@
         const C = S.cards; if (!C) { go("cards"); return ""; }
         if (C.i >= C.qs.length) return `<h1>${t("deck_done")}</h1><div class="stats4"><div><b>${C.knew}</b><span>${t("got_it")}</span></div><div><b>${C.hard}</b><span>${t("hard_count")}</span></div><div><b>${C.didnt}</b><span>${t("again")}</span></div><div><b>${C.qs.length}</b><span>${t("cards_n")}</span></div></div><div class="row"><a class="btn primary" href="#/cards">${t("new_session")}</a><a class="btn" href="#/home">${t("back_home")}</a></div>`;
         const q = C.qs[C.i];
-        return `<div class="topbar"><a class="link" href="#/cards">${ico("x", "sm")} ${t("quit")}</a><span></span><span class="tcount">${shufBtn("cshuf")}${C.i + 1} / ${C.qs.length}</span></div><div class="progressbar"><i style="width:${(C.i / C.qs.length) * 100}%"></i></div>
+        return `<div class="topbar"><a class="link" href="#/cards">${ico("x", "sm")} ${t("quit")}</a><span></span><span class="tcount">${C.i + 1} / ${C.qs.length}</span></div><div class="progressbar"><i style="width:${(C.i / C.qs.length) * 100}%"></i></div>
           <div class="flipcard${C.flip ? " flipped" : ""}" data-act="flip" tabindex="0" role="button"><span class="swipe-badge left">${ico("refresh", "sm")} ${t("again")}</span><span class="swipe-badge right">${ico("check", "sm")} ${t("got_it")}</span><div class="face front">${qMeta(q)}<h2 class="qtext big">${esc(q.cardFront || q.q)}</h2><p class="muted">${t("flip_hint")}</p></div><div class="face back"><div class="card-answer">${esc(q.cardBack || q.o[q.a])}</div></div></div>
           ${C.flip ? `<div class="row three"><button class="btn bad" data-act="cmark" data-v="again">${ico("refresh", "sm")} ${t("again")}</button><button class="btn" data-act="cmark" data-v="hard">${t("hard")}</button><button class="btn good" data-act="cmark" data-v="1">${ico("check", "sm")} ${t("got_it")}</button></div>` : `<button class="btn primary big" data-act="flip">${t("flip")}</button>`}
           ${navbar({ back: "cback", skip: "cskip", flag: "cflag", noBack: !C.i, flagged: C.flags[q.id] })}`;
@@ -4879,6 +4906,11 @@
         pad: "", items: [], i: 0, show: false, pick: null, x: {}, ans: {}, flag: {}, left: 0, timer: 0, paused: false, usedKeys: [],
       };
       const PR_SVG = {
+        vol: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
+        stop: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>',
+        pause: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>',
+        play: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>',
+        flag: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></svg>',
         sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
         moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
         full: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>',
@@ -5352,7 +5384,7 @@
               ${ansList.length ? prBtn("resetans", `Reset Answered Qs (${ansList.length})`) : ""}
             </div>
             ${PR.mode === "drills" ? `<p class="muted m0" style="font-size:12.5px">Fast Drills Hearts: 5/5 ♥ — wrong answer loses 1 ♥, 3 correct in a row restores +1 ♥.</p>` : ""}
-            ${prBtn("gen", "Start Presentation →", "main pr-start")}</div>`;
+            ${optToggle()}${prBtn("gen", "Start Presentation →", "main pr-start")}</div>`;
           el.querySelectorAll("[data-q]").forEach(prFilter);
           el.querySelector("[data-prsel='n']")?.addEventListener("change", (ev) => { PR.n = Number(ev.target.value); });
           return;
@@ -5456,7 +5488,7 @@
             <button type="button" class="pr-tool-btn" data-pr="markq" aria-pressed="${curMarkedAns}">${PR_SVG.check} ${curMarkedAns ? "Done" : "Mark Done"}</button>
             ${mock ? `<button type="button" class="pr-tool-btn" data-pr="flag" aria-pressed="${!!PR.flag[PR.i]}">${PR_SVG.flag} Flag</button><button type="button" class="pr-tool-btn" data-pr="grid" aria-pressed="${!!PR.grid}">Grid</button><button type="button" class="pr-tool-btn" data-pr="submit">Submit</button>` : ""}
             ${cards ? `<button type="button" class="pr-tool-btn" data-pr="again">Again later</button>` : ""}
-            <button type="button" class="pr-tool-btn" data-pr="shuf">${PR_SVG.shuffle} Shuffle</button>
+            
           </div>
         </div></footer>`;
 
@@ -5941,7 +5973,7 @@
         const qid = el.dataset.qid, rid = el.dataset.rid || "", q = AD.qmap?.[qid];
         if (!q) return toast("Question not found in loaded bank.");
         modal(`Edit Live Question (${esc(qid)})`, `<form class="itsm-edit-grid" data-submit="adsaveq" data-qid="${esc(qid)}" data-rid="${esc(rid)}">
-          <label>Question Stem<textarea id="eqStem" rows="3" required>${esc(q.q)}</textarea></label>
+          <label>Question Stem<textarea id="eqStem" rows="3" required>${esc(q.raw || q.q)}</textarea></label>
           <div class="grid2">
             <label>Option A<input id="eqA" type="text" value="${esc(q.o[0] || "")}" required></label>
             <label>Option B<input id="eqB" type="text" value="${esc(q.o[1] || "")}" required></label>
@@ -5967,7 +5999,7 @@
           const { F, db } = Cloud.fb;
           await F.setDoc(F.doc(db, "config", "questionFixes"), { items: { [qid]: fix } }, { merge: true });
           Object.assign(q, fix);
-          Bank.fixes[qid] = fix;
+          Bank.fixes[qid] = fix; q.raw = fix.q; maskAnswer(q);
           if (rid) {
             const resNote = ($("#eqRes")?.value || "").trim() || "Edited live in database.";
             await F.setDoc(F.doc(db, "reports", rid), { status: "resolved", resolution: resNote, resolvedAt: Date.now() }, { merge: true });
