@@ -808,7 +808,7 @@ button:not(:disabled):active, .btn:not(:disabled):active, .pill:not(:disabled):a
 .ad-scroll{max-height:270px;overflow-y:auto;padding-right:4px}
 .ad-stu-grid{margin-top:12px}
 @media (min-width: 720px){.ad-stu-grid{grid-template-columns: repeat(2, minmax(0, 1fr))}}
-.ad-stu-card{padding:14px;border-radius:12px;background:var(--flat-surface);border:1px solid var(--flat-border);display:grid;gap:10px}
+.ad-stu-card{padding:14px;border-radius:12px;background:var(--flat-surface);border:1px solid var(--flat-border);display:grid;gap:10px}<button type="button" class="btn sm tonal" data-act="adping" data-uid="${esc(r.uid)}" data-name="${esc(r.name || r.email || "Student")}">${ico("megaphone", "sm")} Notify</button>
 .ad-stu-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .ad-stu-id{min-width:0}
 .ad-stu-id button.link{font-size:14px;font-weight:700;text-align:left;padding:0}
@@ -1210,6 +1210,28 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
       .ranks u{display:block;height:6px;margin-top:4px;border-radius:8px;background:var(--flat-accent);text-decoration:none}
       .ranks li.me,.pod.me{outline:2px solid var(--flat-accent);border-radius:12px}
       .ping-box{display:grid;gap:10px}.ping-box select,.ping-box textarea{width:100%;box-sizing:border-box;padding:10px}
+@media (max-width: 640px) {
+  .wrap { padding: 8px 10px 14px; }
+  .topbar { margin-bottom: 4px; gap: 6px; }
+  .topbar .link { padding: 2px 0; font-size: 13px; }
+  .tcount { font-size: 12px; }
+  .study-actions { margin: 2px 0 6px; gap: 6px; }
+  .study-actions .btn.sm { min-height: 30px; padding: 4px 10px; font-size: 11.5px; }
+  .progressbar { margin: 4px 0 8px; }
+  .q-surface { padding: 12px 12px 10px; margin: 6px 0 8px; border-radius: 14px; }
+  .q-surface .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 5px; margin-bottom: 8px; padding-bottom: 6px; }
+  .q-surface .chips::-webkit-scrollbar { display: none; }
+  .q-surface .chips .chip.sm { flex: none; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; padding: 2px 8px; font-size: 10.5px; display: inline-block; }
+  .qtext { font-size: calc(15px * var(--qs, 1)); line-height: 1.3; margin: 0 0 10px; }
+  .opts { gap: 6px; }
+  .opt { min-height: 40px; padding: 7px 10px; gap: 9px; font-size: calc(13.5px * var(--qs, 1)); line-height: 1.25; }
+  .opt b { width: 24px; height: 24px; font-size: 12px; border-radius: 7px; }
+  .run-action-row { margin: 6px 0; gap: 6px; }
+  .run-action-row .btn.big, .sticky-next .btn.big { min-height: 38px; padding: 7px 12px; font-size: 13px; margin: 0; }
+  .navbar { margin: 6px 0 4px; gap: 6px; }
+  .navbar .btn { min-height: 36px; padding: 6px 8px; font-size: 12.5px; }
+  .nv { min-height: 50px; padding: 5px 4px; font-size: 10.5px; }
+}
 </style>
   </head>
   <body>
@@ -3848,12 +3870,30 @@ ${s.results !== null ? `<span><b>${s.results.length}</b> match${s.results.length
         modal("Report Question Issue", `<form data-submit="submitreport" data-id="${esc(qid)}"><label>Issue Type<select id="repType"><option>Wrong answer key</option><option>Typo / grammar error</option><option>Unclear or missing rationale</option><option>Duplicate question</option></select></label><label class="mt8">Details (optional)<textarea id="repNote" rows="3" maxlength="400" placeholder="Briefly explain the issue…"></textarea></label><label class="check mt8"><input type="checkbox" required><span>I consent to submitting this report to improve the question bank (see Privacy Policy).</span></label><div class="row"><button class="btn primary" type="submit">Submit Report</button><button type="button" class="btn" data-act="mclose">${t("close")}</button></div></form>`);
       };
       A.submitreport = async (form) => {
-        const fb = Cloud.fb || (await Cloud.init());
-        if (!fb) return toast("Reporting needs internet.");
+        const btn = form.querySelector('button[type="submit"]');
+        const typeEl = form.querySelector("#repType");
+        const noteEl = form.querySelector("#repNote");
+        if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
         try {
-          await fb.F.addDoc(fb.F.collection(fb.db, "reports"), { qid: form.dataset.id, type: $("#repType").value, note: $("#repNote").value.trim(), uid: Cloud.uid || "guest", email: Cloud.user?.email || "", at: Date.now(), status: "open" });
-          closeModal(); toast("Report submitted. Thank you!");
-        } catch (e) { toast("Could not submit report: " + (e.code || e.message)); }
+          const fb = Cloud.fb || (await Cloud.init());
+          if (!fb) return toast("Reporting needs internet.");
+          const curUser = fb.auth?.currentUser;
+          await fb.F.addDoc(fb.F.collection(fb.db, "reports"), {
+            qid: form.dataset.id,
+            type: typeEl?.value || "Other",
+            note: (noteEl?.value || "").trim(),
+            uid: curUser?.uid || Cloud.uid || "guest",
+            email: curUser?.email || Cloud.user?.email || "",
+            at: Date.now(),
+            status: "open",
+          });
+          closeModal();
+          toast("Report submitted. Thank you!");
+        } catch (e) {
+          toast("Could not submit report: " + (e.code || e.message));
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Submit Report"; }
+        }
       };
 
       /* Leaderboard */
@@ -4061,6 +4101,52 @@ ${s.results !== null ? `<span><b>${s.results.length}</b> match${s.results.length
 
       /* SECTION 7: ADMIN DASHBOARD */
       const AD = { payments: [], muted: [], premium: {}, rows: null, access: {}, requests: [], reports: [], tab: "overview", q: "", sort: "last", page: 0, busy: false, tsvRes: null };
+            const PING_TEMPLATES = [
+        "Hey, it seems like you are having a hard time, how can we help? Reply in Community Chat or message us on Facebook anytime.",
+        "Kumusta, future LPT? We noticed you haven't been drilling lately — try a quick 10-item Fast Drill today to keep your momentum!",
+        "You've got this! Focus on one weak topic for 10 minutes today — small daily reps beat cramming every time.",
+        "Need help with a tough GenEd, ProfEd, or EngMajor concept? Drop the question in Community Chat and Sir JC & the group will help break it down.",
+        "Quick check-in from Sir JC: How's your March 2027 LET review going? Take a short Practice Test today and celebrate every small win!",
+      ];
+      A.adping = (el) => {
+        if (!Cloud.admin) return toast("Admins only.");
+        const uid = el.dataset.uid, name = el.dataset.name || "Student";
+        modal(`Notify ${esc(name)}`, `
+          <form class="ping-box" data-submit="adpingsend" data-uid="${esc(uid)}" data-name="${esc(name)}" style="text-align:left">
+            <label>Choose a message template
+              <select id="pingTpl" onchange="document.getElementById('pingMsg').value=this.value">
+                ${PING_TEMPLATES.map((m, i) => `<option value="${esc(m)}">Version ${i + 1}: ${esc(m.slice(0, 52))}…</option>`).join("")}
+              </select>
+            </label>
+            <label>Message (pops up live if online, or on next app open)
+              <textarea id="pingMsg" rows="4" maxlength="400" required>${esc(PING_TEMPLATES[0])}</textarea>
+            </label>
+            <div class="row mt8">
+              <button type="submit" class="btn primary">${ico("megaphone", "sm")} Send Notification</button>
+              <button type="button" class="btn" data-act="mclose">Cancel</button>
+            </div>
+          </form>
+        `);
+      };
+      A.adpingsend = async (form) => {
+        if (!Cloud.admin || !Cloud.fb) return toast("Admins only.");
+        const uid = form.dataset.uid, name = form.dataset.name || "Student";
+        const msg = ($("#pingMsg")?.value || "").trim();
+        if (!msg) return toast("Enter a message first.");
+        try {
+          const { F, db } = Cloud.fb;
+          await F.setDoc(
+            F.doc(db, "userAccess", uid),
+            { nudge: { id: Date.now().toString(36) + rnd(1e4).toString(36), msg, at: Date.now() } },
+            { merge: true }
+          );
+          closeModal();
+          toast(`Notification sent to ${name}!`);
+        } catch (e) {
+          toast("Could not send notification: " + (e.code || e.message));
+        }
+      };
+
       VIEWS.admin = () => {
         if (!Cloud.admin) return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only.</p></div>`;
         const openReq = AD.requests.filter((r) => r.status !== "approved").length;
