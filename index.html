@@ -227,7 +227,6 @@ input[type="range"]{width:100%;margin:10px 0;accent-color:var(--flat-navy)}
 .home-search input[type="search"]{flex:1;margin:0;border:0;background:transparent;min-height:40px;padding:6px 4px;font-size:14px}
 .home-search input[type="search"]:focus{outline:none}
 .home-search .btn{margin:0;min-height:38px;padding:6px 16px}
-            ${s.results !== null ? `<span><b>${s.results.length}</b> match${s.results.length === 1 ? "" : "es"}${s.ms ? ` (${s.ms}ms${s.offline ? " · offline" : ""})` : ""}${s.scanning ? ` · <em>${esc(s.scanning)}</em>` : ""}</span>` : ""}
 .hero{padding:44px 24px;width:100%;text-align:center;box-shadow:none !important}
 .hero h1{font-size:clamp(27px, 4.8vw, 40px);line-height:1.14;margin:0 0 12px;color:#fff}
 .hero .y{color:var(--flat-yellow)}
