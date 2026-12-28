@@ -1184,7 +1184,11 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
 .step-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:nowrap}
 .step-row .step-h{margin:0;text-align:left;font-size:15px;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .step-row .step-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;margin:0;flex:none;font-size:12px;white-space:nowrap}
-.step-row .step-actions .link{padding:4px 2px;font-size:12px}
+.step-row .step-actions .link{padding:4px 2px;font-size:12px;color:var(--flat-muted)}
+.step-row .step-actions .link.on{color:var(--flat-accent);text-decoration:underline;text-underline-offset:4px}
+.step-row.step-wrap{flex-wrap:wrap;row-gap:4px}
+.step-row.step-wrap .step-actions{flex-wrap:wrap;white-space:normal}
+
 .quick-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .quick-btn{flex-direction:column;gap:3px;padding:12px 14px;text-align:center;min-height:62px;margin:0 !important}
 .quick-btn .qb-title{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:700}
@@ -2040,7 +2044,7 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
       const S = {
         setup: {
           practice: { cat: "*", mode: "random", topics: [], groups: [], subQuery: "", n: 20, lv: "ALL" },
-          drills: { cat: "*", mode: "random", topics: [], groups: [], subQuery: "", n: 10, timer: 0, lv: "ALL", survival: false },
+          drills: { cat: "*", mode: "random", topics: [], groups: [], subQuery: "", n: 20, timer: 0, lv: "ALL", survival: false },
           mock: { cat: "*" },
           cards: { pool: "all", cat: "*", topics: [], groups: [], subQuery: "", n: 20, unknown: false },
         },
@@ -2160,9 +2164,19 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         const mk = (id, name, dis) => `<button type="button" class="pill${cur === id ? " on" : ""}" aria-pressed="${cur === id}" data-act="cat" data-mode="${mode}" data-v="${id}"${dis ? ' disabled title="Locked: Sign in + ₱50 admin approval"' : ""}>${esc(name)}${dis ? " " + ico("lock", "sm") : ""}</button>`;
         return `<div class="pills">${withAll ? mk("*", t("all_cats"), false) : ""}${Bank.cats().map((c) => mk(c.id, Bank.catName(c.id), c.id === "EngMajor" && !unlocked)).join("")}</div>`;
       };
-      const modeSeg = (mode) => {
-        const s = S.setup[mode], rnd_ = (s.mode || "random") === "random";
-        return `<div class="seg"><label class="${rnd_ ? "on" : ""}"><input type="radio" name="${mode}_m" data-chg="set" data-path="${mode}.mode" value="random"${rnd_ ? " checked" : ""}>${t("random_topics")}</label><label class="${rnd_ ? "" : "on"}"><input type="radio" name="${mode}_m" data-chg="set" data-path="${mode}.mode" value="selected"${rnd_ ? "" : " checked"}>${t("selected_topics")}</label></div>`;
+      const ITEM_COUNTS = [20, 30, 50, 100, 150, 300, 0];
+      const fmtItemCount = (v) => (v ? v : "All items");
+      const modeLinks = (mode, extra = "") => {
+        const s = S.setup[mode], isCards = mode === "cards";
+        const cur = isCards ? (s.pool || "all") : (s.mode || "random");
+        const rndVal = isCards ? "all" : "random", selVal = isCards ? "sel" : "selected";
+        const isSel = cur === selVal;
+        const mis = isCards ? Object.keys(Store.d.mis).length : 0;
+        const lnk = (v, lbl) => `<button type="button" class="link${cur === v ? " on" : ""}" aria-pressed="${cur === v}" data-act="setmode" data-mode="${mode}" data-v="${v}">${lbl}</button>`;
+        const selActs = isSel
+          ? `<span class="muted">|</span><button type="button" class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button><span class="muted">·</span><button type="button" class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button>`
+          : "";
+        return `${lnk(rndVal, t("random_topics"))}<span class="muted">·</span>${lnk(selVal, t("selected_topics"))}${isCards ? `<span class="muted">·</span>${lnk("mis", `${t("pool_mis")} (${mis})`)}` : ""}${selActs}${extra}`;
       };
       const selectNum = (path, vals, cur, fmt) => `<select data-chg="set" data-path="${path}" data-num>${vals.map((v) => `<option value="${v}"${sel(cur, v)}>${fmt ? fmt(v) : v}</option>`).join("")}</select>`;
 
@@ -2244,7 +2258,8 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         if ((mode === "cards" && s.pool !== "sel") || (mode !== "cards" && (s.mode || "random") === "random")) return { ok: true, label: t("start") };
         const avail = Bank.count(s.topics.map((k) => Bank.topic(k)).filter(Boolean));
         if (!s.topics.length) return { ok: false, label: t("pick_topic") };
-        return { ok: true, label: `${t("start")} (${Math.min(s.n, avail)} of ${avail} items)` };
+        const take = s.n === 0 ? avail : Math.min(s.n || 20, avail);
+        return { ok: true, label: `${t("start")} (${take} of ${avail} items)` };
       }
 
       S.catPicked = {};
@@ -2343,13 +2358,19 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
       };
       window.addEventListener("hashchange", syncBadges); setTimeout(syncBadges, 0);
       A.cat = (el) => { if (el.dataset.v === "EngMajor" && !canEngMajor()) return toast(ENG_LOCK_MSG); const s = S.setup[el.dataset.mode]; S.catPicked[el.dataset.mode] = true; s.cat = el.dataset.v; s.topics = []; s.groups = []; savePrefs(); rerender(); };
+      A.setmode = (el) => {
+        const m = el.dataset.mode, v = el.dataset.v, s = S.setup[m];
+        if (m === "cards") s.pool = v; else s.mode = v;
+        if (v === "random" || v === "all" || v === "mis") { s.topics = []; s.groups = []; }
+        savePrefs(); rerender();
+      };
       A.tgroup = (el) => {
         const s = S.setup[el.dataset.mode]; s.groups = s.groups || [];
         const g = el.dataset.key, files = Bank.byCat(s.cat).filter((tp) => (tp.group || tp.label) === g && (canEngMajor() || !isEngKey(tp.key)));
         const ks = files.map((x) => x.key);
         if (files.some((tp) => tp.group)) {
           if (s.groups.includes(g)) { s.groups = s.groups.filter((x) => x !== g); s.topics = s.topics.filter((k) => !ks.includes(k)); }
-          else { s.groups.push(g); ks.forEach((k) => { if (!s.topics.includes(k)) s.topics.push(k); }); }
+          else { s.groups.push(g); }
         } else {
           const any = ks.some((k) => s.topics.includes(k));
           s.topics = s.topics.filter((k) => !ks.includes(k)); if (!any) s.topics.push(...ks);
@@ -2357,7 +2378,7 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         savePrefs(); rerender();
       };
       A.tp = (el) => { const s = S.setup[el.dataset.mode], k = el.dataset.key, i = s.topics.indexOf(k); if (i >= 0) s.topics.splice(i, 1); else s.topics.push(k); savePrefs(); rerender(); };
-      A.tpall = (el) => { const s = S.setup[el.dataset.mode], list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key)); s.groups = [...new Set(list.filter((tp) => tp.group).map((tp) => tp.group))]; s.topics = list.map((x) => x.key); savePrefs(); rerender(); };
+      A.tpall = (el) => { const s = S.setup[el.dataset.mode], list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key)); s.groups = [...new Set(list.filter((tp) => tp.group).map((tp) => tp.group))]; s.topics = list.filter((tp) => !tp.group).map((x) => x.key); savePrefs(); rerender(); };
       A.tpnone = (el) => { const s = S.setup[el.dataset.mode]; s.groups = []; s.topics = []; savePrefs(); rerender(); };
       A.suball = (el) => { const s = S.setup[el.dataset.mode]; s.groups = s.groups || []; Bank.byCat(s.cat).filter((tp) => tp.group && (canEngMajor() || !isEngKey(tp.key)) && (s.groups.includes(tp.group) || s.topics.includes(tp.key))).forEach((tp) => { if (!s.topics.includes(tp.key)) s.topics.push(tp.key); }); savePrefs(); rerender(); };
       A.subnone = (el) => { S.setup[el.dataset.mode].topics = []; savePrefs(); rerender(); };
@@ -2419,7 +2440,7 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         const catLbl = !s.cat || s.cat === "*" ? "All categories" : Bank.catName(s.cat);
         const quickSub = mode === "mock"
           ? `${catLbl} · ${CFG.mock.items} items`
-          : `${catLbl} · ${s.n || 20} items`;
+          : `${catLbl} · ${s.n === 0 ? "All items" : `${s.n || 20} items`}`;
         const custSub = mode === "mock"
           ? "Pick track & category"
           : mode === "cards"
@@ -2466,10 +2487,15 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
           </section>
           ${proceedBtn("practice")}
           ${opened ? `${flowSteps("practice", catOk, hasTopic, showCog && st.ok)}
-          <section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("practice", true)}</section>
-          ${catOk ? `<section class="card prog-fade mode-seg-card">${modeSeg("practice")}</section>
-          ${rnd_ ? "" : topicPicker("practice")}
-          ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label></section>
+          <section id="modeCatStep" class="card prog-fade">
+            <div class="step-row step-wrap">
+              <h3 class="step-h">1: ${t("category")}</h3>
+              ${catOk ? `<div class="step-actions">${modeLinks("practice")}</div>` : ""}
+            </div>
+            ${pills("practice", true)}
+          </section>
+          ${catOk ? `${rnd_ ? "" : topicPicker("practice")}
+          ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", ITEM_COUNTS, s.n, fmtItemCount)}</label></section>
           <button class="btn primary big prog-fade" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
       };
 
@@ -2489,10 +2515,15 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
           </section>
           ${proceedBtn("drills")}
           ${opened ? `${flowSteps("drills", catOk, hasTopic, showCog && st.ok)}
-          <section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("drills", true)}</section>
-          ${catOk ? `<section class="card prog-fade mode-seg-card">${modeSeg("drills")}</section>
-          ${rnd_ ? "" : topicPicker("drills")}
-          ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}> ${t("survival_mode")}</label></section>
+          <section id="modeCatStep" class="card prog-fade">
+            <div class="step-row step-wrap">
+              <h3 class="step-h">1: ${t("category")}</h3>
+              ${catOk ? `<div class="step-actions">${modeLinks("drills")}</div>` : ""}
+            </div>
+            ${pills("drills", true)}
+          </section>
+          ${catOk ? `${rnd_ ? "" : topicPicker("drills")}
+          ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("drills")}<label>${t("items")}${selectNum("drills.n", ITEM_COUNTS, s.n, fmtItemCount)}</label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}> ${t("survival_mode")}</label></section>
           <button class="btn primary big prog-fade" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
       };
 
@@ -2521,7 +2552,6 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         const opened = !!S.modeStep.cards, isSel = s.pool === "sel", catOk = !!S.catPicked.cards;
         const hasTopic = s.topics.length > 0 || (s.groups || []).length > 0;
         const showDeck = opened && (s.pool === "mis" || (catOk && (!isSel || hasTopic)));
-        const radio = (v, lab) => `<label class="${s.pool === v ? "on" : ""}"><input type="radio" name="cp" data-chg="set" data-path="cards.pool" value="${v}"${s.pool === v ? " checked" : ""}>${lab}</label>`;
         return `${modeTabs("cards")}
           <section class="card mode-head"><h1>${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p>
             ${modeSteps([
@@ -2532,10 +2562,15 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
           </section>
           ${proceedBtn("cards")}
           ${opened ? `${flowSteps("cards", catOk || s.pool === "mis", hasTopic, showDeck && st.ok)}
-          ${s.pool === "mis" ? "" : `<section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("cards", true)}</section>`}
-          ${catOk || s.pool === "mis" ? `<section class="card prog-fade mode-seg-card"><div class="seg">${radio("all", t("random_topics"))}${radio("sel", t("selected_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div></section>` : ""}
+          <section id="modeCatStep" class="card prog-fade">
+            <div class="step-row step-wrap">
+              <h3 class="step-h">1: ${s.pool === "mis" ? t("pool_mis") : t("category")}</h3>
+              ${catOk || s.pool === "mis" ? `<div class="step-actions">${modeLinks("cards")}</div>` : ""}
+            </div>
+            ${s.pool === "mis" ? "" : pills("cards", true)}
+          </section>
           ${isSel && catOk ? topicPicker("cards") : ""}
-          ${showDeck ? `<section class="card grid2 prog-fade"><label>${t("cards_n")}${selectNum("cards.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label><label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label></section>
+          ${showDeck ? `<section class="card grid2 prog-fade"><label>${t("cards_n")}${selectNum("cards.n", ITEM_COUNTS, s.n, fmtItemCount)}</label><label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label></section>
           <button class="btn primary big prog-fade" data-act="start" data-mode="cards"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}`;
       };
 
@@ -2635,9 +2670,9 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
           } else keys = s.topics;
           const pools = await gather(keys); if (!pools) return;
           const lvPool = s.lv && s.lv !== "ALL" ? pools.flat().filter((q) => q.lv === s.lv) : pools.flat();
-          const n = mode === "drills" ? Math.min(CFG.drill.max, Math.max(CFG.drill.min, s.n)) : s.n;
+          const n = s.n === 0 ? lvPool.length : Math.max(20, s.n || 20);
           const qs = shuffle(lvPool).slice(0, n);
-          if (qs.length < n) toast(t("only_have", { n: qs.length }));
+          if (s.n > 0 && qs.length < n) toast(t("only_have", { n: qs.length }));
           beginRun(mode, qs, mode === "drills" ? s.timer : 0, mode === "drills" && !!s.survival);
         } else if (mode === "mock") startMock();
         else if (mode === "cards") startCards(isQuick);
@@ -2849,7 +2884,8 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
           const pools = await gather(keys); if (!pools) return; qs = pools.flat();
         }
         qs = qs.filter((q) => q.lv === "LOTS" && q.card !== false && (!s.unknown || Store.d.fc[q.id]));
-        qs = shuffle(qs).sort((a, b) => (fcDue(b.id) ? 1 : 0) - (fcDue(a.id) ? 1 : 0) || fcBox(a.id) - fcBox(b.id)).slice(0, s.n);
+        qs = shuffle(qs).sort((a, b) => (fcDue(b.id) ? 1 : 0) - (fcDue(a.id) ? 1 : 0) || fcBox(a.id) - fcBox(b.id));
+        if (s.n !== 0) qs = qs.slice(0, Math.max(20, s.n || 20));
         if (!qs.length) { toast(t("none_yet")); return route(); }
         S.cards = { qs, i: 0, flip: false, knew: 0, didnt: 0, hard: 0, miss: [], repeated: {}, flags: {} };
         go("cardrun");
@@ -5728,7 +5764,10 @@ h1, h2, h3{letter-spacing:-.02em;text-wrap:balance}
         if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 2500 });
         else setTimeout(warm, 1800);
         const saved = lsGet("let_prefs", {});
-        for (const m of Object.keys(S.setup)) Object.assign(S.setup[m], saved[m] || {});
+        for (const m of Object.keys(S.setup)) {
+          Object.assign(S.setup[m], saved[m] || {});
+          if (m !== "mock" && ![20, 30, 50, 100, 150, 300, 0].includes(S.setup[m].n)) S.setup[m].n = 20;
+        }
         sanitizeSetupCats();
         const topIn = $(".top-in"), burger = $("#btnBurger");
         const setMenu = (open) => {
