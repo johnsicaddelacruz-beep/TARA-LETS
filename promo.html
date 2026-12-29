@@ -438,7 +438,7 @@
           Pass the LET Without Expensive <span class="hero-hl">Review Centers.</span>
         </h1>
         <p class="hero-sub">
-          20,153+ LET questions with instant rationales. Free GenEd &amp; ProfEd. ₱50 one-time English Major.
+          <span data-q-total>20,149+</span> LET questions with instant rationales. Free GenEd &amp; ProfEd. ₱50 one-time English Major.
         </p>
         <div class="hero-cta">
           <a class="btn primary" href="https://tara-lets.online/#/home" target="_top">Start Free Review Now →</a>
@@ -450,7 +450,7 @@
     <!-- 2. 4 BOLD NUMBERS -->
     <div class="wrap-wide">
       <div class="stats" aria-label="Platform highlights">
-        <div class="stat"><b>20,153+</b><span>LET Questions</span></div>
+        <div class="stat"><b data-q-total>20,149+</b><span>LET Questions</span></div>
         <div class="stat"><b>₱0</b><span>GenEd &amp; ProfEd</span></div>
         <div class="stat"><b>₱50</b><span>EngMajor Once</span></div>
         <div class="stat"><b>100%</b><span>Offline Ready</span></div>
@@ -468,7 +468,7 @@
           </details>
           <details>
             <summary><span class="b-num">2</span><span>All Study Modes in One Place</span></summary>
-            <div class="acc-body">Practice Tests, Fast Drills, 150-Item Timed Mock Exams, LOTS Flashcards, Daily 5, Group Challenges (2 to 10 friends), and Printable Cheat-Sheets.</div>
+            <div class="acc-body">Practice Tests, Fast Drills, 150-Item Timed Mock Exams, LOTS Flashcards, Study Groups (2 to 10 friends), and Printable Cheat-Sheets.</div>
           </details>
           <details>
             <summary><span class="b-num">3</span><span>Review Offline Without Mobile Data</span></summary>
@@ -478,13 +478,13 @@
       </div>
     </section>
 
-    <!-- 4. TRY 1 SAMPLE QUESTION -->
+    <!-- 4. TRY 1 SAMPLE QUESTION (Live Synced Daily QOTD) -->
     <section id="try" class="alt">
       <div class="wrap">
-        <h2 class="sec-title center">Try 1 Real LET Item</h2>
+        <h2 class="sec-title center">Try Today's LET Item</h2>
         <div class="demo-box">
-          <span class="demo-tag">Professional Education · Curriculum (LOTS)</span>
-          <p class="demo-q">
+          <span class="demo-tag" id="demoTag">Professional Education · Curriculum (LOTS)</span>
+          <p class="demo-q" id="demoQ">
             Under Republic Act No. 10533, which principle revisits key concepts across grade levels with increasing depth and complexity?
           </p>
           <div class="demo-opts" id="demoOpts">
@@ -511,7 +511,7 @@
                 <li><span class="chk">✓</span><span>Full GenEd &amp; ProfEd question banks</span></li>
                 <li><span class="chk">✓</span><span>Unlimited Drills, Flashcards &amp; 150-Item Mocks</span></li>
                 <li><span class="chk">✓</span><span>Mistakes Bank, Smart Review &amp; Offline Mode</span></li>
-                <li><span class="chk">✓</span><span>Daily 5, Group Challenge (2 to 10) &amp; Ranks</span></li>
+                <li><span class="chk">✓</span><span>Study Groups (2 to 10) &amp; Live Ranks</span></li>
               </ul>
             </div>
             <a class="btn" style="width:100%" href="https://tara-lets.online/#/home" target="_top">Start Free Review →</a>
@@ -547,7 +547,7 @@
           <div class="step">
             <span class="step-badge">Step 2</span>
             <h3>Sign In</h3>
-            <p>Tap <strong>Menu (☰) → Sign In with Google</strong>.</p>
+            <p>Tap <strong>Sign In with Google or Email</strong>.</p>
           </div>
           <div class="step">
             <span class="step-badge">Step 3</span>
@@ -610,7 +610,7 @@
         <h2 id="popTitle">Free LET Reviewer<br />Web App</h2>
         <p class="pop-flow">Drill → Learn → Mock → <b>PASS.</b></p>
         <ul class="pop-list">
-          <li><span class="pop-dot"></span><span>20,153+ TOS-Based LET Items</span></li>
+          <li><span class="pop-dot"></span><span><span data-q-total>20,149+</span> TOS-Based LET Items</span></li>
           <li><span class="pop-dot"></span><span>Free GenEd &amp; ProfEd (Unlimited)</span></li>
           <li><span class="pop-dot"></span><span>₱50 One-Time English Majorship</span></li>
         </ul>
@@ -621,7 +621,7 @@
       <div class="pop-art" aria-hidden="true">
         <div class="pop-slide dark">
           <div class="ps-top">TARA-LETS! · TARA-LETS.ONLINE</div>
-          <b>20,153+ Rationalized Items</b>
+          <b><span data-q-total>20,149+</span> Rationalized Items</b>
           <span>Drill → Learn → Mock → <strong style="color:var(--gold)">PASS.</strong></span>
         </div>
         <div class="pop-plus">+</div>
@@ -644,6 +644,11 @@
 
   <script>
     (function () {
+      try {
+        const src = (window.top && window.top.location ? window.top.location.hash + "&" + window.top.location.search : "") + "&" + location.search;
+        const m = src.match(/[?&]ref=([a-zA-Z0-9_-]{3,40})/);
+        if (m && m[1] && !localStorage.getItem("tara_ref")) localStorage.setItem("tara_ref", JSON.stringify(m[1]));
+      } catch (_) {}
       const now = new Date();
       const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
       const targetUtc = Date.UTC(2027, 2, 15);
@@ -652,25 +657,86 @@
       if (el) el.textContent = "MARCH 2027 LET · " + days + " DAYS LEFT";
     })();
 
+    // Live Sync: Exact Question Count + Today's Real Daily QOTD from data/manifest.json
     (function () {
+      const tagEl = document.getElementById("demoTag");
+      const qEl = document.getElementById("demoQ");
       const wrap = document.getElementById("demoOpts");
       const rat = document.getElementById("demoRat");
       if (!wrap || !rat) return;
-      const CORRECT = 0;
+      const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      let state = {
+        correct: 0,
+        opts: ["Spiral progression", "Subject compartmentalization", "Fixed ability tracking", "Linear content compression"],
+        rat: "RA 10533 mandates spiral progression so learners master foundational concepts early and revisit them with greater depth.",
+        kw: "RA 10533 · Spiral Progression",
+      };
+      const letters = ["A", "B", "C", "D"];
+      function renderDemo(item) {
+        state = item;
+        if (tagEl && item.tag) tagEl.textContent = item.tag;
+        if (qEl && item.q) qEl.textContent = item.q;
+        rat.hidden = true;
+        rat.innerHTML = "";
+        wrap.innerHTML = item.opts.map((o, i) =>
+          `<button type="button" class="demo-opt" data-idx="${i}"><span class="ltr">${letters[i]}</span><span>${esc(o)}</span></button>`
+        ).join("");
+      }
       wrap.addEventListener("click", (e) => {
         const btn = e.target.closest(".demo-opt");
         if (!btn || btn.disabled) return;
         const pick = Number(btn.dataset.idx);
-        const ok = pick === CORRECT;
+        const ok = pick === state.correct;
         wrap.querySelectorAll(".demo-opt").forEach((b, i) => {
           b.disabled = true;
-          if (i === CORRECT) b.classList.add("ok");
+          if (i === state.correct) b.classList.add("ok");
           else if (i === pick) b.classList.add("bad");
         });
         rat.hidden = false;
-        rat.innerHTML = `<b>${ok ? "✓ Correct! Spiral progression" : "✗ Correct Answer: A. Spiral progression"}</b>
-          RA 10533 mandates spiral progression so learners master foundational concepts early and revisit them with greater depth. <strong>Keyword:</strong> RA 10533 · Spiral Progression.`;
+        rat.innerHTML = `<b>${ok ? "✓ Correct! " + esc(state.opts[state.correct]) : "✗ Correct Answer: " + letters[state.correct] + ". " + esc(state.opts[state.correct])}</b>${esc(state.rat)}${state.kw ? " <strong>Keyword:</strong> " + esc(state.kw) + "." : ""}`;
       });
+
+      fetch("data/manifest.json").then((r) => r.ok ? r.json() : null).then(async (m) => {
+        if (!m || !Array.isArray(m.files) || !m.files.length) return;
+        const total = m.files.reduce((s, f) => s + (Number(f.items) || 0), 0);
+        if (total > 0) {
+          const txt = total.toLocaleString() + "+";
+          document.querySelectorAll("[data-q-total]").forEach((n) => { n.textContent = txt; });
+        }
+        const nonEng = m.files.filter((f) => !/^EngMajor\//i.test(f.file || ""));
+        if (!nonEng.length) return;
+        const day = Math.floor(Date.now() / 864e5);
+        const tp = nonEng[day % nonEng.length];
+        const tsv = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/")).then((r) => r.ok ? r.text() : "");
+        if (!tsv) return;
+        const lines = tsv.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+        if (lines.length < 2) return;
+        const split = (l) => l.split("\t").map((c) => (/^"(?:[^"]|"")*"$/.test(c) && c.includes('""') ? c.slice(1, -1).replace(/""/g, '"') : c).trim());
+        const head = split(lines[0]).map((h) => h.toLowerCase());
+        const col = (re) => head.findIndex((h) => re.test(h));
+        const qi = col(/^question$/), ai = col(/^option\s*a$|^a$/), bi = col(/^option\s*b$|^b$/), ci = col(/^option\s*c$|^c$/), di = col(/^option\s*d$|^d$/);
+        const ki = col(/^(answer|correct|key)/), lvi = col(/level|cog/), kwi = col(/keyword/), subi = col(/subject|topic/);
+        const rCols = [col(/rationale\s*a|why\s*a/), col(/rationale\s*b|why\s*b/), col(/rationale\s*c|why\s*c/), col(/rationale\s*d|why\s*d/)];
+        const genR = col(/^rationale$/);
+        if (qi < 0 || ai < 0 || di < 0 || ki < 0) return;
+        const row = split(lines[1 + (day % (lines.length - 1))]);
+        const ansLtr = (row[ki] || "A").trim().toUpperCase()[0];
+        const ansIdx = Math.max(0, "ABCD".indexOf(ansLtr));
+        const opts = [row[ai], row[bi], row[ci], row[di]];
+        if (!row[qi] || opts.some((x) => !x)) return;
+        const catName = /^ProfEd\//i.test(tp.file) ? "Professional Education" : "General Education";
+        const subName = (subi >= 0 && row[subi]) ? row[subi] : tp.file.split("/").pop().replace(/\.tsv$/i, "").replace(/-/g, " ");
+        const lv = (lvi >= 0 && row[lvi]) ? ` (${row[lvi].toUpperCase()})` : "";
+        const rawRat = (rCols[ansIdx] >= 0 && row[rCols[ansIdx]]) || (genR >= 0 && row[genR]) || "Review the key concept behind this LET competency.";
+        renderDemo({
+          tag: `${catName} · ${subName}${lv}`,
+          q: row[qi],
+          opts,
+          correct: ansIdx,
+          rat: rawRat.replace(/^correct[.:]\s*/i, ""),
+          kw: kwi >= 0 ? (row[kwi] || "") : "",
+        });
+      }).catch(() => {});
     })();
 
     // Free Access Popup (opens once per session, light-dismiss on backdrop, Esc, X, or Skip)

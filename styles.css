@@ -2406,11 +2406,14 @@ html.is-join-now .top,html.is-join-now #app,html.is-join-now nav,html.is-join-no
 /* Hero Section: Counter Above H1 + Get Started + Underlined Link */
 .hero-live-top{display:inline-flex;align-items:center;gap:7px;font-size:12px!important;padding:5px 12px!important;margin:0 auto 14px!important}
 .hero-cta-col{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:20px}
-.hero-about-link{font-size:13px;font-weight:600;color:var(--flat-muted);text-decoration:underline;text-underline-offset:4px;transition:color .15s}
-.hero-about-link:hover{color:var(--flat-accent)}
+.hero-about-link{font-size:13px;font-weight:600;color:rgba(255,255,255,.92);text-decoration:underline;text-underline-offset:4px;transition:color .15s}
+.hero-about-link:hover{color:#FACC15}
 
-/* Interactive Homepage QOTD */
-.qotd-opts{display:grid;gap:8px;margin-top:10px}
+/* Interactive Homepage QOTD (Full-Width Flex Row on Desktop) */
+.home-utility-row{display:flex!important;flex-direction:column;width:100%!important;margin-top:16px}
+.qotd-home-card{flex:1 1 100%;width:100%}
+.qotd-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media (max-width:680px){.qotd-opts{grid-template-columns:minmax(0,1fr);gap:8px}}
 .qotd-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 13px;border-radius:11px;border:1.5px solid var(--flat-border);background:var(--flat-bg);color:var(--flat-text);font-family:inherit;font-size:14.5px;font-weight:600;min-height:46px;cursor:pointer;transition:border-color .14s,background .14s}
 .qotd-opt:hover:not(:disabled){border-color:var(--flat-accent)}
 .qotd-opt:disabled{cursor:default}
@@ -2424,4 +2427,27 @@ html.is-join-now .top,html.is-join-now #app,html.is-join-now nav,html.is-join-no
 .ad-stu-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:2px}
 .ad-stu-acts .btn{width:100%;justify-content:center;padding:7px 6px;font-size:12px;min-height:36px;white-space:nowrap}
 @media (max-width:420px){.ad-stu-acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 4-Level Interactive TOS Table of Contents (#1) */
+.toc-wrap{display:grid;gap:10px}
+.toc-cat{border:1.5px solid var(--flat-border);border-radius:12px;background:var(--flat-bg);overflow:hidden}
+.toc-cat-sum{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;cursor:pointer;font-size:15px;list-style:none}
+.toc-cat-sum::-webkit-details-marker{display:none}
+.toc-cat-body{padding:0 10px 10px;display:grid;gap:8px}
+.toc-topic{border:1px solid var(--flat-border);border-radius:10px;background:var(--flat-surface);overflow:hidden}
+.toc-topic-sum{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;font-size:14px;font-weight:700;list-style:none}
+.toc-topic-sum::-webkit-details-marker{display:none}
+.toc-sub-list{padding:0 10px 10px;display:grid;gap:6px}
+.toc-sub{border:1px solid var(--flat-border);border-radius:9px;background:var(--flat-bg)}
+.toc-sub-sum{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;cursor:pointer;font-size:13.5px;font-weight:600;list-style:none}
+.toc-sub-sum::-webkit-details-marker{display:none}
+.toc-comp{padding:8px 10px 10px;border-top:1px solid var(--flat-border);background:var(--flat-surface)}
+.toc-comp-lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--flat-muted);margin-bottom:6px}
+.toc-kw-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.toc-kw{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--flat-border);background:var(--flat-bg);color:var(--flat-text)}
+
+/* Diagnostic Quick-Test (#2), Confidence Tag (#4) & Ghost Timer (#7) */
+.diag-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1.5px solid var(--flat-accent);margin-bottom:14px}
+.conf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px;font-size:12.5px;font-weight:700}
+.ghost-pb{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:color-mix(in srgb,var(--flat-accent) 14%,transparent);color:var(--flat-accent);white-space:nowrap}
 

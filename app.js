@@ -403,10 +403,21 @@
           const nums = new Set(Object.keys(this.d.days).map(dayNum)), arr = [...nums].sort((a, b) => a - b);
           let best = 0, run = 0, prev = null;
           for (const n of arr) { run = prev !== null && n - prev === 1 ? run + 1 : 1; best = Math.max(best, run); prev = n; }
-          let cur = 0, n = dayNum(dayKey());
-          if (!nums.has(n)) n--;
+          const todayN = dayNum(dayKey());
+          const weekKey = `${new Date().getFullYear()}-W${Math.floor(todayN / 7)}`;
+          let cur = 0, n = todayN, frozen = false;
+          if (!nums.has(n)) {
+            if (nums.has(n - 1)) {
+              n--;
+            } else if (nums.has(n - 2) && (!this.d.freezeWeek || this.d.freezeWeek === weekKey)) {
+              this.d.freezeWeek = weekKey;
+              frozen = true;
+              n -= 2;
+            }
+          }
           while (nums.has(n)) { cur++; n--; }
-          return { cur, best };
+          const freezeLeft = this.d.freezeWeek === weekKey ? 0 : 1;
+          return { cur, best: Math.max(best, cur), frozen, freezeLeft };
         },
       };
 
@@ -763,7 +774,7 @@
           const sk = Store.streak(), best = d.mock.reduce((m, x) => Math.max(m, pct(x.c, x.n)), 0), top = {};
           for (const k in d.top) top[k] = [d.top[k][0], d.top[k][1]];
           const miss = Object.fromEntries(Object.entries(d.wrong || {}).sort((a, b) => b[1] - a[1]).slice(0, 20));
-          return { mocks: d.mock.slice(-10).map((m) => ({ t: m.t, c: m.c, n: m.n, p: m.p })), miss, name: this.user.name, email: this.user.email, createdAt: this.user.createdAt || lsGet("let_created_" + this.uid, 0) || Date.now(), lastLogin: this.user.lastLogin || Date.now(), last: Date.now(), a: d.tot[0], c: d.tot[1], ms: d.tot[2], xp: xpInfo(d).xp, streak: sk.cur, best: sk.best, mockN: d.mock.length, mockBest: best, mockPass: d.mock.filter((x) => x.p).length, top };
+          return { mocks: d.mock.slice(-10).map((m) => ({ t: m.t, c: m.c, n: m.n, p: m.p })), miss, name: this.user.name, email: this.user.email, createdAt: this.user.createdAt || lsGet("let_created_" + this.uid, 0) || Date.now(), lastLogin: this.user.lastLogin || Date.now(), last: Date.now(), referredBy: String(lsGet("tara_ref", "") || "").slice(0, 60), a: d.tot[0], c: d.tot[1], ms: d.tot[2], xp: xpInfo(d).xp, streak: sk.cur, best: sk.best, mockN: d.mock.length, mockBest: best, mockPass: d.mock.filter((x) => x.p).length, top };
         },
         _errCount: 0,
         logError(msg) {
@@ -1135,6 +1146,14 @@
             cur: tot < 20 ? tot : mis === 0 ? 20 : Math.max(1, 20 - Math.min(19, mis)), max: 20,
             prog: tot < 20 ? `${tot} / 20 questions first` : mis === 0 ? "Mistakes bank cleared!" : `${mis} mistake${mis === 1 ? "" : "s"} left to clear`,
           },
+          {
+            name: "Study Buddy Recruiter",
+            desc: "Shared TARA-LETS! with a fellow LET taker so you can review together.",
+            how: "Copy or share your personal Buddy Invite Link from My Journey → Tools.",
+            on: !!lsGet("let_ref_shared", false),
+            cur: lsGet("let_ref_shared", false) ? 1 : 0, max: 1,
+            prog: lsGet("let_ref_shared", false) ? "Invite link shared!" : "0 / 1 buddy invited",
+          },
         ];
       }
       const syncBadges = () => {
@@ -1226,11 +1245,24 @@
                 <b>${picked === q.a ? "✓ Correct!" : `✗ Correct Answer: ${letter(q.a)}. ${esc(q.o[q.a])}`}</b>
                 <p>${esc((q.r?.[q.a] || t("no_rat")).replace(/^correct[.:]\s*/i, ""))}</p>
                 ${q.kw ? `<p class="muted m0" style="font-size:12.5px"><b>Keyword:</b> ${esc(q.kw)}</p>` : ""}
+                <div class="row m0 mt8"><button type="button" class="btn sm accent" data-act="streakcard">${ico("share", "sm")} Share Daily Streak Card</button></div>
               </div>` : ""}
             </div>`
           : `<div class="card qotd-home-card"><div class="home-utility-head"><h3>Question of the Day</h3><span class="home-utility-tag">Daily</span></div><p class="muted">Answer one fresh LET item every day with instant rationalization.</p><div class="row m0"><button class="btn primary sm" data-act="qotd">Load Today’s Question</button></div></div>`;
         if (!q && Bank.topics.length && !XT._qotdLoading) { XT._qotdLoading = true; setTimeout(() => A.qotd(), 60); }
         const topicCnt = new Set(Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).map((tp) => tp.group || tp.label)).size;
+        const showDiag = (Store.d.tot[0] || 0) === 0 && !lsGet("let_diag_done", false);
+        const diagBanner = showDiag ? `<section class="card diag-card">
+          <div>
+            <span class="home-utility-tag">New User Placement · 3 Min</span>
+            <h3 style="margin:6px 0 4px">Take Your 15-Item Diagnostic Quick-Test</h3>
+            <p class="muted m0" style="font-size:13px">Find your weak LET areas on Day 1 so Today’s Study Plan targets what you actually need.</p>
+          </div>
+          <div class="row m0">
+            <button type="button" class="btn primary sm" data-act="diagstart">${ico("target", "sm")} Start 15-Item Diagnostic</button>
+            <button type="button" class="btn sm" data-act="diagskip">Skip</button>
+          </div>
+        </section>` : "";
         return `
           <section class="home-page1">
             ${CFG.announcement ? `<div class="notice">${ico("megaphone", "sm")}<span>${esc(CFG.announcement)}</span></div>` : ""}
@@ -1247,6 +1279,7 @@
           </section>
 
           <section class="home-page2" id="modes">
+            ${diagBanner}
             <header class="card section-head-card">
               <span class="eyebrow">Review Modes</span>
               <h2>${t("choose_mode")}</h2>
@@ -1576,6 +1609,8 @@
           const missed = r.items.map((it, i) => ({ it, res: r.res[i] })).filter((x) => x.res && !x.res.ok);
           const flagged = r.items.map((it, i) => ({ it, res: r.res[i] || { oi: -1, ok: false } })).filter((x) => r.flags[x.it.q.id]);
           const list = (arr) => arr.map((m) => `<div class="card">${qMeta(m.it.q)}<p class="qtext sm">${esc(m.it.q.q)}</p>${feedback(m.it, m.res).replace('id="fb"', "")}</div>`).join("");
+          const pbBanner = r.newPb ? `<div class="notice mt8">${ico("trophy", "sm")}<span><b>New Personal Best!</b> You beat your previous record on this drill.</span></div>` : "";
+          const diagNote = r.mode === "diagnostic" ? `<section class="card mt8" style="border-color:var(--flat-accent)"><b>Diagnostic Complete!</b><p class="muted m0" style="font-size:13px">Your Weak Topics and Today’s Study Plan in <b>My Journey</b> are now personalized for you.</p><div class="row mt8"><a class="btn primary sm" href="${routeHash("progress")}">Open My Journey →</a></div></section>` : "";
           const extraCta = r.mode === "daily"
             ? `<div class="row mt8"><button class="btn accent" data-act="dailycard">${ico("share", "sm")} Story / Feed Score Card</button><button class="btn" data-act="sharedaily">${ico("copy", "sm")} Copy Text Result</button></div>`
             : r.mode === "engpreview" && !canEngMajor()
@@ -1583,10 +1618,13 @@
               : r.mode === "challenge" && r.chalRoom
                 ? `<div class="row mt8"><button class="btn primary" data-act="chalback">${ico("trophy", "sm")} View Group Standings (${esc(r.chalRoom)})</button><button class="btn accent" data-act="dailycard">${ico("share", "sm")} Share Score Card</button></div>`
                 : "";
-          return `<h1>${r.survival && r.lives === 0 ? "Out of Lives" : r.mode === "engpreview" ? "English Majorship Preview" : r.mode === "challenge" ? `Group Challenge · ${esc(r.chalRoom || "")}` : t("session_summary")}</h1><div class="scorebox ${pct(c, n) >= CFG.passingScore ? "pass" : "fail"}"><b>${pct(c, n)}%</b><span>${c} / ${n}</span></div><div class="stats3"><div><b>${fmtDur(ms / 1000)}</b><span>${t("time")}</span></div><div><b>${n ? (ms / n / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_item")}</span></div><div><b>${missed.length}</b><span>${t("missed")}</span></div></div>${extraCta}${missed.length ? `<button class="btn big" data-act="review">${t("review_missed")}</button>${S.showReview ? list(missed) : ""}` : ""}${flagged.length ? `<button class="btn big" data-act="reviewflag">${t("rev_flag")} (${flagged.length})</button>${S.showFlag ? list(flagged) : ""}` : ""}<div class="row three">${missed.length ? `<button class="btn" data-act="retry">${t("retry_missed")}</button>` : ""}<button class="btn primary" data-act="again">${t("new_session")}</button><a class="btn" href="#/home">${t("back_home")}</a></div>`;
+          return `<h1>${r.survival && r.lives === 0 ? "Out of Lives" : r.mode === "diagnostic" ? "Diagnostic Placement Result" : r.mode === "engpreview" ? "English Majorship Preview" : r.mode === "challenge" ? `Study Group · ${esc(r.chalRoom || "")}` : t("session_summary")}</h1><div class="scorebox ${pct(c, n) >= CFG.passingScore ? "pass" : "fail"}"><b>${pct(c, n)}%</b><span>${c} / ${n}</span></div>${pbBanner}${diagNote}<div class="stats3"><div><b>${fmtDur(ms / 1000)}</b><span>${t("time")}</span></div><div><b>${n ? (ms / n / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_item")}</span></div><div><b>${missed.length}</b><span>${t("missed")}</span></div></div>${extraCta}${missed.length ? `<button class="btn big" data-act="review">${t("review_missed")}</button>${S.showReview ? list(missed) : ""}` : ""}${flagged.length ? `<button class="btn big" data-act="reviewflag">${t("rev_flag")} (${flagged.length})</button>${S.showFlag ? list(flagged) : ""}` : ""}<div class="row three">${missed.length ? `<button class="btn" data-act="retry">${t("retry_missed")}</button>` : ""}<button class="btn primary" data-act="again">${t("new_session")}</button><a class="btn" href="#/home">${t("back_home")}</a></div>`;
         }
         const it = r.items[r.i], q = it.q, res = r.res[r.i], n = r.items.length, canHint = !res && (r.mode === "practice" || r.mode === "drills"), hinted = canHint && !!it.hinted, cut = hinted && !q.hint ? it.cut : -1;
-        return `<div class="topbar"><button class="link" data-act="quit">${ico("x", "sm")} ${t("quit")}</button>${r.survival ? `<span class="life-hud">${ico("heart", "sm")} ${r.lives}/3</span>` : "<span></span>"}<span class="tcount">${t("q_of", { i: r.i + 1, n })}</span></div>
+        const pbKey = r.mode === "drills" ? (q.f || "drills") : "";
+        const pb = pbKey ? Store.d.pb?.[pbKey] : null;
+        const confHtml = res ? `<div class="conf-row"><span class="muted">Confidence:</span><button type="button" class="pill${res.conf === "sure" ? " on" : ""}" data-act="tagconf" data-v="sure">Sure ✓</button><button type="button" class="pill${res.conf === "guess" ? " on" : ""}" data-act="tagconf" data-v="guess">Guessed ? (Smart Review)</button></div>` : "";
+        return `<div class="topbar"><button class="link" data-act="quit">${ico("x", "sm")} ${t("quit")}</button>${r.survival ? `<span class="life-hud">${ico("heart", "sm")} ${r.lives}/3</span>` : pb ? `<span class="ghost-pb">Best: ${pb.acc}% · ${(pb.avgMs / 1000).toFixed(1)}s/q</span>` : "<span></span>"}<span class="tcount">${t("q_of", { i: r.i + 1, n })}</span></div>
           <div class="study-actions"><button class="btn sm${S.focusMode ? " accent" : ""}" aria-pressed="${S.focusMode}" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" aria-pressed="${isSaved(q.id)}" data-act="saveq" data-id="${esc(q.id)}">${ico("bookmark", "sm")} ${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div>
           <div class="progressbar"><i style="width:${(r.i / n) * 100}%"></i></div>
           ${r.timer && !res ? `<div class="tline"><div class="tbar"><i id="tbar" style="width:100%"></i></div><b id="tnum">${r.timer}</b></div>` : ""}
@@ -1595,8 +1633,23 @@
             return `<button class="opt${isOk ? " ok" : isBad ? " bad" : ""}${oi === cut || it.x?.[di] ? " cut" : ""}" data-act="pick" data-d="${di}"${res || oi === cut ? " disabled" : ""}><b>${letter(di)}</b><span>${esc(q.o[oi])}</span>${isOk ? `<span class="opt-mark" aria-hidden="true">${ico("check", "sm")}</span>` : isBad ? `<span class="opt-mark" aria-hidden="true">${ico("x", "sm")}</span>` : ""}</button>`;
           }).join("")}</div></section>
           ${canHint || res ? `<div class="run-action-row">${canHint ? `<button class="btn accent big m0" data-act="hint">${ico("bulb", "sm")} ${t(hinted ? "hide_hint" : "show_hint")}</button>` : ""}${res ? `<div class="sticky-next"><button class="btn primary big m0" data-act="next">${r.i < n - 1 ? t("next") + " " + ico("arrowRight", "sm") : t("finish")}</button></div>` : ""}</div>${hinted ? `<div class="kw"><b>${t("hint")}:</b> ${q.hint ? esc(q.hint) : t("hint_cut")}</div>` : ""}` : ""}
+          ${confHtml}
           ${res ? feedback(it, res) : ""}
           ${navbar({ back: "qback", skip: "qskip", flag: "qflag", noBack: !r.i, flagged: r.flags[q.id] })}`;
+      };
+      A.tagconf = (el) => {
+        const r = S.run; if (!r || !r.res[r.i]) return;
+        const v = el.dataset.v === "guess" ? "guess" : "sure";
+        r.res[r.i].conf = v;
+        const q = r.items[r.i].q;
+        if (v === "guess") {
+          Store.d.mis[q.id] = 1;
+          Store.save();
+          toast("Tagged as Guessed — added to Smart Review!");
+        } else {
+          toast("Tagged as Sure!");
+        }
+        rerender();
       };
       A.hint = () => { const it = S.run?.items[S.run.i]; if (!it) return; it.hinted = !it.hinted; it.cut ??= shuffle([0, 1, 2, 3].filter((i) => i !== it.q.a))[0]; view(); };
       A.pick = (el) => {
@@ -1628,7 +1681,21 @@
       function finishRun() {
         const r = S.run; stopTimer(); r.done = true; 
         const done = r.res.filter(Boolean), c = done.filter((x) => x.ok).length, ms = done.reduce((s, x) => s + x.ms, 0);
-        if (done.length) Store.logSession({ m: r.mode, k: (Bank.topic(r.items[0].q.f) || {}).cat || "", n: done.length, c, ms });
+        if (done.length) {
+          Store.logSession({ m: r.mode, k: (Bank.topic(r.items[0].q.f) || {}).cat || "", n: done.length, c, ms });
+          if (r.mode === "diagnostic") lsSet("let_diag_done", true);
+          if (r.mode === "drills" && done.length >= 5) {
+            const pbKey = r.items[0].q.f || "drills";
+            const acc = pct(c, done.length), avgMs = Math.round(ms / done.length);
+            Store.d.pb = Store.d.pb || {};
+            const prev = Store.d.pb[pbKey];
+            if (!prev || acc > prev.acc || (acc === prev.acc && avgMs < prev.avgMs)) {
+              if (prev) r.newPb = true;
+              Store.d.pb[pbKey] = { acc, avgMs, c, n: done.length };
+              Store.save();
+            }
+          }
+        }
         if (r.mode === "challenge" && r.chalRoom && !r.chalSubmitted) {
           r.chalSubmitted = true;
           submitChallengeScore(r.chalRoom, c, r.items.length, ms);
@@ -1819,8 +1886,119 @@
         const sl = box.dataset.pscroll ? $("#" + box.dataset.pscroll) : null;
         if (sl) sl.value = 0;
       };
+      A.sylmode = (el) => { S.syl = S.syl || {}; S.syl.mode = el.dataset.v === "pick" ? "pick" : "toc"; rerender(); };
+      A.diagskip = () => { lsSet("let_diag_done", true); rerender(); };
+      A.diagstart = async () => {
+        loading("Preparing your 15-item Diagnostic Quick-Test…");
+        const gen = Bank.byCat("GenEd"), prof = Bank.byCat("ProfEd"), eng = canEngMajor() ? Bank.byCat("EngMajor") : [];
+        const pickKeys = [...shuffle(gen).slice(0, 3), ...shuffle(prof).slice(0, 3), ...shuffle(eng.length ? eng : [...gen, ...prof]).slice(0, 2)].map((x) => x.key);
+        const uniq = [...new Set(pickKeys)];
+        const pools = await gather(uniq);
+        if (!pools) return;
+        const byCat = { GenEd: [], ProfEd: [], EngMajor: [] };
+        pools.flat().forEach((q) => { const c = (Bank.topic(q.f) || {}).cat; if (byCat[c]) byCat[c].push(q); });
+        const chosen = [
+          ...shuffle(byCat.GenEd).slice(0, 5),
+          ...shuffle(byCat.ProfEd).slice(0, 5),
+          ...shuffle(eng.length ? byCat.EngMajor : [...byCat.GenEd.slice(5), ...byCat.ProfEd.slice(5)]).slice(0, 5),
+        ].slice(0, 15);
+        if (!chosen.length) { toast("Could not load diagnostic items."); return route(); }
+        beginRun("diagnostic", shuffle(chosen), 0, false, true);
+      };
+      A.streakcard = () => {
+        const d = Store.d, sk = Store.streak(), acc = pct(d.tot[1], d.tot[0]), tot = d.tot[0] || 0;
+        const W = 1080, H = 1920, cv = document.createElement("canvas");
+        cv.width = W; cv.height = H;
+        const ctx = cv.getContext("2d");
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#0A1229"); bg.addColorStop(0.5, "#122046"); bg.addColorStop(1, "#0B132B");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(250,204,21,0.45)"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.roundRect(42, 42, W - 84, H - 84, 44); ctx.stroke();
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = "#FACC15"; ctx.beginPath(); ctx.roundRect(W / 2 - 190, 150, 380, 74, 37); ctx.fill();
+        ctx.fillStyle = "#0D1631"; ctx.font = "900 34px Inter, system-ui, sans-serif";
+        ctx.fillText("TARA-LETS! BY SIR JC", W / 2, 188);
+        ctx.fillStyle = "#A9B8D6"; ctx.font = "800 32px Inter, system-ui, sans-serif";
+        ctx.fillText("DAILY LET REVIEW STREAK", W / 2, 340);
+        ctx.fillStyle = "#FACC15"; ctx.font = "900 220px Inter, system-ui, sans-serif";
+        ctx.fillText(String(sk.cur || 0), W / 2, 560);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "900 56px Inter, system-ui, sans-serif";
+        ctx.fillText(`DAY${sk.cur === 1 ? "" : "S"} STRONG`, W / 2, 720);
+        const cards = [["ACCURACY", `${acc}%`], ["ANSWERED", tot.toLocaleString()], ["BEST STREAK", `${sk.best}d`]];
+        cards.forEach(([lbl, val], i) => {
+          const y = 880 + i * 195;
+          ctx.fillStyle = "#162652"; ctx.strokeStyle = "#2E4687"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(110, y, W - 220, 160, 26); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#A9B8D6"; ctx.font = "800 26px Inter, system-ui, sans-serif"; ctx.fillText(lbl, W / 2, y + 48);
+          ctx.fillStyle = "#FFFFFF"; ctx.font = "900 58px Inter, system-ui, sans-serif"; ctx.fillText(val, W / 2, y + 110);
+        });
+        ctx.fillStyle = "#FACC15"; ctx.font = "900 36px Inter, system-ui, sans-serif";
+        ctx.fillText("Review Free · Offline-Ready", W / 2, 1620);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "800 34px Inter, system-ui, sans-serif";
+        ctx.fillText("tara-lets.online/#/join-now", W / 2, 1685);
+        ctx.fillStyle = "#94A3B8"; ctx.font = "600 26px Inter, system-ui, sans-serif";
+        ctx.fillText(`Future LPT · ${dayKey()}`, W / 2, 1770);
+        cv.toBlob(async (blob) => {
+          if (!blob) return;
+          const file = new File([blob], `tara-lets-streak-day-${sk.cur || 0}.png`, { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ files: [file], title: "My TARA-LETS! Study Streak", text: `Day ${sk.cur} streak on TARA-LETS! Review free at https://tara-lets.online/#/join-now` }); return; } catch (_) {}
+          }
+          const url = URL.createObjectURL(blob), a = document.createElement("a");
+          a.href = url; a.download = file.name; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          toast("9:16 Daily Streak Story Card downloaded!");
+        }, "image/png");
+      };
+      A.copyref = () => {
+        const refId = Cloud.uid ? Cloud.uid.slice(0, 14) : "buddy";
+        const link = `https://tara-lets.online/#/join-now?ref=${encodeURIComponent(refId)}`;
+        lsSet("let_ref_shared", true);
+        navigator.clipboard?.writeText(link).then(() => { toast("Buddy Invite Link copied! Recruiter badge unlocked."); syncBadges(); rerender(); }).catch(() => toast(link));
+      };
       function syllabusHTML(d) {
-        const s = (S.syl ||= {}), all = Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)), name = (tp) => tp.group || tp.label;
+        const s = (S.syl ||= { mode: "toc" }), all = Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)), name = (tp) => tp.group || tp.label;
+        const mode = s.mode || "toc";
+        const modeSwitch = `<div class="row-h mb12"><div class="seg" style="flex:1"><button type="button" class="pill${mode === "toc" ? " on" : ""}" data-act="sylmode" data-v="toc">4-Level TOS Table</button><button type="button" class="pill${mode === "pick" ? " on" : ""}" data-act="sylmode" data-v="pick">Quick Picker</button></div></div>`;
+        if (mode === "toc") {
+          const cats = [...new Set(all.map((tp) => tp.cat))];
+          const tocHtml = cats.map((catId, ci) => {
+            const inCat = all.filter((tp) => tp.cat === catId);
+            const groups = [...new Set(inCat.map(name))].sort(azSort);
+            const catItems = inCat.reduce((sum, tp) => sum + (tp.n || 0), 0);
+            return `<details class="toc-cat"${ci === 0 ? " open" : ""}>
+              <summary class="toc-cat-sum"><b>${esc(Bank.catName(catId))}</b><span class="chip sm">${groups.length} topics · ${catItems.toLocaleString()} items</span></summary>
+              <div class="toc-cat-body">${groups.map((grp) => {
+                const subs = inCat.filter((tp) => name(tp) === grp).sort((a, b) => azSort(a.label, b.label));
+                const gAns = subs.reduce((acc, tp) => acc + ((d.top[tp.key] || [0])[0] || 0), 0);
+                const gCor = subs.reduce((acc, tp) => acc + ((d.top[tp.key] || [0, 0])[1] || 0), 0);
+                return `<details class="toc-topic">
+                  <summary class="toc-topic-sum"><span>${esc(grp)}</span><span class="muted" style="font-size:12px">${subs.length} subtopic${subs.length === 1 ? "" : "s"}${gAns ? ` · ${pct(gCor, gAns)}%` : ""}</span></summary>
+                  <div class="toc-sub-list">${subs.map((tp) => {
+                    const [a, c] = d.top[tp.key] || [0, 0], p = pct(c, a);
+                    const [cls, lab] = !a ? ["", "New"] : p < CFG.passingScore ? ["bad", `${p}%`] : ["ok", `${p}%`];
+                    const cachedQs = Bank.cache[tp.key] || [];
+                    const kws = [...new Set(cachedQs.map((q) => q.kw).filter(Boolean))].slice(0, 6);
+                    const compText = kws.length ? kws.map((k) => `<span class="toc-kw">${esc(k)}</span>`).join("") : `<span class="muted" style="font-size:12px">${tp.n || 0} TOS-aligned LET items · Tap Drill to practice &amp; load competencies.</span>`;
+                    return `<details class="toc-sub">
+                      <summary class="toc-sub-sum">
+                        <span class="toc-sub-name">${esc(tp.label)}</span>
+                        <span class="toc-sub-meta"><span class="chip sm ${cls}">${lab}</span></span>
+                      </summary>
+                      <div class="toc-comp">
+                        <div class="toc-comp-lbl">Detailed Learning Competencies / Key Concepts</div>
+                        <div class="toc-kw-wrap">${compText}</div>
+                        <div class="row m0 mt8"><button type="button" class="btn sm primary" data-act="drilltopic" data-key="${esc(tp.key)}">${t("drill_this")} (${tp.n || 0})</button></div>
+                      </div>
+                    </details>`;
+                  }).join("")}</div>
+                </details>`;
+              }).join("")}</div>
+            </details>`;
+          }).join("");
+          return `${modeSwitch}<section class="card toc-wrap"><div class="row-h mb12"><h3 class="m0">LET Table of Contents</h3><small class="muted">Category → Topic → Subtopic → Competencies</small></div><input type="search" class="subtopic-search" placeholder="Filter topics or subtopics…" oninput="(function(q){q=q.trim().toLowerCase();document.querySelectorAll('.toc-sub').forEach(el=>{const ok=!q||el.textContent.toLowerCase().includes(q);el.hidden=!ok;if(q&&ok){el.closest('.toc-topic')?.setAttribute('open','');el.closest('.toc-cat')?.setAttribute('open','');}});})(this.value)">${tocHtml}</section>`;
+        }
         const cats = [...new Set(all.map((tp) => tp.cat))]; if (!cats.includes(s.cat)) s.cat = cats[0];
         const inCat = all.filter((tp) => tp.cat === s.cat), groups = [...new Set(inCat.map(name))].sort(azSort);
         if (!groups.includes(s.grp)) s.grp = groups[0];
@@ -1828,7 +2006,7 @@
         const shown = s.sub ? inGrp.filter((tp) => tp.key === s.sub) : inGrp;
         const btn = (f, v, label) => `<button type="button" class="pill${(s[f] || "") === v ? " on" : ""}" aria-pressed="${(s[f] || "") === v}" data-act="sylpick" data-f="${f}" data-v="${esc(v)}">${esc(label)}</button>`;
         const pick = (f, id, slId, title, list) => `<div class="syl-sec"><div class="syl-head"><h3>${title}</h3><small class="muted">${list.length} items · A–Z</small></div><input type="search" class="subtopic-search" placeholder="Search ${title.toLowerCase()}…" aria-label="Search ${title.toLowerCase()}" oninput="sylFind(this)"><div id="${id}" class="syl-list" data-pscroll="${slId}">${list.map(([v, l]) => btn(f, v, l)).join("")}</div>${list.length > 4 ? `<div class="slider-bar"><span>A</span><input id="${slId}" type="range" min="0" max="100" value="0" data-pslider="${id}" aria-label="Scroll ${title.toLowerCase()}"><span>Z</span></div>` : ""}</div>`;
-        return `<section class="card syl">
+        return `${modeSwitch}<section class="card syl">
             <div class="syl-sec"><div class="syl-head"><h3>1. Category</h3><span class="chip sm ok">${esc(Bank.catName(s.cat))}</span></div><div class="pills syl-cats">${cats.map((c) => btn("cat", c, Bank.catName(c))).join("")}</div></div>
             ${pick("grp", "sylTopics", "sylTopicsSl", "2. Topic", groups.map((g) => [g, g]))}
             ${inGrp.some((tp) => tp.group) ? pick("sub", "sylSubs", "sylSubsSl", "3. Subtopic", [["", "All subtopics"], ...inGrp.map((tp) => [tp.key, tp.label])]) : ""}
@@ -1987,6 +2165,10 @@
               <button type="button" class="tool-btn" data-act="shortcuts"><b>${ico("keyboard", "sm")} Shortcuts</b><span>View keyboard hotkeys for faster desktop review.</span></button>
               <button type="button" class="tool-btn" data-act="printsheet"><b>${ico("printer", "sm")} Printable Cheat-Sheets</b><span>Print Mistakes, Saved &amp; Notes, or any Topic cleanly.</span></button>
             </div>`, { span2: true })}
+            ${jCard("Invite Study Buddies &amp; Share Streak", "Share your invite link to unlock the Study Buddy Recruiter badge or post your 9:16 Streak Card", "", `<div class="jtools">
+              <button type="button" class="tool-btn" data-act="copyref"><b>${ico("copy", "sm")} Copy Buddy Invite Link</b><span>Share your personal link (tara-lets.online/#/join-now) to recruit classmates.</span></button>
+              <button type="button" class="tool-btn" data-act="streakcard"><b>${ico("share", "sm")} Share Daily Streak Card (9:16)</b><span>Download a clean FB/IG Story card showing your ${sk.cur}d streak &amp; accuracy.</span></button>
+            </div>`, { span2: true })}
             ${jCard("Backup &amp; App Data", "Offline download, progress backups, cache refresh, and release notes", "", `<div class="jtools">
               <button type="button" class="tool-btn" data-act="cacheoffline"><b>${ico("download", "sm")} Download All Offline</b><span>Save ${availTopics.length - availCachedN > 0 ? `${availTopics.length - availCachedN} remaining topics` : "all topics"} for zero-data review.</span></button>
               <label class="tool-btn"><b>${ico("upload", "sm")} Import backup</b><span>Restore your saved progress from a .json backup file.</span><input type="file" accept=".json" data-chg="imp" hidden></label>
@@ -2003,7 +2185,7 @@
         const myAdmBadges = Cloud.uid ? renderAdminBadges(Cloud.uid) : "";
         return `<div class="j-page"><header class="jhero">
             <div class="jhero-top">
-              <div><h1>${t("prog_t")}</h1><p>${left ? `${left} more to reach today’s goal of ${goal}.` : "Today’s goal is complete."}</p>${myAdmBadges ? `<div class="adm-badges-wrap">${myAdmBadges}</div>` : ""}</div>
+              <div><h1>${t("prog_t")}</h1><p>${left ? `${left} more to reach today’s goal of ${goal}.` : "Today’s goal is complete."}</p><div class="chips mt8" style="gap:6px"><span class="chip sm ${sk.freezeLeft ? "ok" : ""}">❄ Streak Freeze: ${sk.frozen ? "Protected today!" : sk.freezeLeft ? "Ready (1/wk)" : "Used this week"}</span><button type="button" class="chip sm" style="cursor:pointer" data-act="streakcard">${ico("share", "sm")} Share Streak Card</button></div>${myAdmBadges ? `<div class="adm-badges-wrap">${myAdmBadges}</div>` : ""}</div>
             </div>
             <div class="jhero-actions jhero-actions-3">
               <button type="button" class="btn accent sm" data-act="smartdaily">${ico("drills", "sm")} Smart Review</button>
