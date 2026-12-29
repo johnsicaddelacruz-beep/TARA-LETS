@@ -93,6 +93,10 @@
           if (meta) meta.content = active;
           document.documentElement.setAttribute("data-theme", active);
           if (themeMeta) themeMeta.content = active === "dark" ? "#171D2B" : "#F4F6FA";
+          if (/^#\/?join-now(?:[?/#]|$)/i.test(location.hash)) {
+            document.documentElement.classList.add("is-join-now");
+            if (themeMeta) themeMeta.content = "#0D1631";
+          }
         } catch (_) {
           document.documentElement.setAttribute("data-theme", "light");
         }

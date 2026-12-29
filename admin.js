@@ -366,17 +366,26 @@ window.__TARA_ADMIN_LOADED = true;
       A.dlfbcover = () => { if (!Cloud.admin) return toast("Admins only."); downloadCanvasPng(buildFbCoverCanvas(), `tara-lets-fb-cover-1640x624-${dayKey()}.png`); };
 
       /* SECTION 7: ADMIN DASHBOARD */
-      const AD = { payments: [], muted: [], premium: {}, rows: null, access: {}, requests: [], reports: [], tab: "overview", q: "", sort: "last", page: 0, busy: false, tsvRes: null };
+      const AD = { payments: [], muted: [], blocked: {}, errors: [], logs: [], premium: {}, rows: null, access: {}, requests: [], reports: [], tab: "overview", q: "", sort: "last", page: 0, busy: false, tsvRes: null };
+      async function logAdmin(action, target, detail = "") {
+        if (!Cloud.admin || !Cloud.fb) return;
+        const entry = { by: Cloud.uid, byEmail: Cloud.user?.email || "", action, target: String(target || "").slice(0, 80), detail: String(detail || "").slice(0, 200), at: Date.now() };
+        AD.logs = [entry, ...(AD.logs || [])].slice(0, 100);
+        try { await Cloud.fb.F.addDoc(Cloud.fb.F.collection(Cloud.fb.db, "adminLogs"), entry); } catch (_) {}
+      }
       VIEWS.admin = () => {
         if (!Cloud.admin) return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only.</p></div>`;
         const openReq = AD.requests.filter((r) => !AD.access[r.id] && (r.status || "pending") === "pending").length;
         const openRep = AD.reports.filter((r) => r.status !== "resolved").length;
         const stuCnt = AD.rows ? ` (${AD.rows.length})` : "";
+        const errCnt = (AD.errors || []).length;
         const tabs = [
           ["overview", "Overview"],
           ["students", `Students${stuCnt}`],
           ["access", `Access (${openReq})`],
           ["reports", `Reports (${openRep})`],
+          ["errors", `Errors (${errCnt})`],
+          ["logs", "Audit Log"],
           ["revenue", "Revenue"],
           ["inactive", "Inactive"],
           ["muted", "Muted"],
@@ -385,9 +394,9 @@ window.__TARA_ADMIN_LOADED = true;
           ["settings", "Settings"],
         ].map(([k, l]) => `<button class="pill${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`).join("");
         if (!AD.rows && !AD.busy && !AD.tried && Cloud.fb) { AD.tried = true; setTimeout(() => A.adload(), 0); }
-        const body = AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
+        const body = AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "errors" ? adErrors() : AD.tab === "logs" ? adLogs() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
         const syncedLbl = AD.lastSync ? ` · Synced ${new Date(AD.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "";
-        return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Analytics, students, EngMajor access, reports, Studio, and TSV tools${syncedLbl}.</p></div><div class="row m0"><button class="btn sm primary" data-act="adload" data-force="1"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.busy ? "Refreshing…" : "Refresh"}</button></div></header><div class="ad-tabs">${tabs}</div>${body}`;
+        return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Founder console: users, plans, refunds, blocks, errors, feature switches &amp; audit log${syncedLbl}.</p></div><div class="row m0"><button class="btn sm primary" data-act="adload" data-force="1"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.busy ? "Refreshing…" : "Refresh"}</button></div></header><div class="ad-tabs snap-x">${tabs}</div>${body}`;
       };
       const adPpt = () => `<div class="ad-studio-grid">
         <section class="card ad-ppt"><h3>PPT &amp; Video Drills</h3><p class="muted">Build clean drill slides and timed videos directly from the TARA-LETS question bank. Export as PPTX, PDF, PNG ZIP, or video.</p><button class="btn primary" data-act="pptopen" data-tool="ppt">Open PPT Drills</button></section>
@@ -1323,7 +1332,7 @@ window.__TARA_ADMIN_LOADED = true;
         try {
           const { F, db } = Cloud.fb;
           const safeAll = (col) => fetchAll(col).catch(() => []);
-          const [statsRows, acc, reqs, reps, pays, mutes, lbRows] = await Promise.all([
+          const [statsRows, acc, reqs, reps, pays, mutes, lbRows, blks, errs, logs] = await Promise.all([
             loadStudents(forceFull),
             safeAll("userAccess"),
             safeAll("accessRequests"),
@@ -1331,29 +1340,35 @@ window.__TARA_ADMIN_LOADED = true;
             safeAll("payments"),
             safeAll("muted"),
             safeAll("leaderboard"),
+            safeAll("blocked"),
+            safeAll("errors"),
+            safeAll("adminLogs"),
             loadAdminBadges(true),
           ]);
-          // Merge all known student UIDs across stats, accessRequests, payments, leaderboard, and userAccess so new students never go missing
           const byId = new Map(statsRows.map((r) => [r.id, r]));
           const upsert = (uid, patch) => {
             if (!uid) return;
             const cur = byId.get(uid);
             if (!cur) {
-              byId.set(uid, { id: uid, name: patch.name || "", email: patch.email || "", a: patch.a || 0, c: patch.c || 0, streak: patch.streak || 0, last: patch.last || 0, top: {}, miss: {}, mocks: [] });
+              byId.set(uid, { id: uid, name: patch.name || "", email: patch.email || "", a: patch.a || 0, c: patch.c || 0, streak: patch.streak || 0, createdAt: patch.createdAt || patch.last || 0, lastLogin: patch.lastLogin || patch.last || 0, last: patch.last || 0, top: {}, miss: {}, mocks: [] });
             } else {
               if (!cur.name && patch.name) cur.name = patch.name;
               if (!cur.email && patch.email) cur.email = patch.email;
               if (!cur.last && patch.last) cur.last = patch.last;
+              if (!cur.createdAt && patch.createdAt) cur.createdAt = patch.createdAt;
             }
           };
-          reqs.forEach((r) => upsert(r.id, { name: r.name, email: r.email, last: r.at || 0 }));
-          pays.forEach((p) => upsert(p.id, { name: p.name, email: p.email, last: p.at || 0 }));
+          reqs.forEach((r) => upsert(r.id, { name: r.name, email: r.email, last: r.at || 0, createdAt: r.at || 0 }));
+          pays.forEach((p) => upsert(p.id, { name: p.name, email: p.email, last: p.at || 0, createdAt: p.at || 0 }));
           lbRows.forEach((l) => upsert(l.id, { name: l.name, a: l.a || 0, c: l.c || 0, streak: l.streak || 0 }));
           acc.forEach((a) => upsert(a.id, { last: a.updatedAt || 0 }));
           AD.rows = [...byId.values()];
           AD.access = {}; acc.forEach((d) => { AD.access[d.id] = !!d.engMajorUnlocked; });
+          AD.blocked = {}; blks.forEach((b) => { AD.blocked[b.id] = b; });
           AD.requests = reqs.sort((a, b) => (b.at || 0) - (a.at || 0));
           AD.reports = reps.sort((a, b) => (b.at || 0) - (a.at || 0));
+          AD.errors = errs.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 100);
+          AD.logs = logs.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 100);
           AD.payments = pays;
           AD.muted = mutes;
           const pc = await F.getDoc(F.doc(db, "config", "premium")).catch(() => null);
@@ -1364,7 +1379,7 @@ window.__TARA_ADMIN_LOADED = true;
           AD.qmap = Object.fromEntries((await Bank.byIds(miss).catch(() => [])).map((q) => [q.id, q]));
           AD.lastSync = Date.now();
           if (forceFull) toast(`Loaded ${AD.rows.length} students from live database.`);
-        } catch (e) { toast("Admin load error: " + (e.code || e.message)); }
+        } catch (e) { toast("Could not refresh admin data. Check your connection and try again."); }
         AD.busy = false; rerender();
       };
 
@@ -1411,28 +1426,41 @@ window.__TARA_ADMIN_LOADED = true;
         const terms = q ? q.split(/\s+/).filter(Boolean) : [];
         const filtered = (AD.rows || []).filter((r) => {
           if (!terms.length) return true;
-          const hay = [r.name, r.email, r.id].join(" ").toLowerCase();
+          const planLbl = AD.blocked[r.id] ? "blocked" : AD.access[r.id] ? "engmajor paid 50" : "free";
+          const hay = [r.name, r.email, r.id, planLbl].join(" ").toLowerCase();
           return terms.every((w) => hay.includes(w));
         });
-        filtered.sort((a, b) => AD.sort === "a" ? (b.a || 0) - (a.a || 0) : AD.sort === "acc" ? pct(b.c, b.a) - pct(a.c, a.a) : AD.sort === "streak" ? (b.streak || 0) - (a.streak || 0) : (b.last || 0) - (a.last || 0));
+        filtered.sort((a, b) => AD.sort === "a" ? (b.a || 0) - (a.a || 0) : AD.sort === "acc" ? pct(b.c, b.a) - pct(a.c, a.a) : AD.sort === "streak" ? (b.streak || 0) - (a.streak || 0) : (b.lastLogin || b.last || 0) - (a.lastLogin || a.last || 0));
         const pageSize = 50, pages = Math.max(1, Math.ceil(filtered.length / pageSize)), pg = Math.min(AD.page, pages - 1);
         const slice = filtered.slice(pg * pageSize, (pg + 1) * pageSize);
-        const act7 = filtered.filter((r) => r.last > Date.now() - 7 * 864e5).length;
+        const act7 = filtered.filter((r) => (r.lastLogin || r.last || 0) > Date.now() - 7 * 864e5).length;
         const below = filtered.filter((r) => r.a && pct(r.c, r.a) < CFG.passingScore).length;
+        const blkN = Object.keys(AD.blocked || {}).length;
         return {
-          summary: `<span class="chip sm">${filtered.length} students</span><span class="chip sm ok">${act7} active (7d)</span><span class="chip sm ${below ? "bad" : ""}">${below} below ${CFG.passingScore}%</span>`,
+          summary: `<span class="chip sm">${filtered.length} users</span><span class="chip sm ok">${act7} active (7d)</span><span class="chip sm ${below ? "bad" : ""}">${below} below ${CFG.passingScore}%</span>${blkN ? `<span class="chip sm bad">${blkN} blocked</span>` : ""}`,
           cards: slice.length ? `<div class="ad-stu-grid">${slice.map((r) => {
-            const on = !!AD.access[r.id], acc = r.a ? pct(r.c, r.a) : null;
+            const on = !!AD.access[r.id], blk = !!AD.blocked[r.id], acc = r.a ? pct(r.c, r.a) : null;
+            const req = (AD.requests || []).find((x) => x.id === r.id);
+            const planChip = blk ? `<span class="chip sm bad">Blocked</span>` : on ? `<span class="chip sm ok">EngMajor ₱50</span>` : req?.status === "pending" ? `<span class="chip sm">Pending ₱50</span>` : `<span class="chip sm">Free Plan</span>`;
+            const joined = r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "—";
+            const lastIn = (r.lastLogin || r.last) ? new Date(r.lastLogin || r.last).toLocaleDateString() : "—";
             const bdg = renderAdminBadges(r.id);
             return `<article class="ad-stu-card">
               <div class="ad-stu-top">
-                <div class="ad-stu-id"><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || "Unnamed Student")}</button><small>${esc(r.email || "No email")}</small><small><code>${esc(r.id)}</code></small>${bdg ? `<div class="adm-badges-wrap">${bdg}</div>` : ""}</div>
-                <span class="chip sm ${acc === null ? "" : acc < CFG.passingScore ? "bad" : "ok"}">${acc === null ? "—" : acc + "%"}</span>
+                <div class="ad-stu-id"><button class="link" data-act="adstudent" data-uid="${esc(r.id)}">${esc(r.name || "Unnamed User")}</button><small>${esc(r.email || "No email")}</small><small><code>${esc(r.id)}</code></small>${bdg ? `<div class="adm-badges-wrap">${bdg}</div>` : ""}</div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${planChip}<span class="chip sm ${acc === null ? "" : acc < CFG.passingScore ? "bad" : "ok"}">${acc === null ? "—" : acc + "%"}</span></div>
               </div>
-              <div class="ad-stu-metrics"><div><b>${r.a || 0}</b><span>Answered</span></div><div><b>${r.streak || 0}d</b><span>Streak</span></div><div><b>${r.last ? new Date(r.last).toLocaleDateString() : "—"}</b><span>Last Active</span></div></div>
-              <div class="row m0"><button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " EngMajor Unlocked" : ico("lock", "sm") + " Unlock EngMajor"}</button><button class="btn sm tonal" data-act="adbadge" data-uid="${esc(r.id)}" data-name="${esc(r.name || "Student")}">★ Badge</button></div>
+              <div class="ad-stu-metrics"><div><b>${joined}</b><span>Signed Up</span></div><div><b>${lastIn}</b><span>Last Login</span></div><div><b>${r.a || 0} · ${r.streak || 0}d</b><span>Items · Streak</span></div></div>
+              <div class="row m0" style="flex-wrap:wrap;gap:6px">
+                <button class="btn sm tonal" data-act="adstudent" data-uid="${esc(r.id)}">View As</button>
+                <button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " Paid" : ico("lock", "sm") + " Unlock"}</button>
+                ${r.email ? `<button class="btn sm" data-act="adresetpw" data-email="${esc(r.email)}" data-uid="${esc(r.id)}">Reset PW</button>` : ""}
+                ${on ? `<button class="btn sm bad" data-act="adrefund" data-uid="${esc(r.id)}" data-name="${esc(r.name || "User")}">Refund</button>` : ""}
+                <button class="btn sm ${blk ? "ok" : "bad"}" data-act="adblock" data-uid="${esc(r.id)}" data-name="${esc(r.name || "User")}">${blk ? "Unblock" : "Block"}</button>
+                <button class="btn sm" data-act="adbadge" data-uid="${esc(r.id)}" data-name="${esc(r.name || "Student")}">★ Badge</button>
+              </div>
             </article>`;
-          }).join("")}</div>` : `<div class="card center mt12"><p class="muted">No students match "${esc(AD.q)}".</p></div>`,
+          }).join("")}</div>` : `<div class="card center mt12"><p class="muted">No users match "${esc(AD.q)}".</p></div>`,
           pager: `<div class="row-h mt8"><span class="muted">Showing ${slice.length} of ${filtered.length} (Page ${pg + 1}/${pages})</span><div class="row m0"><button class="btn sm" data-act="adpage" data-d="-1"${pg <= 0 ? " disabled" : ""}>${ico("arrowLeft", "sm")} Prev</button><button class="btn sm" data-act="adpage" data-d="1"${pg >= pages - 1 ? " disabled" : ""}>Next ${ico("arrowRight", "sm")}</button></div></div>`,
         };
       };
@@ -1628,15 +1656,61 @@ window.__TARA_ADMIN_LOADED = true;
             ${res.warnings.length ? `<div class="rat"><b>Warnings (${res.warnings.length})</b><ul>${res.warnings.slice(0, 30).map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}` : ""}</section>`;
       };
 
-      const adSettings = () => `<section class="card"><div class="grid2"><label>Passing score (%)<input id="s_pass" type="number" min="50" max="100" value="${CFG.passingScore}"></label><label>Mock exam items<input id="s_mitems" type="number" min="10" max="300" value="${CFG.mock.items}"></label><label>Mock exam minutes<input id="s_mmins" type="number" min="10" max="360" value="${CFG.mock.minutes}"></label><label class="check" style="align-self:end"><input id="s_chat" type="checkbox"${CFG.chatEnabled ? " checked" : ""}> Enable Community Chat</label></div><label class="mt12">Announcement Banner<textarea id="s_ann" rows="2">${esc(CFG.announcement)}</textarea></label><button class="btn primary mt12" data-act="adsave">Save Settings</button></section>`;
+      const adErrors = () => {
+        const list = AD.errors || [];
+        return `<section class="card">
+          <div class="row-h"><h3 class="m0">Client Error Log (${list.length})</h3><small class="muted">Every JS error &amp; who hit it</small></div>
+          ${list.length ? `<div class="scroll-box snap-y mt8">${list.map((e) => `<div class="rowl">
+            <div style="min-width:0;flex:1">
+              <b style="color:var(--bad,#dc2626);word-break:break-word">${esc(e.msg || "Unknown error")}</b>
+              <div class="muted" style="font-size:12px">${esc(e.name || e.email || e.uid || "User")} · <code>${esc(e.route || "#/home")}</code> · ${e.at ? new Date(e.at).toLocaleString() : ""}</div>
+            </div>
+            <button type="button" class="btn sm" data-act="aderrdel" data-id="${esc(e.id)}">Clear</button>
+          </div>`).join("")}</div>` : `<div class="empty-state"><p>No client errors recorded. Everything is running smoothly!</p></div>`}
+        </section>`;
+      };
+
+      const adLogs = () => {
+        const list = AD.logs || [];
+        return `<section class="card">
+          <div class="row-h"><h3 class="m0">Admin Audit Log (${list.length})</h3><small class="muted">Every admin change recorded</small></div>
+          ${list.length ? `<div class="scroll-box snap-y mt8">${list.map((l) => `<div class="rowl">
+            <div style="min-width:0;flex:1">
+              <b>${esc(l.action || "Action")}</b> <span class="chip sm">${esc(l.target || "—")}</span>
+              <div class="muted" style="font-size:12px">${esc(l.detail || "")}${l.byEmail ? ` · by ${esc(l.byEmail)}` : ""} · ${l.at ? new Date(l.at).toLocaleString() : ""}</div>
+            </div>
+          </div>`).join("")}</div>` : `<div class="empty-state"><p>No admin actions logged yet.</p></div>`}
+        </section>`;
+      };
+
+      const adSettings = () => `<section class="card">
+        <h3 class="m0">Exam &amp; Banner Settings</h3>
+        <div class="grid2 mt8">
+          <label>Passing score (%)<input id="s_pass" type="number" min="50" max="100" value="${CFG.passingScore}"></label>
+          <label>Mock exam items<input id="s_mitems" type="number" min="10" max="300" value="${CFG.mock.items}"></label>
+          <label>Mock exam minutes<input id="s_mmins" type="number" min="10" max="360" value="${CFG.mock.minutes}"></label>
+        </div>
+        <label class="mt12">Announcement Banner<textarea id="s_ann" rows="2">${esc(CFG.announcement)}</textarea></label>
+        <h3 class="mt12">Feature Kill Switches</h3>
+        <p class="muted m0" style="font-size:12.5px">Turn any feature off instantly across all users without redeploying.</p>
+        <div class="grid2 mt8">
+          <label class="check"><input id="s_chat" type="checkbox"${CFG.chatEnabled !== false ? " checked" : ""}><span>Community Chat</span></label>
+          <label class="check"><input id="s_groups" type="checkbox"${CFG.groupsEnabled !== false ? " checked" : ""}><span>Study Groups (2–10)</span></label>
+          <label class="check"><input id="s_ranks" type="checkbox"${CFG.ranksEnabled !== false ? " checked" : ""}><span>Leaderboard / Ranks</span></label>
+          <label class="check"><input id="s_daily5" type="checkbox"${CFG.daily5Enabled !== false ? " checked" : ""}><span>Daily 5 Challenge</span></label>
+          <label class="check"><input id="s_reports" type="checkbox"${CFG.reportsEnabled !== false ? " checked" : ""}><span>Question Issue Reports</span></label>
+          <label class="check"><input id="s_engunlock" type="checkbox"${CFG.engUnlockEnabled !== false ? " checked" : ""}><span>English Majorship Unlock</span></label>
+        </div>
+        <button class="btn primary mt12" data-act="adsave">Save Settings &amp; Switches</button>
+      </section>`;
 
       A.adq = (el) => { AD.q = el.value; AD.page = 0; rerender(); };
       A.adsort = (el) => { AD.sort = el.value; AD.page = 0; rerender(); };
       A.adpage = (el) => { AD.page = Math.max(0, AD.page + Number(el.dataset.d)); rerender(); };
       A.adcsv = () => {
         if (!AD.rows) return;
-        const lines = ["UID,Name,Email,Answered,Correct,Accuracy%,Streak,EngMajor"];
-        AD.rows.forEach((r) => lines.push([r.id, r.name, r.email, r.a || 0, r.c || 0, pct(r.c, r.a), r.streak || 0, AD.access[r.id] ? "Yes" : "No"].map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")));
+        const lines = ["UID,Name,Email,Plan,SignedUp,LastLogin,Answered,Correct,Accuracy%,Streak,Blocked"];
+        AD.rows.forEach((r) => lines.push([r.id, r.name, r.email, AD.access[r.id] ? "EngMajor ₱50" : "Free", r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : "", (r.lastLogin || r.last) ? new Date(r.lastLogin || r.last).toISOString().slice(0, 10) : "", r.a || 0, r.c || 0, pct(r.c, r.a), r.streak || 0, AD.blocked[r.id] ? "Yes" : "No"].map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")));
         dloadText("tara-lets-students-" + dayKey() + ".csv", lines.join("\n"), "text/csv");
       };
       async function setUserAccess(uid, unlocked) {
@@ -1646,8 +1720,16 @@ window.__TARA_ADMIN_LOADED = true;
         AD.access[uid] = !!unlocked;
       }
       A.adtoggle = async (el) => {
-        const uid = el.dataset.uid, next = !AD.access[uid];
-        try { await setUserAccess(uid, next); toast(next ? "EngMajor unlocked!" : "EngMajor locked."); rerender(); } catch (e) { toast("Access update failed: " + (e.code || e.message)); }
+        const uid = el.dataset.uid, prev = !!AD.access[uid], next = !prev;
+        AD.access[uid] = next; rerender(); // Optimistic UI
+        try {
+          await setUserAccess(uid, next);
+          logAdmin(next ? "Unlock EngMajor" : "Lock EngMajor", uid, next ? "Granted paid plan" : "Reverted to Free plan");
+          toast(next ? "EngMajor unlocked!" : "EngMajor locked.");
+        } catch (e) {
+          AD.access[uid] = prev; rerender(); // Rollback on failure
+          toast("Could not update access. Please check your internet and try again.");
+        }
       };
       A.adunlockuid = async () => {
         const uid = ($("#adUidInp")?.value || "").trim(); if (!uid) return toast("Enter a UID.");
@@ -1740,10 +1822,22 @@ window.__TARA_ADMIN_LOADED = true;
       };
       A.adsave = async () => {
         try {
-          const data = { passingScore: Number($("#s_pass").value) || 75, mock: { items: Number($("#s_mitems").value) || 150, minutes: Number($("#s_mmins").value) || 180 }, announcement: $("#s_ann").value.trim(), chatEnabled: !!$("#s_chat").checked };
+          const data = {
+            passingScore: Number($("#s_pass").value) || 75,
+            mock: { items: Number($("#s_mitems").value) || 150, minutes: Number($("#s_mmins").value) || 180 },
+            announcement: $("#s_ann").value.trim(),
+            chatEnabled: !!$("#s_chat").checked,
+            groupsEnabled: !!$("#s_groups")?.checked,
+            ranksEnabled: !!$("#s_ranks")?.checked,
+            daily5Enabled: !!$("#s_daily5")?.checked,
+            reportsEnabled: !!$("#s_reports")?.checked,
+            engUnlockEnabled: !!$("#s_engunlock")?.checked,
+          };
           await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "config", "app"), data, { merge: true });
-          Object.assign(CFG, data); toast("Settings saved.");
-        } catch (e) { toast(e.message); }
+          Object.assign(CFG, data);
+          logAdmin("Update Settings", "config/app", `Pass ${data.passingScore}%, Chat:${data.chatEnabled ? "ON" : "OFF"}, Groups:${data.groupsEnabled ? "ON" : "OFF"}, Ranks:${data.ranksEnabled ? "ON" : "OFF"}`);
+          toast("Settings & feature switches saved.");
+        } catch (e) { toast("Could not save settings. Check your internet and try again."); }
       };
 
 window.closePresent = closePresent;
@@ -1836,8 +1930,85 @@ window.closePresent = closePresent;
       A.adcopyidle = () => navigator.clipboard?.writeText(idle().map((r) => r.email).filter(Boolean).join(", ")).then(() => toast("Emails copied. Paste them in BCC."));
       A.adstudent = (el) => {
         const r = (AD.rows || []).find((x) => x.id === el.dataset.uid); if (!r) return;
+        const on = !!AD.access[r.id], blk = !!AD.blocked[r.id];
+        const joined = r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "—";
+        const lastIn = (r.lastLogin || r.last) ? new Date(r.lastLogin || r.last).toLocaleString() : "—";
         const weak = Object.entries(r.top || {}).filter(([, [a, c]]) => a >= 3 && pct(c, a) < CFG.passingScore).sort((a, b) => pct(a[1][1], a[1][0]) - pct(b[1][1], b[1][0])).slice(0, 8);
-        modal(esc(r.name || "Student"), `<p class="muted">${esc(r.email || "")}<br>${r.a || 0} answered, ${pct(r.c, r.a)}% accuracy</p><h3>Weak topics</h3>${weak.map(([k, [a, c]]) => bar(Bank.label(k), pct(c, a), `${c}/${a}`)).join("") || `<p class="muted">None yet.</p>`}<h3 class="mt12">Mock history</h3>${(r.mocks || []).slice().reverse().map((m) => `<div class="rowl"><div>${new Date(m.t).toLocaleDateString()}</div><span class="chip sm ${m.p ? "ok" : "bad"}">${pct(m.c, m.n)}% (${m.c}/${m.n})</span></div>`).join("") || `<p class="muted">No mock results synced yet.</p>`}`);
+        const bdg = renderAdminBadges(r.id);
+        modal(`View As: ${esc(r.name || "User")}`, `
+          <div class="acct-box" style="margin-bottom:10px">
+            <div class="row-h"><b>${esc(r.name || "Unnamed")}</b><span class="chip sm ${blk ? "bad" : on ? "ok" : ""}">${blk ? "Blocked" : on ? "EngMajor ₱50" : "Free Plan"}</span></div>
+            <div class="muted" style="font-size:12.5px;margin-top:4px">${esc(r.email || "No email")} · UID: <code>${esc(r.id)}</code><br>Signed up: <b>${joined}</b> · Last login: <b>${lastIn}</b></div>
+            ${bdg ? `<div class="adm-badges-wrap mt8">${bdg}</div>` : ""}
+          </div>
+          <div class="stats4"><div><b>${r.a || 0}</b><span>Answered</span></div><div><b>${pct(r.c, r.a)}%</b><span>Accuracy</span></div><div><b>${r.streak || 0}d</b><span>Streak</span></div><div><b>${r.mockPass || 0}</b><span>Mocks Passed</span></div></div>
+          <h3 class="mt12">Weak Topics (What they see)</h3>
+          ${weak.map(([k, [a, c]]) => bar(Bank.label(k), pct(c, a), `${c}/${a}`)).join("") || `<p class="muted">No weak topics detected yet.</p>`}
+          <h3 class="mt12">Mock Exam History</h3>
+          ${(r.mocks || []).slice().reverse().map((m) => `<div class="rowl"><div>${new Date(m.t).toLocaleDateString()}</div><span class="chip sm ${m.p ? "ok" : "bad"}">${pct(m.c, m.n)}% (${m.c}/${m.n})</span></div>`).join("") || `<p class="muted">No mock results synced yet.</p>`}
+        `);
+      };
+      A.adresetpw = async (el) => {
+        const email = (el.dataset.email || "").trim(), uid = el.dataset.uid || "";
+        if (!email || !confirm(`Send a password reset email to ${email}?`)) return;
+        try {
+          await Cloud.resetPassword(email);
+          logAdmin("Send Password Reset", email, `UID: ${uid}`);
+          toast(`Password reset link sent to ${email}!`);
+        } catch (e) { toast("Could not send password reset. " + Cloud.authErr(e)); }
+      };
+      A.adrefund = async (el) => {
+        const uid = el.dataset.uid, name = el.dataset.name || uid;
+        if (!uid || !confirm(`Mark ${name} as REFUNDED and revoke English Majorship access?`)) return;
+        const { F, db } = Cloud.fb;
+        const prev = !!AD.access[uid];
+        AD.access[uid] = false; rerender(); // Optimistic UI
+        try {
+          await Promise.all([
+            setUserAccess(uid, false),
+            F.setDoc(F.doc(db, "accessRequests", uid), { status: "refunded", refundedAt: Date.now(), refundedBy: Cloud.uid }, { merge: true }).catch(() => {}),
+            F.setDoc(F.doc(db, "payments", uid), { status: "refunded", refundedAt: Date.now() }, { merge: true }).catch(() => {}),
+          ]);
+          logAdmin("Refund & Revoke", name, `UID: ${uid} · ₱50 marked refunded`);
+          toast(`Refunded & revoked access for ${name}.`);
+        } catch (e) {
+          AD.access[uid] = prev; rerender();
+          toast("Refund update failed. Please check your connection and try again.");
+        }
+      };
+      A.adblock = async (el) => {
+        const uid = el.dataset.uid, name = el.dataset.name || uid;
+        if (!uid || uid === Cloud.uid) return toast("You cannot block your own admin account.");
+        const isBlk = !!AD.blocked[uid];
+        if (!confirm(`${isBlk ? "Unblock" : "Block"} ${name}?`)) return;
+        const { F, db } = Cloud.fb;
+        const prev = AD.blocked[uid];
+        if (isBlk) delete AD.blocked[uid]; else AD.blocked[uid] = { id: uid, name, at: Date.now() };
+        rerender(); // Optimistic UI
+        try {
+          if (isBlk) {
+            await F.deleteDoc(F.doc(db, "blocked", uid));
+            logAdmin("Unblock User", name, `UID: ${uid}`);
+            toast(`${name} unblocked.`);
+          } else {
+            await F.setDoc(F.doc(db, "blocked", uid), { name, by: Cloud.uid, at: Date.now(), reason: "Account suspended by administrator." });
+            logAdmin("Block User", name, `UID: ${uid}`);
+            toast(`${name} blocked.`);
+          }
+        } catch (e) {
+          if (prev) AD.blocked[uid] = prev; else delete AD.blocked[uid];
+          rerender();
+          toast("Could not update block status. Try again.");
+        }
+      };
+      A.aderrdel = async (el) => {
+        const id = el.dataset.id; if (!id) return;
+        const prev = AD.errors;
+        AD.errors = AD.errors.filter((x) => x.id !== id); rerender(); // Optimistic UI
+        try {
+          await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "errors", id));
+          logAdmin("Clear Error", id, "Removed from client error log");
+        } catch (_) { AD.errors = prev; rerender(); toast("Could not clear error entry."); }
       };
       A.admute = async (el) => {
         if (!Cloud.admin || !confirm("Mute " + (el.dataset.name || "this user") + " in chat?")) return;

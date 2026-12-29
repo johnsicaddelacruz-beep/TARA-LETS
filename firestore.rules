@@ -98,6 +98,23 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // admin-blocked users (student reads own to enforce lockout, admin reads/writes all)
+    match /blocked/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+    // client error log (signed-in users can report errors, admin-only read/delete)
+    match /errors/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.msg is string
+        && request.resource.data.msg.size() <= 350;
+    }
+    // admin audit log (strictly admin-only)
+    match /adminLogs/{id} {
+      allow read, write: if isAdmin();
+    }
     // admin list: you create these documents by hand in the Firebase console
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

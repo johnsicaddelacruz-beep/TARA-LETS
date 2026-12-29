@@ -2312,3 +2312,89 @@
 .pr-kb-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;border:1px solid var(--flat-border);background:var(--flat-bg);font-size:12.5px}
 .pr-kb-item kbd{padding:2px 7px;border-radius:6px;border:1px solid var(--flat-border);background:var(--flat-surface);font-family:ui-monospace,monospace;font-weight:700;font-size:12px}
 
+/* Full-Viewport Promo Route (#/join-now) */
+html.is-join-now,html.is-join-now body,body.join-now-mode{background:#0D1631!important;overflow:hidden!important}
+html.is-join-now .top,html.is-join-now #app,html.is-join-now nav,html.is-join-now footer,html.is-join-now .fab-help,html.is-join-now #btt,body.join-now-mode .top,body.join-now-mode #app,body.join-now-mode nav,body.join-now-mode footer,body.join-now-mode .fab-help,body.join-now-mode #btt{display:none!important}
+.promo-frame{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;z-index:9999;background:#0D1631}
+
+/* Universal Scroll & Scroll-Snap */
+.snap-x{overflow-x:auto;scroll-snap-type:x proximity;scroll-behavior:smooth;scrollbar-width:thin}
+.snap-x>*{scroll-snap-align:start}
+.snap-y{overflow-y:auto;scroll-snap-type:y proximity;scroll-behavior:smooth;scrollbar-width:thin}
+.snap-y>*{scroll-snap-align:start}
+
+/* Upgraded Ranks UI (Gmail Avatars, Stage & Gap Card, Road to LPT, Bottom CTA) */
+.rk-ava{width:42px;height:42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--flat-accent);color:var(--flat-accent-ink,#fff);font-weight:800;font-size:16px;flex:none;border:2px solid var(--flat-border)}
+.rk-ava.lg{width:50px;height:50px;font-size:19px}
+.rk-ava.sm{width:34px;height:34px;font-size:13px}
+.rk-ava img{width:100%;height:100%;object-fit:cover;display:block}
+.rk-me-card{padding:14px;border-radius:14px;border:1.5px solid var(--flat-accent);background:var(--flat-bg);margin:10px 0 14px;display:grid;gap:10px}
+.rk-me-top{display:flex;align-items:center;gap:12px}
+.rk-me-info{min-width:0;flex:1}
+.rk-me-name{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rk-me-name b{font-size:15.5px;color:var(--flat-text)}
+.rk-stage-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:color-mix(in srgb,var(--flat-accent) 16%,transparent);color:var(--flat-accent)}
+.rk-me-sub{font-size:12px;color:var(--flat-muted);margin-top:2px;line-height:1.4}
+.rk-me-rank{text-align:right;flex:none;padding-left:6px}
+.rk-me-rank b{display:block;font-size:20px;font-weight:900;color:var(--flat-accent);line-height:1.1}
+.rk-me-rank small{font-size:11px;color:var(--flat-muted);font-weight:600}
+.rk-me-bar-top{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:var(--flat-muted);margin-bottom:4px}
+.rk-gaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rk-gap{padding:8px 10px;border-radius:10px;border:1px solid var(--flat-border);background:var(--flat-surface)}
+.rk-gap span{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--flat-muted)}
+.rk-gap b{display:block;font-size:13px;font-weight:800;color:var(--flat-text);margin-top:2px}
+.rk-mini-prog{height:5px;border-radius:999px;background:var(--flat-border);overflow:hidden;margin-top:4px}
+.rk-mini-prog i{display:block;height:100%;border-radius:999px;background:var(--flat-accent)}
+.rk-cta-wrap{margin-top:14px;padding-top:12px;border-top:1px solid var(--flat-border)}
+.rk-cta-btn{width:100%;justify-content:center;font-size:14.5px;min-height:48px}
+@media (max-width:480px){.rk-gaps{grid-template-columns:minmax(0,1fr)}.rk-podium{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.rk-pod{min-width:142px;flex:1 0 142px}}
+
+/* My Journey: 3-Action Row (3 rows on mobile) & Upgraded Study Plan */
+.jhero-actions-3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.jhero-actions-3>*{width:100%;justify-content:center;min-height:44px}
+@media (max-width:640px){.jhero-actions-3{grid-template-columns:minmax(0,1fr)}}
+.plan-top{margin-bottom:12px}
+.plan-top-meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:5px}
+.plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:4px}
+.plan-card{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:13px;border-radius:12px;border:1px solid var(--flat-border);background:var(--flat-bg)}
+.plan-card.done{border-color:var(--ok,#22c55e)}
+.plan-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.plan-num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--flat-accent);color:var(--flat-accent-ink,#fff)}
+.plan-card.done .plan-num{background:var(--ok,#22c55e);color:#fff}
+.plan-tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--flat-muted)}
+.plan-card b{font-size:14.5px;line-height:1.3;color:var(--flat-text)}
+.plan-card small{font-size:12.5px;color:var(--flat-muted);line-height:1.4;flex:1}
+.plan-card .btn{width:100%;justify-content:center}
+@media (max-width:680px){.plan-grid{display:flex;gap:10px;overflow-x:auto}.plan-card{flex:0 0 82%;min-width:230px}}
+
+/* Page-by-Page Mode Setup Wizard */
+.flow-step{background:transparent;border:0;padding:0;font-family:inherit;cursor:default}
+.flow-step.done{cursor:pointer}
+.wiz-divider{height:1px;background:var(--flat-border);margin:14px 0}
+.wiz-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.wiz-nav .btn.primary{flex:1;justify-content:center}
+
+/* Communities: Study Groups (Middle Tab) */
+.comm-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.comm-tabs .pill{flex:1 0 auto;justify-content:center;white-space:nowrap}
+.comm-groups-shell{gap:12px}
+.my-groups-strip{display:flex;gap:8px;margin-top:8px;padding-bottom:4px}
+.my-group-chip{flex:0 0 auto;min-width:170px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--flat-border);background:var(--flat-bg);cursor:pointer;display:grid;gap:2px}
+.my-group-chip:hover{border-color:var(--flat-accent)}
+.my-group-chip b{font-size:13.5px;color:var(--flat-text)}
+.my-group-chip span{font-size:11.5px;color:var(--flat-muted)}
+.chal-p-left{display:flex;align-items:center;gap:10px;min-width:0}
+.mb12{margin-bottom:12px}
+
+/* Email/Password + Google Auth Modal */
+.auth-or{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:12px;font-weight:700;color:var(--flat-muted);text-transform:uppercase;letter-spacing:.05em}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--flat-border)}
+.auth-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.auth-tabs .pill{justify-content:center;width:100%}
+.auth-form{display:grid;gap:10px}
+.auth-form label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--flat-text)}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{width:100%;padding-right:64px}
+.pw-eye{position:absolute;right:8px;background:transparent;border:0;color:var(--flat-accent);font-size:12px;font-weight:800;cursor:pointer;padding:6px 8px;border-radius:6px}
+.auth-err{margin:0;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:700;color:#dc2626;background:rgba(220,38,38,.09);border:1px solid rgba(220,38,38,.28)}
+

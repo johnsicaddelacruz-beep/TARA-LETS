@@ -12,6 +12,11 @@
         announceTtlMs: 180 * 24 * 60 * 60 * 1000,
         announcement: "",
         chatEnabled: true,
+        groupsEnabled: true,
+        ranksEnabled: true,
+        daily5Enabled: true,
+        reportsEnabled: true,
+        engUnlockEnabled: true,
         categories: [
           { id: "GenEd", alias: ["General", "GenEd"], weight: 0.4, name: { en: "General Education", fil: "Pangkalahatang Edukasyon" } },
           { id: "ProfEd", alias: ["Prof", "ProfessionalEducation"], weight: 0.6, name: { en: "Professional Education", fil: "Propesyonal na Edukasyon" } },
@@ -23,6 +28,29 @@
           projectId: "tara-lets-e6887",
           appId: "1:334021407997:web:3df7a0b3f7e85e1243fa94",
           sdkVersion: "10.12.2",
+        },
+        posthog: {
+          key: "", // Paste your PostHog Project API Key (phc_...) from https://app.posthog.com to enable
+          host: "https://us.i.posthog.com",
+        },
+      };
+      const PH = {
+        ready: false,
+        init() {
+          const cfg = CONFIG.posthog;
+          if (this.ready || !cfg?.key || localStorage.getItem("let_optout_analytics") === "true") return;
+          this.ready = true;
+          const s = document.createElement("script");
+          s.async = true;
+          s.src = (cfg.host || "https://us.i.posthog.com").replace(/\/$/, "") + "/static/array.js";
+          s.onload = () => {
+            try { window.posthog?.init(cfg.key, { api_host: cfg.host || "https://us.i.posthog.com", capture_pageview: false, persistence: "localStorage" }); } catch (_) {}
+          };
+          document.head.appendChild(s);
+        },
+        track(ev, props = {}) {
+          if (!CONFIG.posthog?.key || localStorage.getItem("let_optout_analytics") === "true") return;
+          try { window.posthog?.capture(ev, props); } catch (_) {}
         },
       };
 
@@ -170,6 +198,7 @@
         bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
         heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
         trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>',
+        flame: '<path d="M12 22c4 0 7-3 7-7 0-3.5-2.5-6-4-8-.5 2-2 3-3 3 1-3-1-6-3-8-1.5 3-4 6-4 11 0 5 3 9 7 9z"/>',
         clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
         calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
         volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
@@ -612,15 +641,51 @@
             else if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") toast(e.code || e.message);
           }
         },
+        authErr(e) {
+          const c = e?.code || "";
+          if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found") return "Incorrect email or password.";
+          if (c === "auth/email-already-in-use") return "That email is already registered. Try signing in instead.";
+          if (c === "auth/weak-password") return "Password must be at least 6 characters.";
+          if (c === "auth/invalid-email") return "Please enter a valid email address.";
+          if (c === "auth/too-many-requests") return "Too many attempts. Please wait a minute and try again.";
+          return e?.message || "Authentication failed. Please try again.";
+        },
+        async signInEmail(email, pass) {
+          const fb = await this.init();
+          if (!fb) throw new Error(t("cloud_off"));
+          await fb.Au.signInWithEmailAndPassword(fb.auth, email.trim(), pass);
+        },
+        async signUpEmail(name, email, pass) {
+          const fb = await this.init();
+          if (!fb) throw new Error(t("cloud_off"));
+          const cred = await fb.Au.createUserWithEmailAndPassword(fb.auth, email.trim(), pass);
+          const cleanName = (name || "").trim().slice(0, 50);
+          if (cleanName && cred?.user && typeof fb.Au.updateProfile === "function") {
+            await fb.Au.updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
+            if (this.user) this.user.name = cleanName;
+          }
+        },
+        async resetPassword(email) {
+          const fb = await this.init();
+          if (!fb) throw new Error(t("cloud_off"));
+          await fb.Au.sendPasswordResetEmail(fb.auth, email.trim());
+        },
         async signOut() { await this.push(true).catch(() => {}); if (this.fb) await this.fb.Au.signOut(this.fb.auth); lsSet("let_signed", false); },
         async refreshAccess() {
           if (!this.uid || !this.fb) { this.engMajorUnlocked = false; this.accessReq = null; return false; }
           try {
             const { F, db } = this.fb;
-            const [accSnap, reqSnap] = await Promise.all([
+            const [accSnap, reqSnap, blkSnap] = await Promise.all([
               F.getDoc(F.doc(db, "userAccess", this.uid)).catch(() => null),
               F.getDoc(F.doc(db, "accessRequests", this.uid)).catch(() => null),
+              F.getDoc(F.doc(db, "blocked", this.uid)).catch(() => null),
             ]);
+            if (!this.admin && blkSnap && blkSnap.exists()) {
+              const reason = blkSnap.data()?.reason || "Your account has been suspended by the administrator.";
+              await this.signOut().catch(() => {});
+              modal("Account Blocked", `<p class="muted">${esc(reason)}</p><button type="button" class="btn primary" data-act="mclose">Close</button>`);
+              return false;
+            }
             const accData = accSnap && accSnap.exists() ? accSnap.data() : null;
             const reqData = reqSnap && reqSnap.exists() ? reqSnap.data() : null;
             this.engMajorUnlocked = !!(accData?.engMajorUnlocked === true || reqData?.status === "approved");
@@ -629,7 +694,7 @@
               const nd = accData.nudge;
               lsSet("let_nudge_seen", nd.id);
               setTimeout(() => {
-                if (!dlgEl()?.open) modal("Message from Sir JC 💛", `<p style="font-size:14.5px;line-height:1.55;white-space:pre-wrap">${esc(nd.msg || "We miss you! Jump back in with a quick 10-item drill today.")}</p><div class="row mt12"><a class="btn primary" href="#/drills" data-act="mclose">Start Fast Drills</a><button type="button" class="btn" data-act="mclose">Close</button></div>`);
+                if (!dlgEl()?.open) modal("Message from Sir JC 💛", `<p style="font-size:14.5px;line-height:1.55;white-space:pre-wrap">${esc(nd.msg || "We miss you! Jump back in with a quick 10-item drill today.")}</p><div class="row mt12"><a class="btn primary" href="#/fast-drills" data-act="mclose">Start Fast Drills</a><button type="button" class="btn" data-act="mclose">Close</button></div>`);
               }, 900);
             }
           } catch (_) { this.engMajorUnlocked = false; }
@@ -637,12 +702,16 @@
         },
         async onUser(u) {
           if (!u) { this.uid = null; this.user = null; this.admin = false; this.engMajorUnlocked = false; this.accessReq = null; this.seenRev = 0; Store.load(); this.setStatus("idle"); return refreshChrome(); }
-          this.uid = u.uid; this.user = { name: u.displayName || "", email: u.email || "", photo: u.photoURL || "" };
+          const createdAt = u.metadata?.creationTime ? Date.parse(u.metadata.creationTime) : (lsGet("let_created_" + u.uid, 0) || Date.now());
+          lsSet("let_created_" + u.uid, createdAt);
+          this.uid = u.uid; this.user = { name: u.displayName || (u.email || "").split("@")[0] || "Reviewer", email: u.email || "", photo: u.photoURL || "", createdAt, lastLogin: Date.now() };
           lsSet("let_signed", true);
+          if (dlgEl()?.open && $("#authForm")) closeModal();
           const guest = Store.peek("guest"); Store.load(); this.setStatus("syncing"); refreshChrome();
           try { await this.pull(guest); await this.checkAdmin(); await this.refreshAccess(); await this.pullConfig(); this.setStatus("ok"); }
           catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
           refreshChrome();
+          if (typeof maybeShowSignedInPopups === "function") setTimeout(() => maybeShowSignedInPopups(), 250);
         },
         async pull(guest) {
           const { F, db } = this.fb, snap = await F.getDoc(F.doc(db, "users", this.uid));
@@ -682,7 +751,9 @@
               if (c.passingScore) CFG.passingScore = Number(c.passingScore);
               if (c.mock) CFG.mock = Object.assign({}, CFG.mock, c.mock);
               if (typeof c.announcement === "string") CFG.announcement = c.announcement;
-              if (typeof c.chatEnabled === "boolean") CFG.chatEnabled = c.chatEnabled;
+              for (const k of ["chatEnabled", "groupsEnabled", "ranksEnabled", "daily5Enabled", "reportsEnabled", "engUnlockEnabled"]) {
+                if (typeof c[k] === "boolean") CFG[k] = c[k];
+              }
             }
           } catch (_) {}
         },
@@ -692,7 +763,21 @@
           const sk = Store.streak(), best = d.mock.reduce((m, x) => Math.max(m, pct(x.c, x.n)), 0), top = {};
           for (const k in d.top) top[k] = [d.top[k][0], d.top[k][1]];
           const miss = Object.fromEntries(Object.entries(d.wrong || {}).sort((a, b) => b[1] - a[1]).slice(0, 20));
-          return { mocks: d.mock.slice(-10).map((m) => ({ t: m.t, c: m.c, n: m.n, p: m.p })), miss, name: this.user.name, email: this.user.email, last: Date.now(), a: d.tot[0], c: d.tot[1], ms: d.tot[2], xp: xpInfo(d).xp, streak: sk.cur, best: sk.best, mockN: d.mock.length, mockBest: best, mockPass: d.mock.filter((x) => x.p).length, top };
+          return { mocks: d.mock.slice(-10).map((m) => ({ t: m.t, c: m.c, n: m.n, p: m.p })), miss, name: this.user.name, email: this.user.email, createdAt: this.user.createdAt || lsGet("let_created_" + this.uid, 0) || Date.now(), lastLogin: this.user.lastLogin || Date.now(), last: Date.now(), a: d.tot[0], c: d.tot[1], ms: d.tot[2], xp: xpInfo(d).xp, streak: sk.cur, best: sk.best, mockN: d.mock.length, mockBest: best, mockPass: d.mock.filter((x) => x.p).length, top };
+        },
+        _errCount: 0,
+        logError(msg) {
+          if (this._errCount >= 3 || !this.uid || !this.fb) return;
+          this._errCount++;
+          const text = String(msg || "Unknown error").slice(0, 300);
+          this.fb.F.addDoc(this.fb.F.collection(this.fb.db, "errors"), {
+            uid: this.uid,
+            name: (this.user?.name || "").slice(0, 40),
+            email: (this.user?.email || "").slice(0, 80),
+            msg: text,
+            route: (location.hash || "#/home").slice(0, 80),
+            at: Date.now(),
+          }).catch(() => {});
         },
         async push(force) {
           if (!this.uid || !this.fb || this._busy || (!this._pending && !force)) return;
@@ -711,6 +796,7 @@
               const accN = pct(sd.c, sd.a), mocksN = sd.mockPass || 0;
               await F.setDoc(F.doc(db, "leaderboard", this.uid), {
                 name: (sd.name || "Reviewer").split(" ")[0].slice(0, 40),
+                photo: (this.user?.photo || "").slice(0, 300),
                 xp: sd.xp, a: sd.a, c: sd.c, streak: sd.streak, acc: accN, mocks: mocksN,
                 power: calcPower({ a: sd.a, c: sd.c, streak: sd.streak, mocks: mocksN }),
               }).catch(() => {});
@@ -772,8 +858,31 @@
 
       const toast = (m) => { announce(m); const el = document.createElement("div"); el.className = "toast"; el.textContent = m; document.body.appendChild(el); setTimeout(() => el.remove(), 3000); };
       const savePrefs = () => lsSet("let_prefs", S.setup);
-      const curRoute = () => (location.hash.replace(/^#\/?/, "") || "home").split("?")[0];
-      const go = (r) => { if (curRoute() === r) route(); else location.hash = "#/" + r; };
+      const ROUTE_SLUG = {
+        home: "home",
+        practice: "practice-test",
+        drills: "fast-drills",
+        mock: "mock-exam",
+        cards: "flashcards",
+        search: "search-questions",
+        saved: "saved-notes",
+        progress: "my-journey",
+        chat: "communities",
+        challenge: "study-groups",
+        admin: "admin-studio",
+        "join-now": "join-now",
+      };
+      const SLUG_TO_ROUTE = Object.fromEntries(Object.entries(ROUTE_SLUG).map(([k, v]) => [v, k]));
+      const curRoute = () => {
+        const raw = (location.hash.replace(/^#\/?/, "") || "home").split("?")[0].toLowerCase();
+        return SLUG_TO_ROUTE[raw] || raw;
+      };
+      const routeHash = (r) => "#/" + (ROUTE_SLUG[r] || r);
+      const go = (r) => {
+        const key = SLUG_TO_ROUTE[r] || r;
+        if (curRoute() === key) route();
+        else location.hash = routeHash(key);
+      };
       const rerender = () => { const y = window.scrollY; view(); window.scrollTo(0, y); };
       const sel = (v, x) => (String(v) === String(x) ? " selected" : "");
       const skelHTML = (msg) => `<div class="skel" aria-busy="true"><p id="loadmsg" role="status">${msg}</p><i class="sk-h"></i><i class="sk-q"></i><i></i><i></i><i></i><i></i></div>`;
@@ -818,8 +927,8 @@
         savePrefs();
       };
       const searchBar = () => `<form class="home-search" data-submit="homeSearch" role="search"><label class="sr-only" for="homeQuestionSearch">${t("search_questions")}</label><svg class="search-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="homeQuestionSearch" type="search" data-chg="searchchange" data-field="query" data-search-query value="${esc(S.search.query)}" placeholder="${t("search_hint")}" autocomplete="off"><button class="btn primary sm" type="submit">${t("search_action")}</button></form>`;
-      const modeTabs = (cur) => `<div class="pills modetabs">${[["practice", "practice_t"], ["drills", "drills_t"], ["mock", "mock_t"], ["cards", "cards_t"]].map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="#/${r}">${t(k)}</a>`).join("")}</div>${cur === "search" ? "" : searchBar()}`;
-      const modeSteps = (items) => `<div class="steps-strip" aria-label="How this mode works">${items.map(([title, desc], i) => `<div class="step-card"><span class="step-num">${i + 1}</span><div class="step-body"><b>${esc(title)}</b><span>${esc(desc)}</span></div></div>`).join("")}</div>`;
+      const modeTabs = (cur) => `<div class="pills modetabs snap-x">${[["practice", "practice_t"], ["drills", "drills_t"], ["mock", "mock_t"], ["cards", "cards_t"]].map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="${routeHash(r)}">${t(k)}</a>`).join("")}</div>${cur === "search" ? "" : searchBar()}`;
+      const modeSteps = (items) => `<div class="steps-strip snap-x" aria-label="How this mode works">${items.map(([title, desc], i) => `<div class="step-card"><span class="step-num">${i + 1}</span><div class="step-body"><b>${esc(title)}</b><span>${esc(desc)}</span></div></div>`).join("")}</div>`;
       const navbar = (a) => `<div class="navbar"><button class="btn" data-act="${a.back}"${a.noBack ? " disabled" : ""}>${ico("arrowLeft", "sm")} ${t("back")}</button><button class="btn primary" data-act="${a.skip}">${t("skip")}</button><button class="btn${a.flagged ? " on" : ""}" aria-pressed="${!!a.flagged}" data-act="${a.flag}">${ico("flag", "sm")} ${t("flag")}</button></div>`;
       const shufBtn = (act) => `<button class="icbtn" data-act="${act}" aria-label="${t("shuffle")}" title="${t("shuffle")}">${ico("shuffle", "sm")}</button>`;
       const shufOrder = (i, n) => { const tail = []; for (let k = i + 1; k < n; k++) tail.push(k); return [...Array(i + 1).keys(), ...shuffle(tail)]; };
@@ -862,19 +971,29 @@
       /* Setup widgets */
       const lvPills = (mode) => `<div class="pills">${["ALL", "LOTS", "HOTS"].map((v) => { const on = (S.setup[mode].lv || "ALL") === v; return `<button type="button" class="pill${on ? " on" : ""}" aria-pressed="${on}" data-act="lvfilter" data-mode="${mode}" data-v="${v}">${v === "ALL" ? "All levels" : v}</button>`; }).join("")}</div>`;
       A.lvfilter = (el) => { S.setup[el.dataset.mode].lv = el.dataset.v; savePrefs(); rerender(); };
+      S.wizPage = { practice: 1, drills: 1, mock: 1, cards: 1 };
       A.modeproceed = (el) => {
         const m = el.dataset.mode;
         if (!m) return;
         S.modeStep[m] = true;
+        S.wizPage[m] = 1;
         rerender();
-        const catEl = $("#modeCatStep");
+        const catEl = $("#modeWizard");
         if (catEl) catEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      };
+      A.wizgo = (el) => {
+        const m = el.dataset.mode, pg = Number(el.dataset.page) || 1;
+        if (!m) return;
+        S.wizPage[m] = pg;
+        rerender();
+        const wiz = $("#modeWizard");
+        if (wiz) wiz.scrollIntoView({ behavior: "smooth", block: "nearest" });
       };
       const pills = (mode, withAll) => {
         sanitizeSetupCats();
         const cur = S.setup[mode].cat, unlocked = canEngMajor();
         const mk = (id, name, dis) => `<button type="button" class="pill${cur === id ? " on" : ""}" aria-pressed="${cur === id}" data-act="cat" data-mode="${mode}" data-v="${id}"${dis ? ' disabled title="Locked: Sign in + ₱50 admin approval"' : ""}>${esc(name)}${dis ? " " + ico("lock", "sm") : ""}</button>`;
-        return `<div class="pills">${withAll ? mk("*", t("all_cats"), false) : ""}${Bank.cats().map((c) => mk(c.id, Bank.catName(c.id), c.id === "EngMajor" && !unlocked)).join("")}</div>`;
+        return `<div class="pills snap-x">${withAll ? mk("*", t("all_cats"), false) : ""}${Bank.cats().map((c) => mk(c.id, Bank.catName(c.id), c.id === "EngMajor" && !unlocked)).join("")}</div>`;
       };
       const modeSeg = (mode) => {
         const s = S.setup[mode], rnd_ = (s.mode || "random") === "random";
@@ -924,31 +1043,36 @@
           activeCount: activeSubList.length,
           capped: !q && filteredSubs.length > 6,
           expanded: expand,
-          html: visible.map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0)).join("") || `<p class="muted">${q ? "No subtopics match your search." : "Select a Topic above to choose specific subtopics."}</p>`,
+          html: visible.map((tp) => chip(picked(tp), `data-chg="tp" data-mode="${mode}" data-key="${esc(tp.key)}"`, tp.label, tp.n || 0)).join("") || `<p class="muted">${q ? "No subtopics match your search." : "Select a Topic on Step 2 to choose specific subtopics."}</p>`,
         };
       };
 
-      function topicPicker(mode) {
+      function topicStepCard(mode) {
         const s = S.setup[mode]; s.groups = s.groups || [];
         if (s.cat === "EngMajor" && !canEngMajor()) return `<section class="card"><b>English Majorship is locked</b><p class="muted">Sign in with Google + ₱50 admin approval.</p><button class="btn sm primary" data-act="payqr">${ico("lock", "sm")} Unlock EngMajor</button></section>`;
         const tp = renderTopicChips(mode);
-        const sub = renderSubtopicChips(mode);
         return `<section class="card step-c prog-fade">
-            <h3 class="step-h">2: Topics <small class="muted" id="tpCnt">(${tp.count} · A–Z)</small></h3>
-            <div class="step-actions"><button type="button" class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div>
-            ${tp.total ? `<input type="search" class="subtopic-search" data-tpsearch="${mode}" value="${esc(s.tpQuery || "")}" placeholder="Search topics (A–Z)…" autocomplete="off">` : ""}
-            <div id="tpPickList" class="chips pick sub-scroll" data-pscroll="tpSlider">${tp.html}</div>
-            ${tp.capped ? `<div class="center" style="padding:2px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:tp">${tp.expanded ? "Show fewer topics" : `Show all ${tp.count} topics`}</button></div>` : ""}
-            ${tp.total > 4 && tp.expanded ? `<div class="slider-bar"><span>A</span><input id="tpSlider" type="range" min="0" max="100" value="0" data-pslider="tpPickList" aria-label="Slide through topics A to Z"><span>Z</span></div>` : ""}
-          </section>
-          ${sub.activeCount ? `<section class="card step-c prog-fade">
-            <h3 class="step-h">3: Subtopics <small class="muted" id="subCnt">(${sub.count} · A–Z)</small></h3>
-            <div class="step-actions"><button type="button" class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>
-            <input type="search" class="subtopic-search" data-subsearch="${mode}" value="${esc(s.subQuery || "")}" placeholder="Search subtopics (A–Z)…" autocomplete="off">
-            <div id="subPickList" class="chips pick sub-scroll" data-pscroll="subSlider">${sub.html}</div>
-            ${sub.capped ? `<div class="center" style="padding:2px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:sub">${sub.expanded ? "Show fewer subtopics" : `Show all ${sub.count} subtopics`}</button></div>` : ""}
-            ${sub.activeCount > 4 && sub.expanded ? `<div class="slider-bar"><span>A</span><input id="subSlider" type="range" min="0" max="100" value="0" data-pslider="subPickList" aria-label="Slide through subtopics A to Z"><span>Z</span></div>` : ""}
-          </section>` : ""}`;
+          <h3 class="step-h">2: Topics <small class="muted" id="tpCnt">(${tp.count} · A–Z)</small></h3>
+          <div class="step-actions"><button type="button" class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div>
+          ${tp.total ? `<input type="search" class="subtopic-search" data-tpsearch="${mode}" value="${esc(s.tpQuery || "")}" placeholder="Search topics (A–Z)…" autocomplete="off">` : ""}
+          <div id="tpPickList" class="chips pick sub-scroll snap-y" data-pscroll="tpSlider">${tp.html}</div>
+          ${tp.capped ? `<div class="center" style="padding:2px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:tp">${tp.expanded ? "Show fewer topics" : `Show all ${tp.count} topics`}</button></div>` : ""}
+          ${tp.total > 4 && tp.expanded ? `<div class="slider-bar"><span>A</span><input id="tpSlider" type="range" min="0" max="100" value="0" data-pslider="tpPickList" aria-label="Slide through topics A to Z"><span>Z</span></div>` : ""}
+        </section>`;
+      }
+
+      function subtopicStepCard(mode) {
+        const s = S.setup[mode]; s.groups = s.groups || [];
+        const sub = renderSubtopicChips(mode);
+        if (!sub.activeCount) return "";
+        return `<section class="card step-c prog-fade">
+          <h3 class="step-h">3: Subtopics <small class="muted" id="subCnt">(${sub.count} · A–Z)</small></h3>
+          <div class="step-actions"><button type="button" class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>
+          <input type="search" class="subtopic-search" data-subsearch="${mode}" value="${esc(s.subQuery || "")}" placeholder="Search subtopics (A–Z)…" autocomplete="off">
+          <div id="subPickList" class="chips pick sub-scroll snap-y" data-pscroll="subSlider">${sub.html}</div>
+          ${sub.capped ? `<div class="center" style="padding:2px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:sub">${sub.expanded ? "Show fewer subtopics" : `Show all ${sub.count} subtopics`}</button></div>` : ""}
+          ${sub.activeCount > 4 && sub.expanded ? `<div class="slider-bar"><span>A</span><input id="subSlider" type="range" min="0" max="100" value="0" data-pslider="subPickList" aria-label="Slide through subtopics A to Z"><span>Z</span></div>` : ""}
+        </section>`;
       }
 
       function selectedStats(mode) {
@@ -1084,7 +1208,7 @@
       /* Home: Page 1 = Hero Section Only; Page 2 = Modes + Header + Daily Utilities */
       VIEWS.home = () => {
         const fcDueN = Object.keys(Store.d.fc || {}).filter(fcDue).length;
-        const card = (rt, icon, title, desc) => `<a class="hcard" href="#/${rt}"><span class="hic">${ico(icon, "lg")}</span><div class="hbody"><b>${t(title)}${rt === "cards" && fcDueN ? ` <span class="chip sm lv">${fcDueN} due</span>` : ""}</b><span>${desc}</span></div></a>`;
+        const card = (rt, icon, title, desc) => `<a class="hcard" href="${routeHash(rt)}"><span class="hic">${ico(icon, "lg")}</span><div class="hbody"><b>${t(title)}${rt === "cards" && fcDueN ? ` <span class="chip sm lv">${fcDueN} due</span>` : ""}</b><span>${desc}</span></div></a>`;
         const posterBtn = Cloud.admin ? `<button class="btn sm accent" data-act="qotdposter">${ico("share", "sm")} Poster</button>` : "";
         const qotdHtml = XT.qotd
           ? `<div class="card"><div class="home-utility-head"><h3>Question of the Day</h3><span class="home-utility-tag">Daily</span></div><p class="qtext sm">${esc(XT.qotd.q)}</p><details><summary class="link">Show answer</summary><div class="rat ok"><b>${esc(XT.qotd.o[XT.qotd.a])}</b><p>${esc((XT.qotd.r[XT.qotd.a] || "").replace(/^correct[.:]\s*/i, ""))}</p></div></details>${posterBtn ? `<div class="row m0 mt8">${posterBtn}</div>` : ""}</div>`
@@ -1116,10 +1240,10 @@
               ${card("cards", "cards", "cards_t", t("card_desc"))}
             </div>
             <div class="daily-strip mt12">
-              <div><b>Daily 5 &amp; Group Challenge</b><span>Play today’s shared 5-item drill (${dayKey()}) or challenge 2–10 friends on the exact same set.</span></div>
+              <div><b>Daily 5 &amp; Study Groups</b><span>Play today’s shared 5-item drill (${dayKey()}) or study daily with 2–10 friends.</span></div>
               <div class="row m0">
                 <button class="btn primary sm" data-act="daily5">${ico("drills", "sm")} Play Daily 5</button>
-                <a class="btn tonal sm" href="#/challenge">${ico("target", "sm")} Group (2–10)</a>
+                <a class="btn tonal sm" href="${routeHash("challenge")}">${ico("target", "sm")} Study Groups</a>
                 <button class="btn sm" data-act="leaderboard">${ico("trophy", "sm")} Ranks</button>
               </div>
             </div>
@@ -1155,26 +1279,43 @@
         const on = S.setup[mode]?.shuffleOpts !== false;
         return `<label class="check"><input type="checkbox" data-chg="set" data-path="${mode}.shuffleOpts"${on ? " checked" : ""}><span>${ico("shuffle", "sm")} ${label}</span></label>`;
       };
-      const flowSteps = (mode, catOk, hasTopic, ready) => {
-        const s = S.setup[mode] || {};
-        const isSel = mode === "cards" ? s.pool === "sel" : mode !== "mock" && (s.mode || "random") !== "random";
-        const items = isSel
-          ? [["Category", catOk], ["Topics", catOk && hasTopic], ["Subtopics", catOk && hasTopic && (s.topics || []).length > 0], ["Start", ready]]
-          : [["Category", catOk], ["Start", ready]];
-        const curIdx = items.findIndex(([, d]) => !d);
-        return `<div class="flow-steps prog-fade" aria-label="Setup steps">${items.map(([lbl, done], i) => {
-          const cls = done ? "done" : i === curIdx ? "cur" : "";
+      const flowSteps = (mode, curPage, isRandom) => {
+        const items = mode === "mock"
+          ? [[1, "Category"], [2, "Review & Start"]]
+          : isRandom
+            ? [[1, "Category & Scope"], [3, "Level & Start"]]
+            : [[1, "Category"], [2, "Topics"], [3, "Subtopics & Level"]];
+        return `<div id="modeWizard" class="flow-steps prog-fade snap-x" aria-label="Setup steps">${items.map(([pg, lbl], i) => {
+          const done = curPage > pg, cur = curPage === pg;
+          const cls = done ? "done" : cur ? "cur" : "";
           const line = i < items.length - 1 ? `<div class="flow-line${done ? " done" : ""}" aria-hidden="true"></div>` : "";
-          return `<div class="flow-step ${cls}"><i>${done ? "✓" : i + 1}</i><span>${lbl}</span></div>${line}`;
+          return `<button type="button" class="flow-step ${cls}"${done ? ` data-act="wizgo" data-mode="${mode}" data-page="${pg}"` : " disabled"}><i>${done ? "✓" : i + 1}</i><span>${lbl}</span></button>${line}`;
         }).join("")}</div>`;
       };
 
       VIEWS.practice = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.practice, rnd_ = (s.mode || "random") === "random", st = selectedStats("practice");
-        const opened = !!S.modeStep.practice, catOk = !!S.catPicked.practice;
+        const opened = !!S.modeStep.practice;
         const hasTopic = s.topics.length > 0 || (s.groups || []).length > 0;
-        const showCog = opened && catOk && (rnd_ || hasTopic);
+        let pg = S.wizPage.practice || 1;
+        if (rnd_ && pg === 2) pg = 3;
+        const nextFrom1 = rnd_ ? 3 : 2;
+        const backFrom3 = rnd_ ? 1 : 2;
+        let wizBody = "";
+        if (opened) {
+          if (pg === 1) {
+            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")} &amp; Scope</h3>${pills("practice", true)}<div class="wiz-divider"></div>${modeSeg("practice")}<p class="muted center m0" style="font-size:12.5px;margin-top:8px">${rnd_ ? "Randomly pulls from all topics &amp; subtopics in this category." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p></section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="practice" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Start" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>`;
+          } else if (pg === 2) {
+            wizBody = `${topicStepCard("practice")}
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="practice" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Level ${ico("arrowRight", "sm")}</button></div>`;
+          } else {
+            wizBody = `${rnd_ ? "" : subtopicStepCard("practice")}
+            <section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "3:"} Cognitive Level &amp; Items</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label>${shuffleOptCheck("practice")}</section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
+          }
+        }
         return `${modeTabs("practice")}
           <section class="card mode-head"><h1>${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p>
             ${modeSteps([
@@ -1184,20 +1325,32 @@
             ])}
           </section>
           ${proceedBtn("practice")}
-          ${opened ? `${flowSteps("practice", catOk, hasTopic, showCog && st.ok)}
-          <section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("practice", true)}</section>
-          ${catOk ? `<section class="card prog-fade mode-seg-card">${modeSeg("practice")}</section>
-          ${rnd_ ? "" : topicPicker("practice")}
-          ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label>${shuffleOptCheck("practice")}</section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
+          ${opened ? `${flowSteps("practice", pg, rnd_)}${wizBody}` : ""}`;
       };
 
       VIEWS.drills = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.drills, rnd_ = (s.mode || "random") === "random", st = selectedStats("drills");
-        const opened = !!S.modeStep.drills, catOk = !!S.catPicked.drills;
+        const opened = !!S.modeStep.drills;
         const hasTopic = s.topics.length > 0 || (s.groups || []).length > 0;
-        const showCog = opened && catOk && (rnd_ || hasTopic);
+        let pg = S.wizPage.drills || 1;
+        if (rnd_ && pg === 2) pg = 3;
+        const nextFrom1 = rnd_ ? 3 : 2;
+        const backFrom3 = rnd_ ? 1 : 2;
+        let wizBody = "";
+        if (opened) {
+          if (pg === 1) {
+            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")} &amp; Scope</h3>${pills("drills", true)}<div class="wiz-divider"></div>${modeSeg("drills")}<p class="muted center m0" style="font-size:12.5px;margin-top:8px">${rnd_ ? "Randomly pulls from all topics &amp; subtopics in this category." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p></section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="drills" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Start" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>`;
+          } else if (pg === 2) {
+            wizBody = `${topicStepCard("drills")}
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="drills" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="drills" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Level ${ico("arrowRight", "sm")}</button></div>`;
+          } else {
+            wizBody = `${rnd_ ? "" : subtopicStepCard("drills")}
+            <section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "3:"} Cognitive Level &amp; Pace</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}> ${t("survival_mode")}</label>${shuffleOptCheck("drills")}</section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="drills" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
+          }
+        }
         return `${modeTabs("drills")}
           <section class="card mode-head"><h1>${t("drills_t")}</h1><p class="muted">${t("drills_d", { min: CFG.drill.min, max: CFG.drill.max })}</p>
             ${modeSteps([
@@ -1207,18 +1360,24 @@
             ])}
           </section>
           ${proceedBtn("drills")}
-          ${opened ? `${flowSteps("drills", catOk, hasTopic, showCog && st.ok)}
-          <section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("drills", true)}</section>
-          ${catOk ? `<section class="card prog-fade mode-seg-card">${modeSeg("drills")}</section>
-          ${rnd_ ? "" : topicPicker("drills")}
-          ${showCog ? `<section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "4:"} Cognitive level</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}> ${t("survival_mode")}</label>${shuffleOptCheck("drills")}</section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}` : ""}`;
+          ${opened ? `${flowSteps("drills", pg, rnd_)}${wizBody}` : ""}`;
       };
 
       VIEWS.mock = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.mock, list = Bank.byCat(s.cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
         const opened = !!S.modeStep.mock;
+        const pg = S.wizPage.mock || 1;
+        let wizBody = "";
+        if (opened) {
+          if (pg === 1) {
+            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("mock", true)}${s.cat === "*" ? `<label>Track (mix for All categories)<select data-chg="set" data-path="mock.track"><option value="secondary"${sel(s.track || "secondary", "secondary")}>Secondary, English: 20 / 40 / 40</option><option value="elementary"${sel(s.track, "elementary")}>Elementary: GenEd 40 / ProfEd 60</option></select></label>` : ""}</section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="mock" data-page="2">Next: Review &amp; Start ${ico("arrowRight", "sm")}</button></div>`;
+          } else {
+            wizBody = `<section class="card prog-fade"><h3 class="step-h">2: Exam Summary</h3><div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div><p class="muted center">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p>${shuffleOptCheck("mock")}</section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="mock" data-page="1">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="mock">${t("start_exam")}</button></div>`;
+          }
+        }
         return `${modeTabs("mock")}
           <section class="card mode-head"><h1>${t("mock_t")}</h1><p class="muted">${t("mock_rules")}</p>
             ${modeSteps([
@@ -1228,19 +1387,33 @@
             ])}
           </section>
           ${proceedBtn("mock")}
-          ${opened ? `${flowSteps("mock", !!S.catPicked.mock, false, !!S.catPicked.mock)}
-          <section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("mock", true)}${s.cat === "*" ? `<label>Track (mix for All categories)<select data-chg="set" data-path="mock.track"><option value="secondary"${sel(s.track || "secondary", "secondary")}>Secondary, English: 20 / 40 / 40</option><option value="elementary"${sel(s.track, "elementary")}>Elementary: GenEd 40 / ProfEd 60</option></select></label>` : ""}</section>
-          ${S.catPicked.mock ? `<section class="card prog-fade"><div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div><p class="muted center">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p>${shuffleOptCheck("mock")}</section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="mock">${t("start_exam")}</button>` : ""}` : ""}`;
+          ${opened ? `${flowSteps("mock", pg, false)}${wizBody}` : ""}`;
       };
 
       VIEWS.cards = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.cards, mis = Object.keys(Store.d.mis).length, st = selectedStats("cards");
-        const opened = !!S.modeStep.cards, isSel = s.pool === "sel", catOk = !!S.catPicked.cards;
+        const opened = !!S.modeStep.cards, isSel = s.pool === "sel";
         const hasTopic = s.topics.length > 0 || (s.groups || []).length > 0;
-        const showDeck = opened && (s.pool === "mis" || (catOk && (!isSel || hasTopic)));
+        let pg = S.wizPage.cards || 1;
+        if (!isSel && pg === 2) pg = 3;
+        const nextFrom1 = isSel ? 2 : 3;
+        const backFrom3 = isSel ? 2 : 1;
         const radio = (v, lab) => `<label class="${s.pool === v ? "on" : ""}"><input type="radio" name="cp" data-chg="set" data-path="cards.pool" value="${v}"${s.pool === v ? " checked" : ""}>${lab}</label>`;
+        let wizBody = "";
+        if (opened) {
+          if (pg === 1) {
+            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")} &amp; Deck</h3>${s.pool === "mis" ? "" : pills("cards", true)}<div class="wiz-divider"></div><div class="seg">${radio("all", t("random_topics"))}${radio("sel", t("selected_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div></section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="cards" data-page="${nextFrom1}">${isSel ? "Next: Select Topics" : "Next: Deck Options"} ${ico("arrowRight", "sm")}</button></div>`;
+          } else if (pg === 2) {
+            wizBody = `${topicStepCard("cards")}
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="cards" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="cards" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Start ${ico("arrowRight", "sm")}</button></div>`;
+          } else {
+            wizBody = `${isSel ? subtopicStepCard("cards") : ""}
+            <section class="card grid2 prog-fade"><label>${t("cards_n")}${selectNum("cards.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label><div><label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label>${shuffleOptCheck("cards", "Shuffle cards")}</div></section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="cards" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="cards"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
+          }
+        }
         return `${modeTabs("cards")}
           <section class="card mode-head"><h1>${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p>
             ${modeSteps([
@@ -1250,12 +1423,7 @@
             ])}
           </section>
           ${proceedBtn("cards")}
-          ${opened ? `${flowSteps("cards", catOk || s.pool === "mis", hasTopic, showDeck && st.ok)}
-          ${s.pool === "mis" ? "" : `<section id="modeCatStep" class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("cards", true)}</section>`}
-          ${catOk || s.pool === "mis" ? `<section class="card prog-fade mode-seg-card"><div class="seg">${radio("all", t("random_topics"))}${radio("sel", t("selected_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div></section>` : ""}
-          ${isSel && catOk ? topicPicker("cards") : ""}
-          ${showDeck ? `<section class="card grid2 prog-fade"><label>${t("cards_n")}${selectNum("cards.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label><div><label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label>${shuffleOptCheck("cards", "Shuffle cards")}</div></section>
-          <button class="btn primary big prog-fade" data-act="start" data-mode="cards"${st.ok ? "" : " disabled"}>${st.label}</button>` : ""}` : ""}`;
+          ${opened ? `${flowSteps("cards", pg, !isSel)}${wizBody}` : ""}`;
       };
 
       /* Upgraded Search Screen (Fast IndexedDB offline lookup + highlighted matches + expandable rationales) */
@@ -1693,7 +1861,7 @@
           ? mocks.slice().reverse().slice(0, 12).map((m) => `<div class="rowl"><div><b>${esc(Bank.catName(m.k || "*"))}</b><div class="muted" style="font-size:12px">${new Date(m.t).toLocaleDateString()} · ${fmtDur((m.ms || 0) / 1000)}</div></div><span class="chip sm ${m.p ? "ok" : "bad"}">${pct(m.c, m.n)}% (${m.c}/${m.n})</span></div>`).join("")
           : `<div class="empty-state"><p>Take a timed 150-item mock exam to track your passing score trend.</p><a class="btn sm primary" href="#/mock">Start Mock Exam</a></div>`;
 
-        const tabsHtml = `<div class="jtabs" role="tablist">${[
+        const tabsHtml = `<div class="jtabs snap-x" role="tablist">${[
           ["overview", "Overview"],
           ["analytics", "Analytics"],
           ["map", "Syllabus"],
@@ -1710,7 +1878,7 @@
           </div>`;
         };
 
-        const jCard = (title, sub, badge, body, opts = {}) => `<details class="card jacc${opts.span2 ? " span2" : ""}">
+        const jCard = (title, sub, badge, body, opts = {}) => `<details class="card jacc${opts.span2 ? " span2" : ""}" open>
           <summary class="jacc-sum">
             <div class="jacc-title"><b>${title}</b>${sub ? `<small class="muted">${sub}</small>` : ""}</div>
             <div class="jacc-meta">${badge || ""}<span class="jmore-chev" aria-hidden="true">▾</span></div>
@@ -1734,27 +1902,38 @@
           const step2Done = todayN >= goal;
           const step3Done = todayN >= goal + 5;
           const planDoneN = [step1Done, step2Done, step3Done].filter(Boolean).length;
+          const planPct = Math.round((planDoneN / 3) * 100);
           const projTotal = Math.max(0, dLeft) * goal;
-          const planHtml = `<div class="plan-list">
-            <div class="plan-step${step1Done ? " done" : ""}">
-              <div class="plan-step-body"><b>1. ${topWeak ? `Fix Weak Topic: ${esc(topWeak.label)}` : "Warm Up with Daily 5"}</b><small>${topWeak ? `Currently ${topWeak.acc}% (${topWeak.c}/${topWeak.a}) — quick 10-item boost.` : "5 shared questions to kickstart your study streak."}</small></div>
-              ${topWeak ? `<button type="button" class="btn sm primary" data-act="drilltopic" data-key="${esc(topWeak.k)}">Drill</button>` : `<button type="button" class="btn sm primary" data-act="daily5">Play</button>`}
+          const planHtml = `<div class="plan-top">
+              <div class="plan-top-meta"><b>${planDoneN === 3 ? "Today's plan complete!" : `${3 - planDoneN} step${3 - planDoneN === 1 ? "" : "s"} left today`}</b><span>${planPct}%</span></div>
+              <div class="bt"><i class="${planDoneN === 3 ? "g" : "m"}" style="width:${planPct}%"></i></div>
             </div>
-            <div class="plan-step${step2Done ? " done" : ""}">
-              <div class="plan-step-body"><b>2. Core Focus: ${esc(Bank.catName(focusCat))} (${goal} items)</b><small>${left ? `${left} more item${left === 1 ? "" : "s"} to complete today’s target.` : "Daily target reached! Keep building momentum."}</small></div>
-              <button type="button" class="btn sm tonal" data-act="planstart" data-cat="${focusCat}" data-n="${goal}">Start</button>
+            <div class="plan-grid snap-x">
+              <div class="plan-card${step1Done ? " done" : ""}">
+                <div class="plan-card-head"><span class="plan-num">${step1Done ? "✓" : "1"}</span><span class="plan-tag">Warm Up</span></div>
+                <b>${topWeak ? esc(topWeak.label) : "Daily 5 Challenge"}</b>
+                <small>${topWeak ? `${topWeak.acc}% accuracy. Quick 10-item boost.` : "5 shared items to start your streak."}</small>
+                ${topWeak ? `<button type="button" class="btn sm primary" data-act="drilltopic" data-key="${esc(topWeak.k)}">Drill Topic</button>` : `<button type="button" class="btn sm primary" data-act="daily5">Play Daily 5</button>`}
+              </div>
+              <div class="plan-card${step2Done ? " done" : ""}">
+                <div class="plan-card-head"><span class="plan-num">${step2Done ? "✓" : "2"}</span><span class="plan-tag">Core Target</span></div>
+                <b>${esc(Bank.catName(focusCat))} (${goal} items)</b>
+                <small>${left ? `${left} more item${left === 1 ? "" : "s"} to finish today's goal.` : "Daily goal hit! Keep going."}</small>
+                <button type="button" class="btn sm tonal" data-act="planstart" data-cat="${focusCat}" data-n="${goal}">Start Set</button>
+              </div>
+              <div class="plan-card${step3Done ? " done" : ""}">
+                <div class="plan-card-head"><span class="plan-num">${step3Done ? "✓" : "3"}</span><span class="plan-tag">Recall</span></div>
+                <b>LOTS Flashcards</b>
+                <small>${fcDueN ? `${fcDueN} due card${fcDueN === 1 ? "" : "s"} ready for review.` : "10 quick cards to lock in terms."}</small>
+                <button type="button" class="btn sm" data-act="planstart" data-cat="${focusCat}" data-mode="cards" data-n="10">Open Cards</button>
+              </div>
             </div>
-            <div class="plan-step${step3Done ? " done" : ""}">
-              <div class="plan-step-body"><b>3. Active Recall Flashcards</b><small>${fcDueN ? `${fcDueN} spaced-repetition card${fcDueN === 1 ? "" : "s"} due for review.` : "10 quick LOTS cards to lock in key concepts."}</small></div>
-              <button type="button" class="btn sm" data-act="planstart" data-cat="${focusCat}" data-mode="cards" data-n="10">Review</button>
-            </div>
-          </div>
-          <div class="plan-pace">${dLeft > 0 ? `At <b>${goal} items/day</b>, you will practice about <b>${projTotal.toLocaleString()} items</b> across the remaining <b>${dLeft} days</b> before LET (${esc(examInfo.label)}).` : `Keep drilling daily to stay sharp for LET!`}</div>`;
+            <div class="plan-pace">${dLeft > 0 ? `Pace: <b>${goal} items/day</b> ≈ <b>${projTotal.toLocaleString()} items</b> across <b>${dLeft} days</b> until LET (${esc(examInfo.label)}).` : `Keep drilling daily to stay sharp for LET!`}</div>`;
           tabBody = `<div class="journey-grid">
-            ${jCard("Today’s Study Plan (Road to LET)", "Auto-generated from your exam date, weak topics & daily goal", `<span class="chip sm ${planDoneN === 3 ? "ok" : ""}">${planDoneN}/3 steps</span>`, planHtml, { span2: true })}
-            ${jCard(t("ready_t"), "Weighted from your recent sessions and mock exams", readyBadge, `<div class="ready-row"><div class="ring" style="--v:${acc}"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p><p class="muted" style="font-size:13px">${t("ready_note")}</p></div></div>`)}
+            ${jCard("Today's Study Plan", "3 simple steps built from your goal & weak areas", `<span class="chip sm ${planDoneN === 3 ? "ok" : ""}">${planDoneN}/3 done</span>`, planHtml, { span2: true })}
+            ${jCard(t("ready_t"), "Weighted from recent sessions & mock exams", readyBadge, `<div class="ready-row"><div class="ring" style="--v:${acc}"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p><p class="muted" style="font-size:13px">${t("ready_note")}</p></div></div>`)}
             ${jCard(`${t("daily_goal")} &amp; Countdown`, `Target: ${examInfo.label}`, goalBadge, `<div class="lx-simple"><div class="row-h"><span class="muted" style="font-size:13px">Daily target</span><select data-chg="goal">${[5, 10, 20, 30, 50].map((n) => `<option value="${n}"${sel(goal, n)}>${n} items/day</option>`).join("")}</select></div>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayN, goal), goal)), `${Math.min(todayN, goal)}/${goal}`)}<div class="lx-count-row"><div class="lx-count-num"><b>${dLeft < 0 ? "0" : dLeft}</b><span>${dLeft < 0 ? "Exam date passed" : dLeft === 0 ? "Exam day!" : `day${dLeft === 1 ? "" : "s"} until LET (${esc(examInfo.label)})`}</span></div></div>${examPicker()}</div>`)}
-            ${jCard(t("weak"), `Topics below ${CFG.passingScore}% with at least 3 answers`, weakBadge, weakRows.length ? weakRows.map((r) => `<div class="rowl"><div><b>${esc(r.label)}</b><div class="muted" style="font-size:12px">${r.c}/${r.a} (${r.acc}%)</div></div><button class="btn sm primary" data-act="drilltopic" data-key="${esc(r.k)}">${t("drill_this")}</button></div>`).join("") : `<div class="empty-state"><p>${rows.length ? "No weak topics below passing mark." : "Complete a practice set or drill to detect weak topics."}</p><a class="btn sm primary" href="#/drills">${t("drills_t")}</a></div>`, { span2: true })}
+            ${jCard(t("weak"), `Topics below ${CFG.passingScore}% (min. 3 answers)`, weakBadge, weakRows.length ? weakRows.map((r) => `<div class="rowl"><div><b>${esc(r.label)}</b><div class="muted" style="font-size:12px">${r.c}/${r.a} (${r.acc}%)</div></div><button class="btn sm primary" data-act="drilltopic" data-key="${esc(r.k)}">${t("drill_this")}</button></div>`).join("") : `<div class="empty-state"><p>${rows.length ? "No weak topics below passing mark." : "Complete a practice set or drill to detect weak topics."}</p><a class="btn sm primary" href="#/fast-drills">${t("drills_t")}</a></div>`, { span2: true })}
           </div>`;
         } else if (S.jtab === "analytics") {
           const calBody = `<div class="cal-wrap">
@@ -1763,12 +1942,12 @@
               <div class="cal-legend"><span><i></i>0</span><span><i class="on"></i>1–19</span><span><i class="hi"></i>20+</span><span><i class="today-dot"></i>Today</span></div>
             </div>`;
           tabBody = `<div class="journey-grid j-analytics">
-            ${jCard(t("trend"), "Last 10 sessions per category vs. passing mark", `<span class="chip sm">${(d.sess || []).length} sessions</span>`, trendSVG())}
-            ${jCard("Study Calendar (5 weeks)", `${items35} answered across the last 5 weeks`, `<span class="chip sm ${active35 ? "ok" : ""}">${active35} active day${active35 === 1 ? "" : "s"}</span>`, calBody)}
-            ${jCard(t("by_cat"), "Overall correct rate per LET component", "", `<div class="cat-gauges">${[["GenEd", "var(--flat-accent)"], ["ProfEd", "#38BDF8"], ["EngMajor", "#4ADE80"]].map(([id, col]) => { const [a, c] = cats[id] || [0, 0], p = pct(c, a); return `<div class="cat-gauge" style="--gp:${a ? p : 0};--gc:${col}"><div class="cat-ring"><b>${a ? p + "%" : "—"}</b></div><div class="cat-meta"><b>${esc(Bank.catName(id))}</b><small>${a ? `${c}/${a}` : t("none_yet")}</small></div></div>`; }).join("")}</div>`)}
-            ${jCard("LOTS vs HOTS", "Recall vs. higher-order analysis accuracy", "", `<div class="lv-grid">${lvHtml}</div>`)}
-            ${jCard(t("by_topic"), "Sorted from lowest to highest accuracy", `<span class="chip sm">${rows.length} topics</span>`, rows.length ? `<div class="scroll-box">${rows.sort((a, b) => a.acc - b.acc).map((r) => bar(r.label, r.acc, `${r.c}/${r.a} (${r.acc}%)`)).join("")}</div>` : `<div class="empty-state"><p>Answer questions in Fast Drills or Practice to unlock your topic breakdown.</p><a class="btn sm primary" href="#/drills">Start Fast Drills</a></div>`)}
-            ${jCard(t("mock_hist"), "Full timed mock exam scores & pass status", mocks.length ? `<span class="chip sm ${mockPassed ? "ok" : ""}">${mockPassed}/${mocks.length} passed</span>` : `<span class="chip sm">0 mocks</span>`, `<div class="scroll-box">${mockHistHtml}</div>`)}
+            ${jCard(t("trend"), "Last 10 sessions vs. passing mark", `<span class="chip sm">${(d.sess || []).length} sessions</span>`, trendSVG())}
+            ${jCard("Study Calendar (5 weeks)", `${items35} answered in 5 weeks`, `<span class="chip sm ${active35 ? "ok" : ""}">${active35} active day${active35 === 1 ? "" : "s"}</span>`, calBody)}
+            ${jCard(t("by_cat"), "Accuracy per LET component", "", `<div class="cat-gauges snap-x">${[["GenEd", "var(--flat-accent)"], ["ProfEd", "#38BDF8"], ["EngMajor", "#4ADE80"]].map(([id, col]) => { const [a, c] = cats[id] || [0, 0], p = pct(c, a); return `<div class="cat-gauge" style="--gp:${a ? p : 0};--gc:${col}"><div class="cat-ring"><b>${a ? p + "%" : "—"}</b></div><div class="cat-meta"><b>${esc(Bank.catName(id))}</b><small>${a ? `${c}/${a}` : t("none_yet")}</small></div></div>`; }).join("")}</div>`)}
+            ${jCard("LOTS vs HOTS", "Recall vs. higher-order accuracy", "", `<div class="lv-grid">${lvHtml}</div>`)}
+            ${jCard(t("by_topic"), "Lowest to highest accuracy", `<span class="chip sm">${rows.length} topics</span>`, rows.length ? `<div class="scroll-box snap-y">${rows.sort((a, b) => a.acc - b.acc).map((r) => bar(r.label, r.acc, `${r.c}/${r.a} (${r.acc}%)`)).join("")}</div>` : `<div class="empty-state"><p>Answer questions in Fast Drills or Practice to unlock your topic breakdown.</p><a class="btn sm primary" href="#/fast-drills">Start Fast Drills</a></div>`)}
+            ${jCard(t("mock_hist"), "Timed mock scores & pass status", mocks.length ? `<span class="chip sm ${mockPassed ? "ok" : ""}">${mockPassed}/${mocks.length} passed</span>` : `<span class="chip sm">0 mocks</span>`, `<div class="scroll-box snap-y">${mockHistHtml}</div>`)}
           </div>`;
         } else if (S.jtab === "map") {
           tabBody = syllabusHTML(d);
@@ -1778,9 +1957,9 @@
           const dlTot = dlBusy ? DL_STATE.total : availTopics.length;
           const dlNowPct = dlTot ? Math.round((dlCur / dlTot) * 100) : 0;
           tabBody = `<div class="journey-grid">
-            ${jCard(t("mistakes_bank"), t("mis_desc", { n: CFG.mistakeStreakToClear }), `<span class="chip sm ${mis.length ? "bad" : "ok"}">${mis.length} items</span>`, mis.length ? `<div class="row"><button class="btn primary" data-act="misdrill">${t("practice_mis")}</button><button class="btn" data-act="printsheet">${ico("printer", "sm")} Print Cheat-Sheet</button></div>` : `<div class="empty-state"><p>No mistakes queued yet — missed items from drills and mock exams appear here automatically for spaced review.</p></div>`)}
-            ${jCard(t("saved_questions"), "Review bookmarked items and personal study notes", `<span class="chip sm">${savedIds.length} saved</span>`, `<div class="row">${savedIds.length ? `<button class="btn primary" data-act="saveddrill">${t("practice_saved")}</button>` : ""}<a class="btn" href="#/saved">${ico("bookmark", "sm")} Manage Saved &amp; Notes</a><button class="btn" data-act="printsheet">${ico("printer", "sm")} Cheat-Sheet</button></div>`)}
-            ${jCard("Offline Bank Status", "1-tap download to study anywhere without mobile data", `<span class="chip sm ${availCachedN === availTopics.length ? "ok" : ""}" id="dlBadge">${availCachedN}/${availTopics.length} cached</span>`, `<div class="dl-prog"><div class="dl-prog-top"><span id="dlStatus">${dlBusy ? `Downloading ${dlCur}/${dlTot} topics…` : availCachedN === availTopics.length ? "All available topics saved offline!" : `${availCachedN} of ${availTopics.length} topics saved on this device (${dlPct}%)`}</span><span id="dlPct">${dlNowPct}%</span></div><div class="dl-track"><i id="dlBar" style="width:${dlNowPct}%"></i></div></div><div class="row-h" style="margin-bottom:8px"><small class="muted">Lightweight 2-worker download — won’t freeze your phone.</small>${dlBusy ? `<button class="btn sm bad" data-act="stopoffline">Stop</button>` : `<button class="btn sm primary" data-act="cacheoffline"${availCachedN === availTopics.length ? " disabled" : ""}>${ico("download", "sm")} Download All Offline</button>`}</div><div class="offline-list">${availTopics.map((tp) => `<div class="offline-item${Bank.isCached(tp.key) ? " cached" : ""}"><span>${esc(tp.label)}</span><b>${Bank.isCached(tp.key) ? "Cached" : "Online"}</b></div>`).join("")}</div>`, { span2: true })}
+            ${jCard(t("mistakes_bank"), t("mis_desc", { n: CFG.mistakeStreakToClear }), `<span class="chip sm ${mis.length ? "bad" : "ok"}">${mis.length} items</span>`, mis.length ? `<div class="row"><button class="btn primary" data-act="misdrill">${t("practice_mis")}</button><button class="btn" data-act="printsheet">${ico("printer", "sm")} Print Cheat-Sheet</button></div>` : `<div class="empty-state"><p>No mistakes queued yet. Missed items appear here automatically.</p></div>`)}
+            ${jCard(t("saved_questions"), "Bookmarked items & personal study notes", `<span class="chip sm">${savedIds.length} saved</span>`, `<div class="row">${savedIds.length ? `<button class="btn primary" data-act="saveddrill">${t("practice_saved")}</button>` : ""}<a class="btn" href="#/saved-notes">${ico("bookmark", "sm")} Manage Saved &amp; Notes</a><button class="btn" data-act="printsheet">${ico("printer", "sm")} Cheat-Sheet</button></div>`)}
+            ${jCard("Offline Bank Status", "1-tap download to study with zero mobile data", `<span class="chip sm ${availCachedN === availTopics.length ? "ok" : ""}" id="dlBadge">${availCachedN}/${availTopics.length} cached</span>`, `<div class="dl-prog"><div class="dl-prog-top"><span id="dlStatus">${dlBusy ? `Downloading ${dlCur}/${dlTot} topics…` : availCachedN === availTopics.length ? "All available topics saved offline!" : `${availCachedN} of ${availTopics.length} topics saved on this device (${dlPct}%)`}</span><span id="dlPct">${dlNowPct}%</span></div><div class="dl-track"><i id="dlBar" style="width:${dlNowPct}%"></i></div></div><div class="row-h" style="margin-bottom:8px"><small class="muted">Lightweight 2-worker download.</small>${dlBusy ? `<button class="btn sm bad" data-act="stopoffline">Stop</button>` : `<button class="btn sm primary" data-act="cacheoffline"${availCachedN === availTopics.length ? " disabled" : ""}>${ico("download", "sm")} Download All Offline</button>`}</div><div class="offline-list snap-y">${availTopics.map((tp) => `<div class="offline-item${Bank.isCached(tp.key) ? " cached" : ""}"><span>${esc(tp.label)}</span><b>${Bank.isCached(tp.key) ? "Cached" : "Online"}</b></div>`).join("")}</div>`, { span2: true })}
           </div>`;
         } else {
           const hcOn = !!lsGet("let_hc", false), dysOn = !!lsGet("let_dys", false);
@@ -1815,17 +1994,18 @@
             <div class="jhero-top">
               <div><h1>${t("prog_t")}</h1><p>${left ? `${left} more to reach today’s goal of ${goal}.` : "Today’s goal is complete."}</p>${myAdmBadges ? `<div class="adm-badges-wrap">${myAdmBadges}</div>` : ""}</div>
             </div>
-            <div class="jhero-actions">
+            <div class="jhero-actions jhero-actions-3">
               <button type="button" class="btn accent sm" data-act="smartdaily">${ico("drills", "sm")} Smart Review</button>
               <button type="button" class="btn sm badges-btn" data-act="badges">${ico("trophy", "sm")} Badges &amp; Milestones <span id="jBadgeCnt" class="badges-cnt">${unlockedBadges}/${badgeList.length}</span></button>
+              <button type="button" class="btn sm" data-act="leaderboard">${ico("flame", "sm")} Ranks</button>
             </div>
             <div class="xp-bar"><div class="xp-top"><b>${xi.rank}</b><span>${xi.xp} XP</span></div><div class="xp-track"><i style="width:${xi.pct}%"></i></div></div>
-            <div class="jweek">${week}</div>
+            <div class="jweek snap-x">${week}</div>
             <p class="jhelp">The strip shows your last 7 days: the letter is the weekday, the number is how many questions you answered. <b>Smart Review</b> builds a short set from your missed, due and weak items.</p>
           </header>
-          <div class="stats4"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
+          <div class="stats4 snap-x"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
           ${tabsHtml}
-          ${S.jtab !== "map" ? `<div class="jacc-bar"><span class="jacc-bar-tip">Tap any card to open</span><div class="jacc-seg" role="group" aria-label="Expand or collapse all cards"><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="1">Expand all</button><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="0">Collapse all</button></div></div>` : ""}
+          ${S.jtab !== "map" ? `<div class="jacc-bar"><span class="jacc-bar-tip">All cards open · Tap any header to toggle</span><div class="jacc-seg" role="group" aria-label="Expand or collapse all cards"><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="1">Expand all</button><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="0">Collapse all</button></div></div>` : ""}
           ${tabBody}</div>`;
       };
 
@@ -2398,40 +2578,107 @@
         } catch (e) { toast("Could not submit report: " + (e.code || e.message)); }
       };
 
-      /* Upgraded Leaderboard / Ranks (Anti-spam Power Score + Top-3 Podium + Admin Badges) */
-      const RK = { tab: "power", rows: [] };
+      /* Upgraded Leaderboard / Ranks (Gmail Avatars + Streak / Top Scorer / Road to LPT + Stage & Gap Card) */
+      const RK = { tab: "streak", rows: [] };
+      function rkStageInfo(ans, power) {
+        const stages = [
+          { min: 0, idx: 1, name: "Starter", next: 100 },
+          { min: 100, idx: 2, name: "Builder", next: 500 },
+          { min: 500, idx: 3, name: "Contender", next: 2000 },
+          { min: 2000, idx: 4, name: "Topnotcher", next: 5000 },
+          { min: 5000, idx: 5, name: "LPT Ready", next: 10000 },
+        ];
+        let cur = stages[0];
+        for (const s of stages) if (ans >= s.min) cur = s;
+        const span = Math.max(1, cur.next - cur.min);
+        const prog = cur.idx === 5 ? 100 : Math.min(100, Math.round(((ans - cur.min) / span) * 100));
+        return { ...cur, prog, leftNext: Math.max(0, cur.next - ans), power };
+      }
+      function rkAvatarHtml(photo, name, cls = "rk-ava") {
+        const init = esc(((name || "R").trim()[0] || "R").toUpperCase());
+        const safeUrl = photo && /^https:\/\//i.test(photo) ? photo : "";
+        return safeUrl
+          ? `<div class="${cls}"><img src="${esc(safeUrl)}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onerror="this.remove();this.parentNode.querySelector('span').hidden=false"><span hidden>${init}</span></div>`
+          : `<div class="${cls}"><span>${init}</span></div>`;
+      }
       function renderRanksModal() {
         const tab = RK.tab;
-        let list = RK.rows.map((r) => ({
-          ...r,
-          accN: r.a ? pct(r.c, r.a) : (Number(r.acc) || 0),
-          powerN: typeof r.power === "number" ? r.power : calcPower(r),
-        }));
-        if (tab === "acc") {
-          list = list.filter((r) => (r.a || 0) >= 30).sort((a, b) => b.accN - a.accN || (b.c || 0) - (a.c || 0));
-        } else if (tab === "streak") {
-          list = list.sort((a, b) => (b.streak || 0) - (a.streak || 0) || b.powerN - a.powerN);
+        const totalBank = Math.max(1, Bank.count(Bank.topics) || 20153);
+        let list = RK.rows.map((r) => {
+          const a = Number(r.a) || 0, c = Number(r.c) || 0;
+          const accN = a ? pct(c, a) : (Number(r.acc) || 0);
+          const powerN = typeof r.power === "number" ? r.power : calcPower(r);
+          const pctDone = Math.min(100, Math.round((a / totalBank) * 1000) / 10);
+          return { ...r, a, c, streakN: Number(r.streak) || 0, accN, powerN, pctDone };
+        });
+        if (tab === "streak") {
+          list.sort((a, b) => b.streakN - a.streakN || b.powerN - a.powerN);
+        } else if (tab === "scorer") {
+          list.sort((a, b) => b.powerN - a.powerN || b.accN - a.accN);
         } else {
-          list = list.sort((a, b) => b.powerN - a.powerN || (b.xp || 0) - (a.xp || 0));
+          list.sort((a, b) => b.a - a.a || b.accN - a.accN);
         }
-        const tabsHtml = `<div class="rk-tabs" role="tablist">
-          <button type="button" class="pill${tab === "power" ? " on" : ""}" data-act="rktab" data-v="power">Overall Power</button>
-          <button type="button" class="pill${tab === "acc" ? " on" : ""}" data-act="rktab" data-v="acc">Top Accuracy</button>
-          <button type="button" class="pill${tab === "streak" ? " on" : ""}" data-act="rktab" data-v="streak">Streak Leaders</button>
+
+        const tabsHtml = `<div class="rk-tabs snap-x" role="tablist">
+          <button type="button" role="tab" aria-selected="${tab === "streak"}" class="pill${tab === "streak" ? " on" : ""}" data-act="rktab" data-v="streak">${ico("flame", "sm")} Streak</button>
+          <button type="button" role="tab" aria-selected="${tab === "scorer"}" class="pill${tab === "scorer" ? " on" : ""}" data-act="rktab" data-v="scorer">${ico("trophy", "sm")} Top Scorer</button>
+          <button type="button" role="tab" aria-selected="${tab === "letready"}" class="pill${tab === "letready" ? " on" : ""}" data-act="rktab" data-v="letready">${ico("target", "sm")} Road to LPT</button>
         </div>`;
-        const primaryVal = (r) => tab === "acc" ? `${r.accN}%` : tab === "streak" ? `${r.streak || 0}d` : `${r.powerN.toLocaleString()} pts`;
-        const secondaryVal = (r) => tab === "acc" ? `${r.c || 0}/${r.a || 0} · ${r.streak || 0}d` : tab === "streak" ? `${r.accN}% acc · ${r.powerN} pts` : `${r.accN}% acc · ${r.streak || 0}d`;
+
+        const mySk = Store.streak();
+        const myA = Store.d.tot[0] || 0, myC = Store.d.tot[1] || 0, myAcc = pct(myC, myA);
+        const myMocks = (Store.d.mock || []).filter((m) => m.p).length;
+        const myPwr = calcPower({ a: myA, c: myC, streak: mySk.cur, mocks: myMocks });
+        const myStage = rkStageInfo(myA, myPwr);
+        const myName = (Cloud.user?.name || "You").split(" ")[0];
+        const myPhoto = Cloud.user?.photo || "";
+        const myIdx = Cloud.uid ? list.findIndex((r) => r.id === Cloud.uid) : -1;
+        const myVal = tab === "streak" ? mySk.cur : tab === "scorer" ? myPwr : myA;
+        const unit = tab === "streak" ? "day" : tab === "scorer" ? "pt" : "item";
+        const fmtUnit = (n) => `${n.toLocaleString()} ${unit}${n === 1 ? "" : "s"}`;
+        const getVal = (r) => tab === "streak" ? r.streakN : tab === "scorer" ? r.powerN : r.a;
+        const top1Val = list.length ? getVal(list[0]) : 0;
+        const top10Val = list.length >= 10 ? getVal(list[9]) : (list.length ? getVal(list[list.length - 1]) : 0);
+        const needTop1 = Math.max(0, top1Val - myVal + (myIdx === 0 ? 0 : 1));
+        const needTop10 = myIdx >= 0 && myIdx < 10 ? 0 : Math.max(0, top10Val - myVal + 1);
+        const gapTop10Txt = !list.length ? "Sync to claim #1" : (myIdx >= 0 && myIdx < 10) ? "Inside Top 10!" : `+${fmtUnit(needTop10)} to Top 10`;
+        const gapTop1Txt = !list.length ? "Be the first leader" : myIdx === 0 ? "You are #1!" : `+${fmtUnit(needTop1)} to #1`;
+        const myAdmBdg = Cloud.uid ? renderAdminBadges(Cloud.uid, true) : "";
+
+        const profileHtml = `<section class="rk-me-card">
+          <div class="rk-me-top">
+            ${rkAvatarHtml(myPhoto, myName, "rk-ava lg")}
+            <div class="rk-me-info">
+              <div class="rk-me-name"><b>${esc(myName)}</b><span class="rk-stage-pill">Stage ${myStage.idx} · ${myStage.name}</span></div>
+              <div class="rk-me-sub">${mySk.cur}d streak · ${myPwr.toLocaleString()} pts · ${myA.toLocaleString()}/${totalBank.toLocaleString()} items (${myAcc}%)</div>
+              ${myAdmBdg ? `<div class="adm-badges-wrap">${myAdmBdg}</div>` : ""}
+            </div>
+            <div class="rk-me-rank"><b>${myIdx >= 0 ? `#${myIdx + 1}` : "—"}</b><small>${myIdx >= 0 ? "Your Rank" : "Unranked"}</small></div>
+          </div>
+          <div class="rk-me-bar"><div class="rk-me-bar-top"><span>Stage ${myStage.idx}: ${myStage.name}</span><span>${myStage.idx < 5 ? `${myStage.leftNext.toLocaleString()} items to Stage ${myStage.idx + 1}` : "Max Stage Reached"}</span></div><div class="bt"><i class="g" style="width:${myStage.prog}%"></i></div></div>
+          <div class="rk-gaps">
+            <div class="rk-gap"><span>To Rank #10</span><b>${gapTop10Txt}</b></div>
+            <div class="rk-gap"><span>To Rank #1</span><b>${gapTop1Txt}</b></div>
+          </div>
+        </section>`;
+
+        const primaryVal = (r) => tab === "streak" ? `${r.streakN}d streak` : tab === "scorer" ? `${r.powerN.toLocaleString()} pts` : `${r.pctDone}% done`;
+        const secondaryVal = (r) => tab === "streak" ? `${r.powerN.toLocaleString()} pts · ${r.accN}%` : tab === "scorer" ? `${r.accN}% acc · ${r.streakN}d` : `${r.a.toLocaleString()}/${totalBank.toLocaleString()} items`;
+        const ctaHtml = `<div class="rk-cta-wrap">
+          <button type="button" class="btn primary big rk-cta-btn" data-act="rkdrill">I want to ace the LET, start my drills now ${ico("arrowRight", "sm")}</button>
+        </div>`;
+
         if (!list.length) {
-          return modal("Top Reviewers", `${tabsHtml}<p class="muted center">${tab === "acc" ? "No reviewers with 30+ answered items yet." : "No leaderboard entries yet. Answer questions & sync to join!"}</p>`);
+          return modal("Top Reviewers", `${tabsHtml}${profileHtml}<p class="muted center" style="margin:14px 0">No leaderboard entries yet. Answer questions &amp; sync to join!</p>${ctaHtml}`);
         }
         const top3 = list.slice(0, 3);
         const podOrder = top3.length >= 3 ? [[top3[1], 2], [top3[0], 1], [top3[2], 3]] : top3.map((r, i) => [r, i + 1]);
-        const podiumHtml = `<div class="rk-podium">${podOrder.map(([r, pos]) => {
+        const podiumHtml = `<div class="rk-podium snap-x">${podOrder.map(([r, pos]) => {
           const nm = (r.name || "Reviewer").split(" ")[0];
           const bdg = renderAdminBadges(r.id, true);
           return `<div class="rk-pod p${pos}">
             <span class="rk-medal">#${pos}</span>
-            <div class="rk-ava">${esc((nm[0] || "?").toUpperCase())}</div>
+            ${rkAvatarHtml(r.photo, nm, "rk-ava")}
             <div class="rk-name" title="${esc(nm)}">${esc(nm)}${Cloud.uid && r.id === Cloud.uid ? " (You)" : ""}</div>
             <div class="rk-val">${primaryVal(r)}</div>
             <div class="rk-sub">${secondaryVal(r)}</div>
@@ -2439,41 +2686,41 @@
             ${Cloud.admin ? `<button type="button" class="link" style="font-size:11px;margin-top:2px" data-act="adbadge" data-uid="${esc(r.id)}" data-name="${esc(nm)}">★ Badge</button>` : ""}
           </div>`;
         }).join("")}</div>`;
+
         const rest = list.slice(3, 30);
-        const rowsHtml = rest.length ? `<div class="rk-list">${rest.map((r, idx) => {
+        const rowsHtml = rest.length ? `<div class="rk-list snap-y">${rest.map((r, idx) => {
           const pos = idx + 4, nm = (r.name || "Reviewer").split(" ")[0], isMe = Cloud.uid && r.id === Cloud.uid;
           const bdg = renderAdminBadges(r.id, true);
           return `<div class="rk-row${isMe ? " me" : ""}">
             <span class="rk-pos">#${pos}</span>
+            ${rkAvatarHtml(r.photo, nm, "rk-ava sm")}
             <div class="rk-info">
               <div class="rk-info-top"><b>${esc(nm)}${isMe ? " (You)" : ""}</b>${bdg}</div>
+              ${tab === "letready" ? `<div class="rk-mini-prog"><i style="width:${Math.max(2, r.pctDone)}%"></i></div>` : ""}
               ${Cloud.admin ? `<button type="button" class="link" style="font-size:11px" data-act="adbadge" data-uid="${esc(r.id)}" data-name="${esc(nm)}">★ Award Badge</button>` : ""}
             </div>
             <div class="rk-stat"><b>${primaryVal(r)}</b><small>${secondaryVal(r)}</small></div>
           </div>`;
         }).join("")}</div>` : "";
-        const myIdx = Cloud.uid ? list.findIndex((r) => r.id === Cloud.uid) : -1;
-        const mySk = Store.streak(), myPwr = calcPower({ a: Store.d.tot[0], c: Store.d.tot[1], streak: mySk.cur, mocks: (Store.d.mock || []).filter((m) => m.p).length });
-        const footHtml = `<div class="rk-foot">
-          <span>${myIdx >= 0 ? `Your rank: <b>#${myIdx + 1}</b>` : Cloud.uid ? `Your Power: <b>${myPwr.toLocaleString()} pts</b> (${pct(Store.d.tot[1], Store.d.tot[0])}%)` : `Sign in &amp; sync to appear on the board.`}</span>
-          <span>Power = Correct × Acc + Streak×15 + Mocks×120</span>
-        </div>`;
-        modal("Top Reviewers", `${tabsHtml}${podiumHtml}${rowsHtml}${footHtml}`);
+
+        modal("Top Reviewers", `${tabsHtml}${profileHtml}${podiumHtml}${rowsHtml}${ctaHtml}`);
       }
-      A.rktab = (el) => { RK.tab = el.dataset.v || "power"; renderRanksModal(); };
+      A.rktab = (el) => { RK.tab = el.dataset.v || "streak"; renderRanksModal(); };
+      A.rkdrill = () => { closeModal(); go("drills"); };
       A.leaderboard = async () => {
-        modal("Top Reviewers", `<div class="center muted"><div class="spin"></div><p>Loading ranks…</p></div>`);
+        if (CFG.ranksEnabled === false && !Cloud.admin) return modal("Top Reviewers", `<p class="muted">Leaderboard is temporarily paused for maintenance. Your progress is still saved!</p><button type="button" class="btn primary" data-act="mclose">Got it</button>`);
+        modal("Top Reviewers", skelHTML("Loading ranks…"));
         const fb = Cloud.fb || (await Cloud.init());
-        if (!fb) return modal("Top Reviewers", `<p class="muted">Needs internet connection.</p>`);
+        if (!fb) return modal("Top Reviewers", `<p class="muted">No internet connection right now. Your scores are safely saved on this device.</p><div class="row"><button type="button" class="btn primary" data-act="leaderboard">Try Again</button><button type="button" class="btn" data-act="mclose">Close</button></div>`);
         try {
           const [snap] = await Promise.all([
-            fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "leaderboard"), fb.F.orderBy("xp", "desc"), fb.F.limit(30))),
+            fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "leaderboard"), fb.F.orderBy("xp", "desc"), fb.F.limit(40))),
             loadAdminBadges(),
           ]);
           RK.rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           renderRanksModal();
         } catch (_) {
-          modal("Top Reviewers", `<p class="muted">Sign in to see the ranks.</p>`);
+          modal("Top Reviewers", `<p class="muted">Sign in to view the live leaderboard. Your local progress is safe.</p><div class="row"><button type="button" class="btn primary" data-act="account">Sign In</button><button type="button" class="btn" data-act="mclose">Close</button></div>`);
         }
       };
 
@@ -2564,11 +2811,24 @@
         }).join("");
       }
       VIEWS.chat = () => {
-        const isAnn = CHAT.tab === "announcements";
-        const commTabs = `<div class="comm-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected="${!isAnn}" class="pill${!isAnn ? " on" : ""}" data-act="commtab" data-v="chat">${ico("chat", "sm")} Community Chat</button>
+        const params = new URLSearchParams(location.hash.split("?")[1] || "");
+        const urlRoom = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (urlRoom && CHAT.tab !== "groups") CHAT.tab = "groups";
+        const isGroups = CHAT.tab === "groups", isAnn = CHAT.tab === "announcements", isChat = !isGroups && !isAnn;
+        const commTabs = `<div class="comm-tabs snap-x" role="tablist">
+          <button type="button" role="tab" aria-selected="${isChat}" class="pill${isChat ? " on" : ""}" data-act="commtab" data-v="chat">${ico("chat", "sm")} Community Chat</button>
+          <button type="button" role="tab" aria-selected="${isGroups}" class="pill${isGroups ? " on" : ""}" data-act="commtab" data-v="groups">${ico("target", "sm")} Study Groups</button>
           <button type="button" role="tab" aria-selected="${isAnn}" class="pill${isAnn ? " on" : ""}" data-act="commtab" data-v="announcements">${ico("megaphone", "sm")} Announcements</button>
         </div>`;
+        if (isGroups) {
+          return `<div class="chat-shell comm-groups-shell">
+            <div>
+              <h1 class="center" style="padding:4px 0">Communities</h1>
+              ${commTabs}
+            </div>
+            ${renderStudyGroupsPanel()}
+          </div>`;
+        }
         if (isAnn) {
           return `<div class="chat-shell">
             <div>
@@ -2603,7 +2863,7 @@
               <div><b>Follow TARA-LETS! on Facebook</b><span>Every day the page posts Question of the Day drills you can comment to answer.</span></div>
               <a class="btn primary sm" href="https://www.facebook.com/taraletsbysirjc?utm_source=taralets_app&utm_medium=web&utm_campaign=community_chat" target="_blank" rel="noopener noreferrer">${ico("share", "sm")} Follow on Facebook</a>
             </div>
-            <div class="pills">${["General", "GenEd", "ProfEd", "EngMajor"].map((c) => `<button class="pill${CHAT.ch === c ? " on" : ""}" data-act="chatch" data-v="${c}">${c}</button>`).join("")}</div>
+            <div class="pills snap-x">${["General", "GenEd", "ProfEd", "EngMajor"].map((c) => `<button class="pill${CHAT.ch === c ? " on" : ""}" data-act="chatch" data-v="${c}">${c}</button>`).join("")}</div>
           </div>
           <div id="chatList" class="chat-list">${renderChatMsgs()}</div>
           ${Cloud.uid
@@ -2710,17 +2970,17 @@
         const isStudy = ["practice", "drills", "mock", "cards", "search", "run", "exam", "mresult", "cardrun"].includes(rt);
         const isJourney = ["progress", "saved"].includes(rt);
         $("#nav").innerHTML = `
-          <a href="#/home" class="nv${rt === "home" ? " on" : ""}">${ico("home")}<span>${t("home")}</span></a>
-          <a href="#/drills" class="nv${isStudy ? " on" : ""}">${ico("study")}<span>${t("study")}</span></a>
-          <a href="#/chat" class="nv${rt === "chat" ? " on" : ""}">${ico("chat")}<span>${t("chat")}</span><span id="chatBadge" class="nv-badge" hidden></span></a>
-          <a href="#/progress" class="nv${isJourney ? " on" : ""}">${ico("progress")}<span>${t("journey")}</span></a>`;
+          <a href="${routeHash("home")}" class="nv${rt === "home" ? " on" : ""}">${ico("home")}<span>${t("home")}</span></a>
+          <a href="${routeHash("drills")}" class="nv${isStudy ? " on" : ""}">${ico("study")}<span>${t("study")}</span></a>
+          <a href="${routeHash("chat")}" class="nv${rt === "chat" || rt === "challenge" ? " on" : ""}">${ico("chat")}<span>${t("chat")}</span><span id="chatBadge" class="nv-badge" hidden></span></a>
+          <a href="${routeHash("progress")}" class="nv${isJourney ? " on" : ""}">${ico("progress")}<span>${t("journey")}</span></a>`;
         const drawerNav = $("#drawerNav");
         if (drawerNav) {
           const dLinks = [
-            ["#/search", "search", "Search Questions", rt === "search"],
-            ["#/saved", "bookmark", "Saved & Notes", rt === "saved"],
+            [routeHash("search"), "search", "Search Questions", rt === "search"],
+            [routeHash("saved"), "bookmark", "Saved & Notes", rt === "saved"],
           ];
-          if (Cloud.admin) dLinks.push(["#/admin", "shield", "Admin Dashboard", rt === "admin"]);
+          if (Cloud.admin) dLinks.push([routeHash("admin"), "shield", "Admin Dashboard", rt === "admin"]);
           drawerNav.innerHTML = dLinks.map(([href, ic, label, on]) => `<a href="${href}" class="${on ? "on" : ""}">${ico(ic, "sm")}<span class="nav-lbl">${esc(label)}</span><span class="drawer-chev" aria-hidden="true">&rsaquo;</span></a>`).join("");
         }
         const langCode = lang === "fil" ? "FIL" : "EN";
@@ -2781,8 +3041,89 @@
       A.sync = async () => { closeModal(); await Cloud.refreshAccess(); await Cloud.push(true); toast(t("synced")); refreshChrome(); };
       A.copyuid = () => { if (!Cloud.uid) return; navigator.clipboard?.writeText(Cloud.uid).then(() => toast("UID copied!")); };
 
+      const AUTH_UI = { mode: "login", firstOpen: false };
+      function authFormHtml(firstOpen = false) {
+        const isReg = AUTH_UI.mode === "signup";
+        return `
+          <button type="button" class="acct-gbtn" data-act="signin">${GOOGLE_G}<span>Continue with Google</span></button>
+          <div class="auth-or"><span>or continue with email</span></div>
+          <div class="auth-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected="${!isReg}" class="pill${!isReg ? " on" : ""}" data-act="authmode" data-v="login">Sign In</button>
+            <button type="button" role="tab" aria-selected="${isReg}" class="pill${isReg ? " on" : ""}" data-act="authmode" data-v="signup">Create Account</button>
+          </div>
+          <form id="authForm" class="auth-form" data-submit="authsubmit">
+            ${isReg ? `<label>Full Name<input id="authName" type="text" required maxlength="50" autocomplete="name" placeholder="e.g. Juan Dela Cruz"></label>` : ""}
+            <label>Email Address<input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+            <label>Password
+              <div class="pw-wrap">
+                <input id="authPass" type="password" required minlength="6" autocomplete="${isReg ? "new-password" : "current-password"}" placeholder="${isReg ? "At least 6 characters" : "Enter your password"}">
+                <button type="button" class="pw-eye" data-act="togglepw" aria-label="Show password">Show</button>
+              </div>
+            </label>
+            <p id="authErr" class="auth-err" hidden></p>
+            <button type="submit" id="authSubmitBtn" class="btn primary big">${isReg ? "Create Free Account" : "Sign In with Email"}</button>
+            ${!isReg ? `<div class="center"><button type="button" class="link" style="font-size:12.5px" data-act="authreset">Forgot password?</button></div>` : ""}
+          </form>
+          ${firstOpen ? `<div class="center mt8"><button type="button" class="link muted" style="font-size:13px" data-act="mclose">Skip for now (Continue as Guest)</button></div>` : ""}
+        `;
+      }
+      A.authmode = (el) => {
+        AUTH_UI.mode = el.dataset.v === "signup" ? "signup" : "login";
+        if (AUTH_UI.firstOpen) A.signinmodal();
+        else A.account();
+      };
+      A.togglepw = (el) => {
+        const inp = $("#authPass");
+        if (!inp) return;
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        el.textContent = show ? "Hide" : "Show";
+        el.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      };
+      A.authsubmit = async () => {
+        const email = ($("#authEmail")?.value || "").trim();
+        const pass = $("#authPass")?.value || "";
+        const name = ($("#authName")?.value || "").trim();
+        const errEl = $("#authErr"), btn = $("#authSubmitBtn");
+        if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+        if (!email || pass.length < 6) {
+          if (errEl) { errEl.textContent = "Enter a valid email and a password of at least 6 characters."; errEl.hidden = false; }
+          return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = AUTH_UI.mode === "signup" ? "Creating account…" : "Signing in…"; }
+        try {
+          if (AUTH_UI.mode === "signup") await Cloud.signUpEmail(name, email, pass);
+          else await Cloud.signInEmail(email, pass);
+          closeModal();
+          toast(AUTH_UI.mode === "signup" ? "Account created! Welcome to TARA-LETS!" : "Signed in!");
+        } catch (e) {
+          if (errEl) { errEl.textContent = Cloud.authErr(e); errEl.hidden = false; }
+          if (btn) { btn.disabled = false; btn.textContent = AUTH_UI.mode === "signup" ? "Create Free Account" : "Sign In with Email"; }
+        }
+      };
+      A.authreset = async () => {
+        const email = ($("#authEmail")?.value || "").trim();
+        const errEl = $("#authErr");
+        if (!email) {
+          if (errEl) { errEl.textContent = "Type your email address above first, then tap Forgot password."; errEl.hidden = false; }
+          $("#authEmail")?.focus();
+          return;
+        }
+        try {
+          await Cloud.resetPassword(email);
+          toast("Password reset link sent! Check your inbox or spam folder.");
+        } catch (e) {
+          if (errEl) { errEl.textContent = Cloud.authErr(e); errEl.hidden = false; }
+        }
+      };
+      A.signinmodal = () => {
+        AUTH_UI.firstOpen = true;
+        modal("Sign In to TARA-LETS!", `<p class="muted" style="margin-top:0;font-size:13.5px">Sign in with Google or Email to sync your LET progress, streaks, study groups, and ranks across devices.</p>${authFormHtml(true)}`);
+      };
+
       /* Sign-In / Account modal houses BOTH the English Majorship selling card AND Privacy Notice */
       A.account = () => {
+        AUTH_UI.firstOpen = false;
         const u = Cloud.user;
         const privacyBox = `<div class="mt12">${privacyMarkup()}</div>`;
         const engPromo = !canEngMajor()
@@ -2795,14 +3136,14 @@
               <div class="row m0"><button type="button" class="btn sm primary" data-act="payqr">${ico("unlock", "sm")} View QR &amp; Unlock</button><button type="button" class="btn sm tonal" data-act="engpreview">${ico("drills", "sm")} Try 10 Free</button></div>
             </div>`
           : "";
-        if (u) return modal(t("account"), `<div class="acct-head">${u.photo ? `<img class="acct-ava" src="${esc(u.photo)}" width="48" height="48" loading="lazy" decoding="async" alt="">` : `<div class="acct-ava">${esc((u.name || "?")[0])}</div>`}<div><b>${esc(u.name)}</b><div class="muted">${esc(u.email)}</div></div></div>
+        if (u) return modal(t("account"), `<div class="acct-head">${u.photo ? `<img class="acct-ava" src="${esc(u.photo)}" width="48" height="48" loading="lazy" decoding="async" alt="">` : `<div class="acct-ava">${esc((u.name || "?")[0].toUpperCase())}</div>`}<div><b>${esc(u.name)}</b><div class="muted">${esc(u.email)}</div></div></div>
           <div class="uid-box"><span style="flex:1"><b>UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>
           <p class="muted" style="font-size:13px">EngMajor status: <b>${canEngMajor() ? "Unlocked" : Cloud.accessReq?.status === "pending" ? "Pending approval" : "Locked"}</b></p>
           ${engPromo}
-          <div class="row"><button class="btn primary" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn tonal" href="#/admin" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>
+          <div class="row"><button class="btn primary" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn tonal" href="${routeHash("admin")}" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>
           ${privacyBox}`);
         modal("Sign In", `<p class="muted">${t("guest_note")}</p>
-          <button class="acct-gbtn" data-act="signin">${GOOGLE_G}<span>${t("signin")}</span></button>
+          ${authFormHtml(false)}
           ${engPromo}
           ${privacyBox}`);
       };
@@ -2992,6 +3333,23 @@
       function view() {
         TTS.stop();
         const r = curRoute(), app = $("#app");
+        const isJoin = r === "join-now";
+        document.documentElement.classList.toggle("is-join-now", isJoin);
+        document.body.classList.toggle("join-now-mode", isJoin);
+        if (isJoin) {
+          stopChat();
+          app.innerHTML = "";
+          if (!$("#promoFrame")) {
+            const f = document.createElement("iframe");
+            f.id = "promoFrame";
+            f.className = "promo-frame";
+            f.src = "promo.html";
+            f.title = "TARA-LETS! by Sir JC";
+            document.body.appendChild(f);
+          }
+          return;
+        }
+        $("#promoFrame")?.remove();
         app.style.setProperty("--qs", lsGet("let_qs", 1));
         document.documentElement.classList.toggle("hc", !!lsGet("let_hc", false));
         document.documentElement.classList.toggle("dys", !!lsGet("let_dys", false));
@@ -3006,22 +3364,34 @@
         if (r === "run") startTimer();
         if (r === "exam") startClock();
         if (r === "chat") startChat(); else stopChat();
-        const todayStr = dayKey();
-        if (!lsGet("let_exam_popup_day", "") || lsGet("let_exam_popup_day", "") !== todayStr) {
-          lsSet("let_exam_popup_day", todayStr);
-          if (!lsGet("let_seen4", false)) {
-            lsSet("let_seen4", true);
-            A.welcome();
-            const d = dlgEl();
-            if (d) d.addEventListener("close", () => setTimeout(() => A.examcheck(), 150), { once: true });
-          } else {
-            setTimeout(() => A.examcheck(), 200);
+        if (Cloud.uid) {
+          maybeShowSignedInPopups();
+        } else if (!lsGet("let_signed", false)) {
+          let prompted = false;
+          try { prompted = sessionStorage.getItem("tara_signin_prompted") === "1"; } catch (_) {}
+          if (!prompted) {
+            try { sessionStorage.setItem("tara_signin_prompted", "1"); } catch (_) {}
+            setTimeout(() => { if (!Cloud.uid && curRoute() !== "join-now" && !dlgEl()?.open) A.signinmodal(); }, 220);
           }
         }
-
+      }
+      function maybeShowSignedInPopups() {
+        if (!Cloud.uid || curRoute() === "join-now") return;
+        const todayStr = dayKey();
+        if (lsGet("let_exam_popup_day", "") === todayStr) return;
+        lsSet("let_exam_popup_day", todayStr);
+        if (!lsGet("let_seen4", false)) {
+          lsSet("let_seen4", true);
+          A.welcome();
+          const d = dlgEl();
+          if (d) d.addEventListener("close", () => setTimeout(() => A.examcheck(), 180), { once: true });
+        } else {
+          setTimeout(() => { if (!dlgEl()?.open) A.examcheck(); }, 200);
+        }
       }
       const ROUTE_META = {
         home: ["TARA-LETS! by Sir JC | Free LET Board Exam Reviewer", "Free offline-first LET board exam reviewer with Practice Tests, Fast Drills, 150-item Timed Mock Exams, LOTS Flashcards, and Smart Review."],
+        "join-now": ["TARA-LETS! by Sir JC | Free LET Reviewer Web App", "20,153+ TOS-based LET questions with instant rationales. Free GenEd & ProfEd. ₱50 one-time English Majorship."],
         practice: ["Practice Test | TARA-LETS! by Sir JC", "Custom LET practice sessions with immediate rationales, keywords, and category filters."],
         drills: ["Fast Drills | TARA-LETS! by Sir JC", "Quick timed LET drills with optional survival mode to build recall speed."],
         mock: ["150-Item Mock Exam | TARA-LETS! by Sir JC", "Timed 150-item TOS-balanced LET mock exam with pause, flagging, review grid, and breakdown."],
@@ -3039,7 +3409,7 @@
         const md = $('meta[name="description"]');
         if (md) md.content = desc;
       }
-      function route() { TTS.stop(); stopTimer(); const r = curRoute(); if (r !== "exam") clearInterval(clockTimer); sanitizeSetupCats(); syncRouteMeta(r); chrome(); view(); window.scrollTo(0, 0); }
+      function route() { TTS.stop(); stopTimer(); const r = curRoute(); if (r !== "exam") clearInterval(clockTimer); sanitizeSetupCats(); syncRouteMeta(r); chrome(); view(); window.scrollTo(0, 0); PH.init(); PH.track("route_view", { route: r }); }
 
       document.addEventListener("click", (e) => { const el = e.target.closest("[data-act]"); if (!el || !A[el.dataset.act]) return; if (el.tagName !== "A") e.preventDefault(); A[el.dataset.act](el, e); });
       document.addEventListener("change", (e) => { const el = e.target.closest("[data-chg]"); if (el && A[el.dataset.chg]) A[el.dataset.chg](el, e); });
@@ -3256,27 +3626,34 @@
       function chalPlayerName() {
         return (Cloud.user?.name || lsGet("let_chal_name", "") || "Reviewer").split(" ")[0].slice(0, 28);
       }
+      function getSavedGroups() {
+        const list = lsGet("let_my_groups", []);
+        return Array.isArray(list) ? list : [];
+      }
+      function saveMyGroup(code, groupName, cat) {
+        if (!code) return;
+        const list = getSavedGroups().filter((g) => g.code !== code);
+        list.unshift({ code, name: groupName || `Group ${code}`, cat: cat || "GenEd", at: Date.now() });
+        lsSet("let_my_groups", list.slice(0, 8));
+      }
       async function loadChallengeRoom(code) {
         code = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
         if (!code) return;
         CHAL.code = code; CHAL.busy = true;
-        if (curRoute() === "challenge") rerender();
+        if (curRoute() === "chat" || curRoute() === "challenge") rerender();
         try {
           const fb = Cloud.fb || (await Cloud.init());
-          if (!fb) { CHAL.busy = false; toast("Group rooms need internet connection."); return rerender(); }
+          if (!fb) { CHAL.busy = false; toast("Study Groups need internet connection."); return rerender(); }
           const snap = await fb.F.getDoc(fb.F.doc(fb.db, "challenges", code));
           if (!snap.exists()) {
-            CHAL.room = null; toast(`Room ${code} not found or expired.`);
+            CHAL.room = null; toast(`Study group ${code} not found.`);
           } else {
             const data = snap.data();
-            if (data.at && Date.now() - data.at > 86400000) {
-              CHAL.room = null; toast("That challenge room has expired (24h limit).");
-            } else {
-              CHAL.room = { code, ...data };
-            }
+            CHAL.room = { code, ...data };
+            saveMyGroup(code, data.groupName || `Group ${code}`, data.cat);
           }
-        } catch (_) { toast("Could not load room. Check your connection."); }
-        finally { CHAL.busy = false; if (curRoute() === "challenge") rerender(); }
+        } catch (_) { toast("Could not load group. Check your connection."); }
+        finally { CHAL.busy = false; if (curRoute() === "chat" || curRoute() === "challenge") rerender(); }
       }
       async function submitChallengeScore(code, c, n, ms) {
         try {
@@ -3288,61 +3665,81 @@
           if (!snap.exists()) return;
           const room = snap.data(), players = Object.assign({}, room.players || {});
           const maxP = Math.max(2, Math.min(10, Number(room.maxPlayers) || 5));
-          if (!players[pid] && Object.keys(players).length >= maxP) return toast(`Room is full (${maxP}/${maxP} players).`);
-          players[pid] = { name: chalPlayerName(), c, n, ms, at: Date.now() };
+          if (!players[pid] && Object.keys(players).length >= maxP) return toast(`Group is full (${maxP}/${maxP} members).`);
+          const prev = players[pid] || {};
+          const today = dayKey();
+          const daysDone = prev.day === today ? (prev.days || 1) : ((prev.days || 0) + 1);
+          players[pid] = { name: chalPlayerName(), photo: (Cloud.user?.photo || "").slice(0, 300), c, n, ms, day: today, days: daysDone, at: Date.now() };
           await fb.F.setDoc(ref, { players }, { merge: true });
           CHAL.room = { code, ...room, players };
         } catch (_) {}
       }
-      VIEWS.challenge = () => {
+      function renderStudyGroupsPanel() {
         const params = new URLSearchParams(location.hash.split("?")[1] || "");
         const urlCode = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
         if (urlCode && CHAL.code !== urlCode && !CHAL.busy) setTimeout(() => loadChallengeRoom(urlCode), 0);
-        if (CHAL.busy) return `<div class="center"><div class="spin"></div><p role="status">Loading Group Challenge…</p></div>`;
+        if (CHAL.busy) return `<div class="center"><div class="spin"></div><p role="status">Loading Study Group…</p></div>`;
+        const today = dayKey();
         if (CHAL.room) {
           const rm = CHAL.room, players = Object.entries(rm.players || {}).map(([id, p]) => ({ id, ...p }));
-          players.sort((a, b) => (b.c || 0) - (a.c || 0) || (a.ms || 0) - (b.ms || 0));
+          players.sort((a, b) => ((b.day === today ? 1 : 0) - (a.day === today ? 1 : 0)) || (b.c || 0) - (a.c || 0) || (a.ms || 0) - (b.ms || 0));
           const maxP = Math.max(2, Math.min(10, Number(rm.maxPlayers) || 5));
-          const pid = chalPlayerId(), alreadyIn = !!rm.players?.[pid], isFull = !alreadyIn && players.length >= maxP;
-          const link = `${location.origin}${location.pathname}#/challenge?room=${rm.code}`;
-          return `<h1>Group Challenge (2–10)</h1>
-            <div class="chal-hero">
+          const pid = chalPlayerId(), myRec = rm.players?.[pid], doneToday = myRec?.day === today;
+          const alreadyIn = !!myRec, isFull = !alreadyIn && players.length >= maxP;
+          const todayCount = players.filter((p) => p.day === today).length;
+          const link = `${location.origin}${location.pathname}#/communities?room=${rm.code}`;
+          return `<div class="chal-hero">
               <div class="chal-code-box">
-                <div><small class="muted" style="display:block">ROOM CODE</small><span class="chal-code">${esc(rm.code)}</span></div>
+                <div>
+                  <small class="muted" style="display:block">${esc(rm.groupName || "STUDY GROUP")} · CODE</small>
+                  <span class="chal-code">${esc(rm.code)}</span>
+                </div>
                 <div class="row m0">
-                  <button type="button" class="btn sm tonal" data-act="chalcopy" data-url="${esc(link)}">${ico("copy", "sm")} Copy Invite Link</button>
+                  <button type="button" class="btn sm tonal" data-act="chalcopy" data-url="${esc(link)}">${ico("copy", "sm")} Invite Link</button>
                   <button type="button" class="btn sm" data-act="chalrefresh">${ico("refresh", "sm")} Refresh</button>
                 </div>
               </div>
-              <div class="chips">
+              <div class="chips snap-x">
                 <span class="chip sm">${esc(Bank.catName(rm.cat || "*"))}</span>
-                <span class="chip sm">${rm.n || 10} seeded items</span>
-                <span class="chip sm ${isFull ? "bad" : "ok"}">${players.length}/${maxP} players</span>
-                <span class="chip sm">Host: ${esc(rm.host || "Reviewer")}</span>
+                <span class="chip sm">${rm.n || 10} items/day</span>
+                <span class="chip sm ${isFull ? "bad" : "ok"}">${players.length}/${maxP} members</span>
+                <span class="chip sm ok">${todayCount} studied today</span>
               </div>
               <div class="row mt8">
-                ${isFull ? `<span class="chip bad">Room full (${maxP}/${maxP})</span>` : `<button type="button" class="btn primary" data-act="chalplay">${ico("drills", "sm")} ${alreadyIn ? "Replay Challenge" : "Start My Turn"}</button>`}
-                <button type="button" class="btn" data-act="challeave">New / Join Another Room</button>
+                ${isFull ? `<span class="chip bad">Group full (${maxP}/${maxP})</span>` : `<button type="button" class="btn primary" data-act="chalplay">${ico("drills", "sm")} ${doneToday ? "Replay Today's Drill" : "Start Today's Group Drill"}</button>`}
+                <button type="button" class="btn" data-act="challeave">All Groups</button>
               </div>
             </div>
             <section class="card mt12">
-              <div class="row-h"><h3 class="m0">Group Standings (${players.length}/${maxP})</h3><small class="muted">Sorted by Score, then Fastest Time</small></div>
-              <div class="chal-players">
-                ${players.length ? players.map((p, i) => `<div class="chal-p${i === 0 ? " top1" : ""}">
-                  <div><b>#${i + 1} ${esc(p.name || "Reviewer")}${p.id === pid ? " (You)" : ""}</b><br><small class="muted">${fmtDur((p.ms || 0) / 1000)}</small></div>
-                  <span class="chip sm ${pct(p.c, p.n) >= CFG.passingScore ? "ok" : ""}"><b>${p.c}/${p.n}</b> (${pct(p.c, p.n)}%)</span>
-                </div>`).join("") : `<p class="muted m0">No scores submitted yet. Tap <b>Start My Turn</b> to set the benchmark!</p>`}
+              <div class="row-h"><h3 class="m0">Daily Study Standings (${today})</h3><small class="muted">Fresh shared set every day</small></div>
+              <div class="chal-players snap-y">
+                ${players.length ? players.map((p, i) => `<div class="chal-p${i === 0 && p.day === today ? " top1" : ""}">
+                  <div class="chal-p-left">
+                    ${rkAvatarHtml(p.photo, p.name || "R", "rk-ava sm")}
+                    <div>
+                      <b>#${i + 1} ${esc(p.name || "Reviewer")}${p.id === pid ? " (You)" : ""}</b>
+                      <small class="muted" style="display:block">${p.day === today ? `Done today · ${fmtDur((p.ms || 0) / 1000)}` : `Last active: ${p.day || "earlier"}`}${p.days ? ` · ${p.days}d total` : ""}</small>
+                    </div>
+                  </div>
+                  <span class="chip sm ${p.day === today ? "ok" : ""}"><b>${p.c}/${p.n}</b> (${pct(p.c, p.n)}%)</span>
+                </div>`).join("") : `<p class="muted m0">No one has completed today's group drill yet. Tap <b>Start Today's Group Drill</b> to kick off today's study session!</p>`}
               </div>
             </section>`;
         }
-        return `<h1>Group Challenge (2–10)</h1>
-          <p class="muted">Play the <b>exact same questions &amp; option order</b> with 2 to 10 friends. Share 1 link — zero heavy servers, auto-clears after 24 hours.</p>
+        const saved = getSavedGroups();
+        const savedHtml = saved.length ? `<section class="card mb12">
+          <div class="row-h"><h3 class="m0">My Study Groups</h3><small class="muted">Tap to open</small></div>
+          <div class="my-groups-strip snap-x">${saved.map((g) => `<button type="button" class="my-group-chip" data-act="chalopen" data-code="${esc(g.code)}"><b>${esc(g.name)}</b><span>${esc(g.code)} · ${esc(Bank.catName(g.cat || "*"))}</span></button>`).join("")}</div>
+        </section>` : "";
+        return `${savedHtml}
           <div class="chal-grid">
             <section class="card">
-              <h3>Create a Room</h3>
+              <h3>Create Your Study Group</h3>
+              <p class="muted" style="font-size:13px;margin-top:0">Study the exact same daily questions with 2 to 10 friends. Fresh shared set every day.</p>
               <form class="itsm-edit-grid" data-submit="chalcreate">
+                <label>Group Name<input id="chalGroup" type="text" required maxlength="36" placeholder="e.g. March 2027 LPT Squad"></label>
                 <label>Your Display Name<input id="chalName" type="text" maxlength="28" value="${esc(chalPlayerName())}" placeholder="e.g. Maria"></label>
-                <label>Category
+                <label>Daily Focus
                   <select id="chalCat">
                     <option value="GenEd">General Education</option>
                     <option value="ProfEd">Professional Education</option>
@@ -3350,23 +3747,35 @@
                   </select>
                 </label>
                 <div class="grid2">
-                  <label>Items<select id="chalN"><option value="10" selected>10 items</option><option value="15">15 items</option></select></label>
-                  <label>Max Players (2–10)<select id="chalMax">${[2, 3, 4, 5, 6, 8, 10].map((m) => `<option value="${m}"${m === 5 ? " selected" : ""}>Up to ${m} players</option>`).join("")}</select></label>
+                  <label>Daily Items<select id="chalN"><option value="10" selected>10 items/day</option><option value="15">15 items/day</option><option value="20">20 items/day</option></select></label>
+                  <label>Max Members<select id="chalMax">${[2, 3, 4, 5, 6, 8, 10].map((m) => `<option value="${m}"${m === 5 ? " selected" : ""}>Up to ${m}</option>`).join("")}</select></label>
                 </div>
-                <button type="submit" class="btn primary mt8">${ico("target", "sm")} Create Room &amp; Get Link</button>
+                <button type="submit" class="btn primary mt8">${ico("target", "sm")} Create Study Group</button>
               </form>
             </section>
             <section class="card">
-              <h3>Join with Code</h3>
-              <p class="muted" style="font-size:13px">Have a 6-character code from a friend? Enter it below to load the exact same question set.</p>
+              <h3>Join a Study Group</h3>
+              <p class="muted" style="font-size:13px;margin-top:0">Enter a 6-character code from your classmate to join their daily drills.</p>
               <form class="itsm-edit-grid" data-submit="chaljoin">
-                <label>Room Code<input id="chalJoinCode" type="text" required maxlength="8" placeholder="e.g. LET4K9" style="text-transform:uppercase;letter-spacing:.1em;font-weight:800"></label>
-                <button type="submit" class="btn tonal mt8">${ico("arrowRight", "sm")} Join Room</button>
+                <label>Group Code<input id="chalJoinCode" type="text" required maxlength="8" placeholder="e.g. LET4K9" style="text-transform:uppercase;letter-spacing:.1em;font-weight:800"></label>
+                <button type="submit" class="btn tonal mt8">${ico("arrowRight", "sm")} Join Group</button>
               </form>
             </section>
           </div>`;
+      }
+      VIEWS.challenge = () => {
+        CHAT.tab = "groups";
+        return VIEWS.chat();
+      };
+      A.chalopen = (el) => {
+        const code = (el.dataset.code || "").toUpperCase();
+        if (!code) return;
+        CHAT.tab = "groups";
+        location.hash = `#/communities?room=${code}`;
+        loadChallengeRoom(code);
       };
       A.chalcreate = async () => {
+        const groupName = ($("#chalGroup")?.value || "").trim().slice(0, 36) || "LET Study Squad";
         const nm = ($("#chalName")?.value || "").trim().slice(0, 28) || "Reviewer";
         lsSet("let_chal_name", nm);
         const cat = $("#chalCat")?.value || "GenEd";
@@ -3375,41 +3784,45 @@
         const pool = Bank.byCat(cat).filter((tp) => !isEngKey(tp.key));
         if (!pool.length) return toast("No topics available.");
         const seed = Math.floor(Math.random() * 1e9) + 1;
-        const topicKeys = seededShuffle(pool.map((x) => x.key), seed).slice(0, Math.min(3, pool.length));
+        const topicKeys = seededShuffle(pool.map((x) => x.key), seed).slice(0, Math.min(4, pool.length));
         const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         const code = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
         const fb = Cloud.fb || (await Cloud.init());
-        if (!fb) return toast("Creating a group room needs internet connection.");
-        if (!Cloud.uid) return toast("Please sign in with Google first to host a group room.");
+        if (!fb) return toast("Creating a study group needs internet connection.");
+        if (!Cloud.uid) return toast("Please sign in with Google first to create a study group.");
         try {
-          const room = { cat, n, seed, topicKeys, maxPlayers, host: nm, hostUid: Cloud.uid, at: Date.now(), players: {} };
+          const room = { groupName, cat, n, seed, topicKeys, maxPlayers, host: nm, hostUid: Cloud.uid, at: Date.now(), players: {} };
           await fb.F.setDoc(fb.F.doc(fb.db, "challenges", code), room);
           CHAL.code = code; CHAL.room = { code, ...room };
-          location.hash = `#/challenge?room=${code}`;
-          toast(`Room ${code} ready! Copy link & invite up to ${maxPlayers} players.`);
+          saveMyGroup(code, groupName, cat);
+          CHAT.tab = "groups";
+          location.hash = `#/communities?room=${code}`;
+          toast(`Study group "${groupName}" (${code}) created!`);
           rerender();
-        } catch (e) { toast("Could not create room: " + (e.code || e.message)); }
+        } catch (e) { toast("Could not create group: " + (e.code || e.message)); }
       };
       A.chaljoin = () => {
         const code = ($("#chalJoinCode")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (code.length < 4) return toast("Enter a valid room code.");
-        location.hash = `#/challenge?room=${code}`;
+        if (code.length < 4) return toast("Enter a valid group code.");
+        CHAT.tab = "groups";
+        location.hash = `#/communities?room=${code}`;
         loadChallengeRoom(code);
       };
       A.chalcopy = (el) => {
-        navigator.clipboard?.writeText(el.dataset.url || location.href).then(() => toast("Invite link copied!")).catch(() => toast("Copy the URL from your address bar."));
+        navigator.clipboard?.writeText(el.dataset.url || location.href).then(() => toast("Group invite link copied!")).catch(() => toast("Copy the URL from your address bar."));
       };
       A.chalrefresh = () => { if (CHAL.code) loadChallengeRoom(CHAL.code); };
-      A.challeave = () => { CHAL.room = null; CHAL.code = ""; location.hash = "#/challenge"; rerender(); };
-      A.chalback = () => { const code = S.run?.chalRoom || CHAL.code; S.run = null; location.hash = code ? `#/challenge?room=${code}` : "#/challenge"; if (code) loadChallengeRoom(code); };
+      A.challeave = () => { CHAL.room = null; CHAL.code = ""; CHAT.tab = "groups"; location.hash = "#/communities"; rerender(); };
+      A.chalback = () => { const code = S.run?.chalRoom || CHAL.code; S.run = null; CHAT.tab = "groups"; location.hash = code ? `#/communities?room=${code}` : "#/communities"; if (code) loadChallengeRoom(code); };
       A.chalplay = async () => {
         const rm = CHAL.room; if (!rm) return;
-        const keys = Array.isArray(rm.topicKeys) && rm.topicKeys.length ? rm.topicKeys : Bank.byCat(rm.cat || "GenEd").filter((tp) => !isEngKey(tp.key)).slice(0, 3).map((x) => x.key);
+        const keys = Array.isArray(rm.topicKeys) && rm.topicKeys.length ? rm.topicKeys : Bank.byCat(rm.cat || "GenEd").filter((tp) => !isEngKey(tp.key)).slice(0, 4).map((x) => x.key);
         const pools = await gather(keys); if (!pools) return;
-        const seed = Number(rm.seed) || 12345;
+        const dayOffset = Number(dayKey().replace(/-/g, "")) || 0;
+        const seed = (Number(rm.seed) || 12345) + dayOffset;
         const all = pools.flat().sort((a, b) => String(a.id).localeCompare(String(b.id)));
         const picked = seededShuffle(all, seed).slice(0, rm.n || 10);
-        if (!picked.length) return toast("No questions found for this room.");
+        if (!picked.length) return toast("No questions found for this group.");
         XT.cross = false;
         const items = picked.map((q, idx) => ({ q, ord: seededShuffle([0, 1, 2, 3], seed + idx * 97 + 13) }));
         S.run = { mode: "challenge", chalRoom: rm.code, items, shufOpts: true, i: 0, res: [], qStart: Date.now(), timer: 0, done: false, flags: {}, survival: false, lives: null };
@@ -3526,6 +3939,24 @@
         window.addEventListener("scroll", onWinScroll, { passive: true });
         if (topBtn) topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
         window.addEventListener("hashchange", () => { setMenu(false); route(); onWinScroll(); });
+        window.addEventListener("error", (ev) => { Cloud.logError(ev?.message || "Script error"); });
+        window.addEventListener("unhandledrejection", (ev) => { Cloud.logError(ev?.reason?.message || String(ev?.reason || "Unhandled promise rejection")); });
+        const DRAFT_IDS = new Set(["chatInp", "repNote", "payRef", "chalGroup", "annInp"]);
+        document.addEventListener("input", (ev) => {
+          const el = ev.target;
+          if (el && DRAFT_IDS.has(el.id)) lsSet("let_draft_" + el.id, el.value);
+        });
+        document.addEventListener("submit", (ev) => {
+          ev.target?.querySelectorAll("input,textarea")?.forEach((el) => { if (DRAFT_IDS.has(el.id)) lsSet("let_draft_" + el.id, ""); });
+        });
+        const origView = view;
+        view = function () {
+          origView();
+          DRAFT_IDS.forEach((id) => {
+            const el = $("#" + id), val = lsGet("let_draft_" + id, "");
+            if (el && !el.value && val) el.value = val;
+          });
+        };
         route();
         onWinScroll();
         Cloud.autoInit();
