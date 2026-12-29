@@ -7,18 +7,18 @@ window.__TARA_ADMIN_LOADED = true;
       function computeQotdLayout(ctx, qText, opts, cardW) {
         const H_BUDGET = 910;
         const qInnerW = cardW - 84;
-        const optTextW = cardW - 142;
-        let qFont = 42, optFont = 34, qPadV = 34, optPadV = 20, optGap = 18, secGap = 28;
+        const optTextW = cardW - 146;
+        let qFont = 66, optFont = 48, qPadV = 50, optPadV = 30, optGap = 26, secGap = 38;
         const measure = () => {
           ctx.font = `800 ${qFont}px Inter, system-ui, sans-serif`;
           const qLines = wrapCanvasLines(ctx, qText, qInnerW);
-          const qLineH = Math.round(qFont * 1.28);
-          const qBoxH = Math.max(146, qLines.length * qLineH + qPadV * 2);
+          const qLineH = Math.round(qFont * 1.26);
+          const qBoxH = Math.max(168, qLines.length * qLineH + qPadV * 2);
           ctx.font = `700 ${optFont}px Inter, system-ui, sans-serif`;
-          const optLineH = Math.round(optFont * 1.26);
+          const optLineH = Math.round(optFont * 1.24);
           const optLayouts = opts.map((txt) => {
             const lines = wrapCanvasLines(ctx, txt, optTextW);
-            const h = Math.max(Math.round(optFont * 2.15), lines.length * optLineH + optPadV * 2);
+            const h = Math.max(Math.round(optFont * 2.2), lines.length * optLineH + optPadV * 2);
             return { lines, h };
           });
           const optSum = optLayouts.reduce((s, o) => s + o.h, 0);
@@ -27,20 +27,33 @@ window.__TARA_ADMIN_LOADED = true;
         };
         let lay = measure();
         let guard = 0;
-        while (lay.totalH > H_BUDGET && guard++ < 48) {
+        while (lay.totalH > H_BUDGET && guard++ < 80) {
           const optTotal = lay.totalH - lay.qBoxH - secGap;
-          if (lay.qBoxH > 340 && qFont > 20) qFont -= 2;
-          else if (optTotal > 510 && optFont > 18) optFont -= 2;
-          else if (qFont > optFont + 4 && qFont > 19) qFont -= 2;
+          if (lay.qBoxH > 360 && qFont > 22) qFont -= 2;
+          else if (optTotal > 520 && optFont > 19) optFont -= 2;
+          else if (qFont > optFont + 6 && qFont > 20) qFont -= 2;
           else if (optFont > 18) optFont -= 1.5;
           else if (qFont > 17) qFont -= 1.5;
           else if (qFont > 15 || optFont > 15) { qFont = Math.max(15, qFont - 1); optFont = Math.max(15, optFont - 1); }
-          if (qPadV > 18) qPadV = Math.max(18, qPadV - 2);
+          if (qPadV > 18) qPadV = Math.max(18, qPadV - 1.5);
           if (optPadV > 11) optPadV = Math.max(11, optPadV - 1);
-          if (optGap > 11) optGap = Math.max(11, optGap - 1);
+          if (optGap > 12) optGap = Math.max(12, optGap - 0.8);
           if (secGap > 18) secGap = Math.max(18, secGap - 1);
           lay = measure();
           if (qFont <= 15 && optFont <= 15 && qPadV <= 18 && optPadV <= 11) break;
+        }
+        // Distribute remaining vertical slack cleanly so short questions never leave a huge empty gap
+        const slack = Math.max(0, H_BUDGET - lay.totalH);
+        if (slack > 20 && lay.optLayouts.length) {
+          const addQ = Math.min(72, Math.round(slack * 0.34));
+          const addOptEach = Math.min(28, Math.floor((slack * 0.46) / lay.optLayouts.length));
+          const addGap = Math.min(12, Math.floor((slack * 0.2) / Math.max(1, lay.optLayouts.length)));
+          lay.qBoxH += addQ;
+          lay.secGap += addGap;
+          lay.optGap += Math.min(8, addGap);
+          lay.optLayouts = lay.optLayouts.map((ol) => ({ ...ol, h: ol.h + addOptEach }));
+          const optSum = lay.optLayouts.reduce((s, o) => s + o.h, 0);
+          lay.totalH = lay.qBoxH + lay.secGap + optSum + Math.max(0, lay.optLayouts.length - 1) * lay.optGap;
         }
         return lay;
       }
@@ -1451,7 +1464,7 @@ window.__TARA_ADMIN_LOADED = true;
                 <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${planChip}<span class="chip sm ${acc === null ? "" : acc < CFG.passingScore ? "bad" : "ok"}">${acc === null ? "—" : acc + "%"}</span></div>
               </div>
               <div class="ad-stu-metrics"><div><b>${joined}</b><span>Signed Up</span></div><div><b>${lastIn}</b><span>Last Login</span></div><div><b>${r.a || 0} · ${r.streak || 0}d</b><span>Items · Streak</span></div></div>
-              <div class="row m0" style="flex-wrap:wrap;gap:6px">
+              <div class="ad-stu-acts">
                 <button class="btn sm tonal" data-act="adstudent" data-uid="${esc(r.id)}">View As</button>
                 <button class="btn sm${on ? " on" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${on ? ico("unlock", "sm") + " Paid" : ico("lock", "sm") + " Unlock"}</button>
                 ${r.email ? `<button class="btn sm" data-act="adresetpw" data-email="${esc(r.email)}" data-uid="${esc(r.id)}">Reset PW</button>` : ""}

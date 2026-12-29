@@ -1205,24 +1205,43 @@
       A.set = (el) => { const p = el.dataset.path.split("."); let o = S.setup; for (let i = 0; i < p.length - 1; i++) o = o[p[i]]; o[p[p.length - 1]] = el.type === "checkbox" ? el.checked : el.dataset.num !== undefined ? Number(el.value) : el.value; savePrefs(); rerender(); };
       A.goal = (el) => { Store.d.dailyGoal = Number(el.value) || 10; Store.save(); rerender(); };
 
-      /* Home: Page 1 = Hero Section Only; Page 2 = Modes + Header + Daily Utilities */
+      /* Home: Page 1 = Hero Section Only; Page 2 = Modes + Interactive QOTD + FAQ */
       VIEWS.home = () => {
         const fcDueN = Object.keys(Store.d.fc || {}).filter(fcDue).length;
         const card = (rt, icon, title, desc) => `<a class="hcard" href="${routeHash(rt)}"><span class="hic">${ico(icon, "lg")}</span><div class="hbody"><b>${t(title)}${rt === "cards" && fcDueN ? ` <span class="chip sm lv">${fcDueN} due</span>` : ""}</b><span>${desc}</span></div></a>`;
-        const posterBtn = Cloud.admin ? `<button class="btn sm accent" data-act="qotdposter">${ico("share", "sm")} Poster</button>` : "";
-        const qotdHtml = XT.qotd
-          ? `<div class="card"><div class="home-utility-head"><h3>Question of the Day</h3><span class="home-utility-tag">Daily</span></div><p class="qtext sm">${esc(XT.qotd.q)}</p><details><summary class="link">Show answer</summary><div class="rat ok"><b>${esc(XT.qotd.o[XT.qotd.a])}</b><p>${esc((XT.qotd.r[XT.qotd.a] || "").replace(/^correct[.:]\s*/i, ""))}</p></div></details>${posterBtn ? `<div class="row m0 mt8">${posterBtn}</div>` : ""}</div>`
-          : `<div class="card"><div class="home-utility-head"><h3>Question of the Day</h3><span class="home-utility-tag">Daily</span></div><p class="muted">One fresh non-major item every day.</p><div class="row m0"><button class="btn primary sm" data-act="qotd">Show today’s question</button>${posterBtn}</div></div>`;        
+        const q = XT.qotd;
+        const picked = typeof XT.qotdPick === "number" ? XT.qotdPick : -1;
+        const qotdHtml = q
+          ? `<div class="card qotd-home-card">
+              <div class="home-utility-head"><h3>Question of the Day</h3><span class="home-utility-tag">Daily</span></div>
+              <p class="qtext sm">${esc(q.q)}</p>
+              <div class="qotd-opts">
+                ${(q.o || []).slice(0, 4).map((opt, idx) => {
+                  const answered = picked >= 0;
+                  const cls = answered ? (idx === q.a ? " ok" : idx === picked ? " bad" : "") : "";
+                  return `<button type="button" class="qotd-opt${cls}" data-act="qotdpick" data-i="${idx}"${answered ? " disabled" : ""}><span class="qotd-ltr">${letter(idx)}</span><span>${esc(opt)}</span></button>`;
+                }).join("")}
+              </div>
+              ${picked >= 0 ? `<div class="rat ${picked === q.a ? "ok" : "bad"} mt12">
+                <b>${picked === q.a ? "✓ Correct!" : `✗ Correct Answer: ${letter(q.a)}. ${esc(q.o[q.a])}`}</b>
+                <p>${esc((q.r?.[q.a] || t("no_rat")).replace(/^correct[.:]\s*/i, ""))}</p>
+                ${q.kw ? `<p class="muted m0" style="font-size:12.5px"><b>Keyword:</b> ${esc(q.kw)}</p>` : ""}
+              </div>` : ""}
+            </div>`
+          : `<div class="card qotd-home-card"><div class="home-utility-head"><h3>Question of the Day</h3><span class="home-utility-tag">Daily</span></div><p class="muted">Answer one fresh LET item every day with instant rationalization.</p><div class="row m0"><button class="btn primary sm" data-act="qotd">Load Today’s Question</button></div></div>`;
+        if (!q && Bank.topics.length && !XT._qotdLoading) { XT._qotdLoading = true; setTimeout(() => A.qotd(), 60); }
+        const topicCnt = new Set(Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).map((tp) => tp.group || tp.label)).size;
         return `
           <section class="home-page1">
             ${CFG.announcement ? `<div class="notice">${ico("megaphone", "sm")}<span>${esc(CFG.announcement)}</span></div>` : ""}
             ${searchBar()}
             <div class="hero">
+              <div class="hero-live-count hero-live-top" data-live-q-count><span class="hero-live-dot"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: topicCnt })}</span></div>
               <h1>${t("hero_title")}</h1>
               <p>${t("hero_sub")}</p>
-              <div class="hero-cta-row">
+              <div class="hero-cta-col">
                 <button type="button" class="getstarted" data-act="getstarted">${t("get_started")} ${ico("arrowDown", "sm")}</button>
-                <div class="hero-live-count" data-live-q-count><span class="hero-live-dot"></span><span>${t("live_questions", { n: Bank.activeTotal().toLocaleString(), t: new Set(Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).map((tp) => tp.group || tp.label)).size })}</span></div>
+                <a class="hero-about-link" href="#/join-now">Get to know what is "Tara-LETs"</a>
               </div>
             </div>
           </section>
@@ -1239,14 +1258,6 @@
               ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
               ${card("cards", "cards", "cards_t", t("card_desc"))}
             </div>
-            <div class="daily-strip mt12">
-              <div><b>Daily 5 &amp; Study Groups</b><span>Play today’s shared 5-item drill (${dayKey()}) or study daily with 2–10 friends.</span></div>
-              <div class="row m0">
-                <button class="btn primary sm" data-act="daily5">${ico("drills", "sm")} Play Daily 5</button>
-                <a class="btn tonal sm" href="${routeHash("challenge")}">${ico("target", "sm")} Study Groups</a>
-                <button class="btn sm" data-act="leaderboard">${ico("trophy", "sm")} Ranks</button>
-              </div>
-            </div>
             <div class="home-utility-row">
               ${qotdHtml}
             </div>
@@ -1255,7 +1266,7 @@
               <div class="faq-list">
                 <details class="faq-item"><summary>Is General Education and Professional Education free?</summary><p>Yes. GenEd and ProfEd practice tests, fast drills, 150-item mock exams, and LOTS flashcards are free with unlimited tries.</p></details>
                 <details class="faq-item"><summary>Can I review offline without mobile data?</summary><p>Yes. Once topics load once, TARA-LETS! caches question banks and your study progress on your device so you can keep drilling offline.</p></details>
-                <details class="faq-item"><summary>How do I unlock English Majorship?</summary><p>Sign in with Google, scan the GCash or Bank QR in your Account menu for the one-time ₱50 access, and submit your payment reference for manual admin approval.</p></details>
+                <details class="faq-item"><summary>How do I unlock English Majorship?</summary><p>Sign in with Google or Email, scan the GCash or Bank QR in your Account menu for the one-time ₱50 access, and submit your payment reference for manual admin approval.</p></details>
                 <details class="faq-item"><summary>Is TARA-LETS! affiliated with PRC?</summary><p>No. TARA-LETS! by Sir JC is an independent LET reviewer built for practice and self-assessment, not an official PRC service.</p></details>
               </div>
             </section>
@@ -2388,7 +2399,26 @@
         setTimeout(() => window.print(), 250);
       };
       A.printback = () => route();
-      A.qotd = async () => { const list = Bank.topics.filter((x) => !isEngKey(x.key)), day = Math.floor(Date.now() / 864e5), tp = list[day % list.length]; if (!tp) return; const qs = await Bank.load(tp.key); XT.qotd = qs[day % qs.length]; view(); };
+      A.qotd = async () => {
+        const list = Bank.topics.filter((x) => !isEngKey(x.key)), day = Math.floor(Date.now() / 864e5), tp = list[day % list.length];
+        if (!tp) { XT._qotdLoading = false; return; }
+        try {
+          const qs = await Bank.load(tp.key);
+          XT.qotd = qs[day % qs.length];
+          XT.qotdPick = -1;
+          if (curRoute() === "home") rerender();
+        } catch (_) {}
+        finally { XT._qotdLoading = false; }
+      };
+      A.qotdpick = (el) => {
+        if (!XT.qotd || (typeof XT.qotdPick === "number" && XT.qotdPick >= 0)) return;
+        const pick = Number(el.dataset.i);
+        XT.qotdPick = pick;
+        const ok = pick === XT.qotd.a;
+        FX.beep(ok);
+        Store.record(XT.qotd, ok, 5000);
+        rerender();
+      };
       async function ensureQotd() {
         if (XT.qotd) return XT.qotd;
         const list = Bank.topics.filter((x) => !isEngKey(x.key));
