@@ -20,11 +20,26 @@ service cloud.firestore {
     }
     match /accessRequests/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow write: if isAdmin() || (signedIn() && request.auth.uid == uid && request.resource.data.status == 'pending');
+      allow write: if isAdmin() || (
+        signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.ref is string
+        && request.resource.data.ref.size() > 0
+        && request.resource.data.ref.size() <= 80
+        && request.resource.data.method is string
+        && request.resource.data.method.size() <= 40
+      );
     }
     match /reports/{id} {
       allow read, update, delete: if isAdmin();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.qid is string
+        && request.resource.data.qid.size() <= 120
+        && request.resource.data.type is string
+        && request.resource.data.type.size() <= 80
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500));
     }
     match /chat/{id} {
       allow read: if signedIn();
@@ -46,13 +61,39 @@ service cloud.firestore {
     }
     match /leaderboard/{uid} {
       allow read: if signedIn();
-      allow write: if signedIn() && request.auth.uid == uid;
+      allow write: if isAdmin() || (
+        signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.xp is number
+        && request.resource.data.a is number
+        && request.resource.data.c is number
+        && request.resource.data.c <= request.resource.data.a
+      );
+    }
+    // 2-10 player group study challenges (1 lightweight doc per room, expires after 24h)
+    match /challenges/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && code.size() >= 4 && code.size() <= 12
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.maxPlayers is number
+        && request.resource.data.maxPlayers >= 2
+        && request.resource.data.maxPlayers <= 10;
+      allow update: if isAdmin() || (
+        signedIn()
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.seed == resource.data.seed
+        && request.resource.data.players.size() <= resource.data.maxPlayers
+      );
+      allow delete: if isAdmin() || (signedIn() && resource.data.hostUid == request.auth.uid);
     }
     match /premium/{id} {
       allow read: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/userAccess/$(request.auth.uid)).data.engMajorUnlocked == true);
       allow write: if isAdmin();
     }
-    // app-wide settings: everyone can read, only admins can change
+    // app-wide settings & admin-awarded badges (config/badges): everyone can read, only admins can change
     match /config/{doc} {
       allow read: if true;
       allow write: if isAdmin();
