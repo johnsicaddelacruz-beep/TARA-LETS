@@ -55,12 +55,12 @@ const browser = await playwright.chromium.launch();
 const failures = [];
 
 try {
-  for (const vp of [{ name: "mobile-375", width: 375, height: 812 }, { name: "desktop-1280", width: 1280, height: 800 }]) {
+  for (const vp of [{ name: "mobile-390", width: 390, height: 844 }, { name: "desktop-1280", width: 1280, height: 800 }]) {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
 
-    for (const hash of ["#/home", "#/fast-drills", "#/my-journey", "#/communities", "#/join-now"]) {
+    for (const hash of ["#/home", "#/practice", "#/fast-drills", "#/mock", "#/true-or-false", "#/mnemonics", "#/flashcards", "#/my-journey", "#/communities", "#/join-now"]) {
       await page.goto(`${base}/${hash}`, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(450);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);

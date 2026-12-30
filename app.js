@@ -1059,7 +1059,12 @@
         let done = 0;
         const slow = inMem ? 0 : setTimeout(() => { loading(t("loading_n", { a: done, b: keys.length })); }, 150);
         try { await Bank.loadMany(keys, (a, b) => { done = a; setLoad(a, b); }); return keys.map((k) => Bank.cache[k]); }
-        catch (_) { toast(t("load_fail")); route(); return null; }
+        catch (e) {
+          if (!navigator.onLine) toast("You are offline. Reconnect or pick a topic already saved on your device.");
+          else { toast(t("load_fail")); Cloud.logError("gather: " + (e?.message || "load failed")); }
+          route();
+          return null;
+        }
         finally { clearTimeout(slow); }
       }
 
@@ -4129,16 +4134,26 @@
           const s = document.createElement("script");
           s.src = "admin.js";
           s.onload = () => resolve();
-          s.onerror = () => { __adminPromise = null; reject(new Error("Could not load admin.js")); };
+          s.onerror = () => {
+            __adminPromise = null;
+            reject(new Error(!navigator.onLine ? "You are offline. Reconnect to open Admin Studio." : "Could not load Admin Studio. Tap Refresh to retry."));
+          };
           document.head.appendChild(s);
         });
         return __adminPromise;
       }
       VIEWS.admin = () => {
         if (!Cloud.admin) return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only.</p></div>`;
-        loadAdmin().then(() => { if (curRoute() === "admin") rerender(); }).catch((e) => toast(e.message));
+        loadAdmin().then(() => { if (curRoute() === "admin") rerender(); }).catch((e) => {
+          toast(e.message);
+          const appEl = $("#app");
+          if (curRoute() === "admin" && appEl) {
+            appEl.innerHTML = `<section class="card center" style="padding:28px 18px;max-width:460px;margin:20px auto"><h2 class="m0">Admin Studio unavailable</h2><p class="muted mt8">${esc(e.message)}</p><div class="row mt12" style="justify-content:center"><button type="button" class="btn primary sm" data-act="adretry">${ico("refresh", "sm")} Retry</button><a class="btn sm" href="#/home">Back to Home</a></div></section>`;
+          }
+        });
         return `<div class="center"><div class="spin"></div><p role="status">Loading Admin Studio…</p></div>`;
       };
+      A.adretry = () => view();
       ["qotdposter", "fbkit", "present", "pptopen", "admute", "adbadge"].forEach((actName) => {
         A[actName] = async (el) => {
           if (!Cloud.admin) return toast("Admins only.");

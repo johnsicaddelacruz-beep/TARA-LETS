@@ -316,7 +316,7 @@ VIEWS.sprint = () => {
 - Test mobile layout at `320px`, `375px`, and `428px` (zero horizontal overflow).
 
 ### Step 7: Bump Service Worker & Verify
-1. Bump `const CACHE = "tara-1.0.XX";` in `sw.js` so PWA users receive the new mode immediately.
+1. Bump `const VERSION = 'tara-1.0.XX';` in `sw.js` so PWA users receive the new mode immediately.
 2. Run the mandatory verification suite:
    ```bash
    node tools/verify-build.mjs
