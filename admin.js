@@ -563,8 +563,8 @@ window.__TARA_ADMIN_LOADED = true;
       A.dlfblogo = () => { if (!Cloud.admin) return toast("Admins only."); downloadCanvasPng(buildFbLogoCanvas(), `tara-lets-fb-logo-1200x1200-${dayKey()}.png`); };
       A.dlfbcover = () => { if (!Cloud.admin) return toast("Admins only."); downloadCanvasPng(buildFbCoverCanvas(), `tara-lets-fb-cover-1640x624-${dayKey()}.png`); };
 
-      /* SECTION 7: ADMIN DASHBOARD (ElaAdmin Shell + Frappe CRM) */
-      const AD = { payments: [], muted: [], blocked: {}, errors: [], logs: [], premium: {}, rows: null, access: {}, crmMeta: {}, requests: [], reports: [], tab: "overview", q: "", sort: "last", page: 0, busy: false, tsvRes: null, crmStage: "all", crmQ: "", crmSel: "", sideOpen: false };
+      /* SECTION 7: ADMIN DASHBOARD */
+      const AD = { payments: [], muted: [], blocked: {}, errors: [], logs: [], premium: {}, rows: null, access: {}, requests: [], reports: [], tab: "overview", q: "", sort: "last", page: 0, busy: false, tsvRes: null };
       async function logAdmin(action, target, detail = "") {
         if (!Cloud.admin || !Cloud.fb) return;
         const entry = { by: Cloud.uid, byEmail: Cloud.user?.email || "", action, target: String(target || "").slice(0, 80), detail: String(detail || "").slice(0, 200), at: Date.now() };
@@ -573,61 +573,33 @@ window.__TARA_ADMIN_LOADED = true;
       }
       VIEWS.admin = () => {
         if (!Cloud.admin) return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only.</p></div>`;
-        const openReq = AD.requests.filter((r) => !AD.access[r.uid || r.id] && (r.status || "pending") === "pending").length;
+        const openReq = AD.requests.filter((r) => !AD.access[r.id] && (r.status || "pending") === "pending").length;
         const openRep = AD.reports.filter((r) => r.status !== "resolved").length;
-        const stuCnt = AD.rows ? AD.rows.length : 0;
+        const stuCnt = AD.rows ? ` (${AD.rows.length})` : "";
         const errCnt = (AD.errors || []).length;
-        const navGroups = [
-          ["Core", [
-            ["overview", "Overview", "home", ""],
-            ["crm", "CRM Pipeline", "target", stuCnt ? String(stuCnt) : ""],
-            ["students", "Students", "study", stuCnt ? String(stuCnt) : ""],
-            ["access", "Majorship Access", "lock", openReq ? String(openReq) : ""],
-          ]],
-          ["Operations", [
-            ["reports", "Reports", "flag", openRep ? String(openRep) : ""],
-            ["errors", "Errors", "alert", errCnt ? String(errCnt) : ""],
-            ["logs", "Audit Log", "clock", ""],
-            ["revenue", "Revenue", "trophy", ""],
-            ["inactive", "Inactive", "hourglass", ""],
-            ["muted", "Muted", "mute", ""],
-          ]],
-          ["Studio & Config", [
-            ["ppt", "Studio & Builders", "sparkles", ""],
-            ["validator", "TSV Validator", "check", ""],
-            ["settings", "Settings", "gear", ""],
-          ]],
-        ];
-        const curLbl = navGroups.flatMap((g) => g[1]).find(([k]) => k === AD.tab)?.[1] || "Overview";
-        const sideNav = navGroups.map(([grp, items]) => `<div class="ela-grp"><div class="ela-grp-t">${grp}</div>${items.map(([k, l, ic, bdg]) => `<button type="button" class="ela-nav-item${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${ico(ic, "sm")}<span>${l}</span>${bdg ? `<b class="ela-bdg${(k === "access" && openReq) || (k === "errors" && errCnt) ? " bad" : ""}">${bdg}</b>` : ""}</button>`).join("")}</div>`).join("");
+        const tabs = [
+          ["overview", "Overview"],
+          ["students", `Students${stuCnt}`],
+          ["access", `Access (${openReq})`],
+          ["reports", `Reports (${openRep})`],
+          ["errors", `Errors (${errCnt})`],
+          ["logs", "Audit Log"],
+          ["revenue", "Revenue"],
+          ["inactive", "Inactive"],
+          ["muted", "Muted"],
+          ["ppt", "Studio"],
+          ["validator", "TSV Validator"],
+          ["settings", "Settings"],
+        ].map(([k, l]) => `<button class="pill${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`).join("");
         if (!AD.rows && !AD.busy && !AD.tried && Cloud.fb) { AD.tried = true; setTimeout(() => A.adload(), 0); }
-        const body = AD.tab === "crm" ? adCrm() : AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "errors" ? adErrors() : AD.tab === "logs" ? adLogs() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
-        const syncedLbl = AD.lastSync ? `Synced ${new Date(AD.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Not synced yet";
-        return `<div class="ela-shell${AD.sideOpen ? " side-open" : ""}">
-          <aside class="ela-side" aria-label="Admin navigation">
-            <div class="ela-brand"><b>TARA-LETS!</b><span>Founder Console</span><button type="button" class="icbtn ela-close" data-act="adside" aria-label="Close sidebar">${ico("x", "sm")}</button></div>
-            <nav class="ela-nav">${sideNav}</nav>
-          </aside>
-          <div class="ela-main">
-            <header class="ela-top">
-              <div class="ela-top-l">
-                <button type="button" class="btn sm ela-menu-btn" data-act="adside" aria-label="Toggle admin menu">${ico("sliders", "sm")} Menu</button>
-                <div><h1 class="ela-title">${esc(curLbl)}</h1><small class="muted">${syncedLbl}</small></div>
-              </div>
-              <div class="row m0">
-                ${openReq ? `<button type="button" class="btn sm bad" data-act="adtab" data-v="access">${openReq} Pending</button>` : ""}
-                <button type="button" class="btn sm primary" data-act="adload" data-force="1"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.busy ? "Syncing…" : "Refresh"}</button>
-              </div>
-            </header>
-            <div class="ela-body">${body}</div>
-          </div>
-        </div>`;
+        const body = AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "errors" ? adErrors() : AD.tab === "logs" ? adLogs() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
+        const syncedLbl = AD.lastSync ? ` · Synced ${new Date(AD.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "";
+        return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Founder console: users, plans, refunds, blocks, errors, feature switches &amp; audit log${syncedLbl}.</p></div><div class="row m0"><button class="btn sm primary" data-act="adload" data-force="1"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.busy ? "Refreshing…" : "Refresh"}</button></div></header><div class="ad-tabs snap-x">${tabs}</div>${body}`;
       };
       const adPpt = () => `<div class="ad-studio-grid">
         <section class="card ad-ppt"><h3>PPT &amp; Video Drills</h3><p class="muted">Build clean drill slides and timed videos directly from the TARA-LETS question bank. Export as PPTX, PDF, PNG ZIP, or video.</p><button class="btn primary" data-act="pptopen" data-tool="ppt">Open PPT Drills</button></section>
-        <section class="card ad-ppt"><h3>Live Class Presentation</h3><p class="muted">Run interactive full-screen questions, True or False, Mnemonics, and flashcards with answer reveal, cross-out, and timers.</p><button class="btn primary" data-act="present">Setup Presentation</button></section>
-        <section class="card ad-ppt"><h3>Mnemonics Builder</h3><p class="muted">Admin-only studio: paste 7-col or 27-col TSVs, configure brand &amp; print options, or launch the full Mnemonic Maker.</p><div class="row m0"><button class="btn primary sm" data-act="mntsv">+ Paste TSV</button><button class="btn sm" data-act="mnopts">Brand &amp; Print Options</button><a class="btn sm" href="tools/mnemonic-maker.html" target="_blank" rel="noopener">Open Mnemonic Maker ↗</a></div></section>
-        <section class="card ad-ppt"><h3>Question of the Day</h3><p class="muted">Generate today’s LOTS QOTD poster PNG with an editable Facebook caption and anti-repeat tracker.</p><button class="btn primary" data-act="qotdposter">${ico("share", "sm")} Open QOTD Maker</button></section>
+        <section class="card ad-ppt"><h3>Live Class Presentation</h3><p class="muted">Run interactive full-screen questions with answer reveal, cross-out, timers, flip flashcards, and mode parity.</p><button class="btn primary" data-act="present">Setup Presentation</button></section>
+        <section class="card ad-ppt"><h3>Question of the Day</h3><p class="muted">Generate today’s QOTD poster PNG with a ready-to-post Facebook caption in Light or Dark theme.</p><button class="btn primary" data-act="qotdposter">${ico("share", "sm")} Open QOTD Maker</button></section>
         <section class="card ad-ppt"><h3>FB Logo &amp; Cover Photo</h3><p class="muted">Create and download the official TARA-LETS! Facebook profile logo and 1640×624 cover photo.</p><button class="btn primary" data-act="fbkit">${ico("download", "sm")} Open Logo &amp; Cover Maker</button></section>
       </div>`;
       window.TARA_ADMIN = () => !!Cloud.admin;
@@ -1096,8 +1068,8 @@ window.__TARA_ADMIN_LOADED = true;
         if (sl) sl.value = 0;
       };
       const prClock = () => `${PR.mode === "mock" ? `${Math.floor(PR.left / 60)}:${String(PR.left % 60).padStart(2, "0")}` : `${PR.left}s`}`;
-      const prScore = () => PR.items.filter((x, i) => PR.ans[i] !== undefined && (PR.mode === "tf" ? PR.ans[i] === (x.tf?.ans ? 1 : 0) : x.ord[PR.ans[i]] === x.q.a)).length;
-      const prModeName = { practice: "Practice", drills: "Fast Drills", mock: "Mock Exam", tf: "True or False", mnemonics: "Mnemonics", cards: "Flashcards" };
+      const prScore = () => PR.items.filter((x, i) => PR.ans[i] !== undefined && x.ord[PR.ans[i]] === x.q.a).length;
+      const prModeName = { practice: "Practice", drills: "Fast Drills", mock: "Mock Exam", cards: "Flashcards" };
       function prMetaHTML(q, curMarkedAns, badgeText, idx, total) {
         const tp = Bank.topic(q.f) || {};
         const catLbl = tp.group || Bank.catName(tp.cat || "") || "";
@@ -1118,9 +1090,9 @@ window.__TARA_ADMIN_LOADED = true;
         el.style.setProperty("--pr-scale", PR.scale || 1);
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
         const answeredN = Object.keys(PR.ans).length;
-        const drills = PR.mode === "drills", isTf = PR.mode === "tf", isMnem = PR.mode === "mnemonics";
+        const drills = PR.mode === "drills";
         const heartsInline = PR.items.length && drills ? `<span class="pr-hearts-inline" title="5/5 Hearts: -1 on wrong, +1 after 3 correct">${"♥".repeat(PR.lives)}${"♡".repeat(Math.max(0, 5 - PR.lives))} ${PR.lives}/5${PR.left ? ` · <em id="prTime" style="font-style:normal">${prClock()}</em>` : ""}${PR.streak ? ` <span class="pr-streak-tag">Streak ${PR.streak}/3</span>` : ""}</span>` : "";
-        const statHtml = PR.items.length ? `<span class="pr-vdiv" aria-hidden="true"></span><span class="pr-session-stat"><b>${prModeName[PR.mode] || "Live"}</b>${PR.mode !== "cards" && !isMnem ? ` · ${prScore()}/${answeredN}` : ""}${heartsInline}</span>` : "";
+        const statHtml = PR.items.length ? `<span class="pr-vdiv" aria-hidden="true"></span><span class="pr-session-stat"><b>${prModeName[PR.mode] || "Live"}</b>${PR.mode !== "cards" ? ` · ${prScore()}/${answeredN}` : ""}${heartsInline}</span>` : "";
         const top = `<header class="pr-top">
           <div class="pr-top-left">
             <div class="pr-brand"><span class="pr-brand-mark">TARA-LETS!</span><span class="pr-brand-by">by Sir JC</span></div>
@@ -1136,24 +1108,6 @@ window.__TARA_ADMIN_LOADED = true;
           </div>
         </header>`;
         if (!PR.items.length) {
-          const modeRow = `<div class="pr-modes" role="group" aria-label="Study mode">${[["practice", "Practice"], ["drills", "Fast drills"], ["mock", "Mock exam"], ["tf", "True or False"], ["mnemonics", "Mnemonics"], ["cards", "Flashcards"]].map(([v, l]) => prBtn("set:mode:" + v, l, PR.mode === v ? "on" : "")).join("")}</div>`;
-          if (isMnem) {
-            if (window.MnemBank && !window.MnemBank.loaded && !window.MnemBank.loading) { window.MnemBank.init().then(() => prDraw()); }
-            const decks = window.MnemBank ? [...window.MnemBank.decks, ...(window.MnemBank.custom?.length ? [{ id: "custom", cat: "GenEd", label: "Custom Pasted Deck", count: window.MnemBank.custom.length }] : [])] : [];
-            PR.mnemDeck = PR.mnemDeck || "*";
-            PR.mnemTheme = PR.mnemTheme || "navy";
-            el.innerHTML = `${top}<div class="pr-body pr-setup"><h1>Setup Live Presentation</h1>
-              ${modeRow}
-              <label>Deck / Topic<select data-prsel="mnemDeck"><option value="*"${PR.mnemDeck === "*" ? " selected" : ""}>All decks (${decks.length})</option>${decks.map((d) => `<option value="${esc(d.id)}"${PR.mnemDeck === d.id ? " selected" : ""}>${esc(d.label)} (${d.count || 0})</option>`).join("")}</select></label>
-              <div class="pr-modes" role="group" aria-label="Slide theme">${[["navy", "Navy Gold"], ["minimal", "Minimal"], ["bw", "B&W"]].map(([v, l]) => prBtn("mnemtheme:" + v, l, PR.mnemTheme === v ? "on" : "")).join("")}</div>
-              <div class="pr-modes">
-                ${prBtn("mnemquiz", PR.mnemQuiz ? "Quiz Me: On" : "Quiz Me: Off", PR.mnemQuiz ? "on" : "")}
-                ${prBtn("togshufopts", PR.shuffleOpts ? "Shuffle Cards: On" : "Shuffle Cards: Off", PR.shuffleOpts ? "on" : "")}
-              </div>
-              ${prBtn("gen", "Start Presentation →", "main pr-start")}</div>`;
-            el.querySelector("[data-prsel='mnemDeck']")?.addEventListener("change", (ev) => { PR.mnemDeck = ev.target.value; });
-            return;
-          }
           const done = prDoneGet(), doneCat = new Set(done.cat || []), doneGrp = new Set(done.grp || []), doneKey = new Set(done.key || []);
           const ansList = prAnsGet();
           const tps = prTopics(), groups = [...new Set(tps.map(prGroup))].sort(azSort);
@@ -1163,17 +1117,17 @@ window.__TARA_ADMIN_LOADED = true;
           const grpList = [["", `Random topics (${Bank.count(tps)})`], ...groups.map((g) => [g, `${g} (${grpCnt(g)})`])];
           const itemOpts = [[10, "10"], [20, "20"], [30, "30"], [50, "50"], [100, "100"], [200, "200"], [300, "300"], [0, "All"]];
           el.innerHTML = `${top}<div class="pr-body pr-setup"><h1>Setup Live Presentation</h1>
-            ${modeRow}
+            <div class="pr-modes" role="group" aria-label="Study mode">${[["practice", "Practice"], ["drills", "Fast drills"], ["mock", "Mock exam"], ["cards", "Flashcards"]].map(([v, l]) => prBtn("set:mode:" + v, l, PR.mode === v ? "on" : "")).join("")}</div>
             ${prPick("cat", "Category", catList, false, doneCat)}
             ${prPick("grps", "Topics", grpList, true, doneGrp)}
             ${subs.length ? prPick("keys", "Subtopics", [["", "All subtopics"], ...subs], true, doneKey) : ""}
-            ${isTf ? "" : `<div class="pr-modes">${PR.mode === "cards" ? `<span class="chip sm lv">LOTS flashcards only</span>` : ["ALL", "LOTS", "HOTS"].map((v) => prBtn("set:lv:" + v, v === "ALL" ? "All levels" : v, PR.lv === v ? "on" : "")).join("")}</div>`}
+            <div class="pr-modes">${PR.mode === "cards" ? `<span class="chip sm lv">LOTS flashcards only</span>` : ["ALL", "LOTS", "HOTS"].map((v) => prBtn("set:lv:" + v, v === "ALL" ? "All levels" : v, PR.lv === v ? "on" : "")).join("")}</div>
             <div class="pr-setup-row">
               <label>Items <select data-prsel="n">${itemOpts.map(([v, l]) => `<option value="${v}"${PR.n === v ? " selected" : ""}>${l} items</option>`).join("")}</select></label>
               ${PR.mode === "drills" ? `<label>Seconds per item <input type="number" data-num="sec" min="5" max="180" value="${PR.sec}"><div class="pr-preset-row">${[15, 30, 45, 60].map((s) => prBtn("sec:" + s, s + "s", PR.sec === s ? "on" : "")).join("")}</div></label>` : ""}
             </div>
             <div class="pr-modes">
-              ${prBtn("togshufopts", isTf ? (PR.shuffleOpts ? "Shuffle Statements: On" : "Shuffle Statements: Off") : PR.mode === "cards" ? (PR.shuffleOpts ? "Shuffle Cards: On" : "Shuffle Cards: Off") : (PR.shuffleOpts ? "Shuffle Options: On" : "Shuffle Options: Off"), PR.shuffleOpts ? "on" : "")}
+              ${prBtn("togshufopts", PR.mode === "cards" ? (PR.shuffleOpts ? "Shuffle Cards: On" : "Shuffle Cards: Off") : (PR.shuffleOpts ? "Shuffle Options: On" : "Shuffle Options: Off"), PR.shuffleOpts ? "on" : "")}
               ${prBtn("markdone", "Mark Selected Done")}
               ${prBtn("toghidedone", PR.hideDone ? "Skip Done: On" : "Skip Done: Off", PR.hideDone ? "on" : "")}
               ${prBtn("resetdone", `Reset Done (${doneCat.size + doneGrp.size + doneKey.size})`)}
@@ -1186,10 +1140,10 @@ window.__TARA_ADMIN_LOADED = true;
           return;
         }
         const end = PR.i >= PR.items.length, it = PR.items[PR.i], cards = PR.mode === "cards", mock = PR.mode === "mock";
-        const ansSet = new Set(prAnsGet()), curMarkedAns = !!(it && it.q && ansSet.has(it.q.id));
-        const isMathSci = !end && !isMnem && !!it?.q && prIsMathSci(it.q);
+        const ansSet = new Set(prAnsGet()), curMarkedAns = !!(it && ansSet.has(it.q.id));
+        const isMathSci = !end && !!it && prIsMathSci(it.q);
         const isDocked = isMathSci && PR.showCalc && PR.calc.dock && !PR.calc.max && window.innerWidth > 820;
-        const hasMarks = !!(it?.q && Object.keys(PR.marks[it.q.id] || {}).length > 0);
+        const hasMarks = !!(it && Object.keys(PR.marks[it.q.id] || {}).length > 0);
 
         const navFooter = end
           ? `<nav class="pr-stage-nav" aria-label="Summary navigation"><div class="pr-nav-row1 two"><button type="button" class="pr-nav-btn pr-back" data-pr="prev">← Review Last</button><button type="button" class="pr-nav-btn pr-next" data-pr="new">New Set →</button></div></nav>`
@@ -1199,36 +1153,17 @@ window.__TARA_ADMIN_LOADED = true;
                 <button type="button" class="pr-nav-btn pr-skip" data-pr="skip">Skip</button>
                 <button type="button" class="pr-nav-btn pr-next" data-pr="next">${PR.i === PR.items.length - 1 ? "Finish →" : "Next →"}</button>
               </div>
-              ${mock || (isMnem && !PR.mnemQuiz) ? "" : `<button type="button" class="pr-nav-btn pr-reveal" data-pr="show">${PR_SVG.eye} ${isMnem ? (PR.show ? "Hide Meaning" : "Reveal Meaning") : cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Reveal Answer")}</button>`}
+              ${mock ? "" : `<button type="button" class="pr-nav-btn pr-reveal" data-pr="show">${PR_SVG.eye} ${cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Reveal Answer")}</button>`}
             </nav>`;
 
         let stageHtml;
         if (end) {
           const finalPct = pct(prScore(), PR.items.length);
           stageHtml = `<section class="pr-stage pr-summary-stage"><div class="pr-stage-content">
-            <span class="pr-meta-tag${finalPct >= CFG.passingScore ? " ok" : ""}">${cards || isMnem ? "Deck Complete" : finalPct >= CFG.passingScore ? "Passed" : "Session Summary"}</span>
-            <h1>${isMnem ? "All Mnemonic Slides Reviewed!" : cards ? "All Flashcards Reviewed!" : drills && PR.lives === 0 ? `Out of Lives · ${prScore()} / ${PR.items.length} (${finalPct}%)` : `Final Score: ${prScore()} / ${PR.items.length} (${finalPct}%)`}</h1>
-            <div class="pr-note-box"><b style="font-size:13.5px">Session Recap &amp; Progress</b><div class="pr-modes">${isMnem ? "" : prBtn("recappng", "Download Recap PNG", "main")}${isMnem ? prBtn("new", "Change Deck", "main") : `${prBtn("marksetdone", "Mark Set as Done")}${prBtn("resetdone", "Reset All Done")}`}</div></div>
-            ${cards || isMnem ? "" : `<p class="pr-why">Green = correct pick · Red = missed. Tap any item number to review on screen.</p><div class="pr-key">${PR.items.map((x, i) => prBtn("go:" + i, isTf ? `${i + 1}. ${x.tf?.ans ? "T" : "F"}` : `${i + 1}. ${"ABCD"[x.ord.indexOf(x.q.a)]}`, PR.ans[i] === undefined ? "" : (isTf ? PR.ans[i] === (x.tf?.ans ? 1 : 0) : x.ord[PR.ans[i]] === x.q.a) ? "ok" : "bad")).join("")}</div>`}
-          </div>${navFooter}</section>`;
-        } else if (isMnem) {
-          stageHtml = `<section class="pr-stage"><div class="pr-stage-content">
-            <div class="pr-stage-meta"><div class="pr-meta-left"><span class="pr-meta-cat">${esc(it.deckLabel || "Mnemonics")}</span>${it.chapter ? `<span class="pr-meta-sep" aria-hidden="true">›</span><span class="pr-meta-sub">${esc(it.chapter)}</span>` : ""}</div><div class="pr-meta-count"><em>Slide ${PR.i + 1}</em><span>${PR.i + 1} / ${PR.items.length}</span></div></div>
-            <div class="mnem-canvas-wrap"><canvas id="prMnemCanvas" class="mnem-canvas"></canvas></div>
-          </div>${navFooter}</section>`;
-        } else if (isTf) {
-          const tf = it.tf, mn = it.q.mnemonic;
-          const memTip = mn && (mn.mnemonic || mn.expansion) ? `<p class="pr-why"><b>Memory Tip (${esc(mn.mnemonic || "")}):</b> ${esc(mn.expansion || "").replace(/\*\*/g, "")}${mn.cue ? ` — ${esc(mn.cue)}` : ""}</p>` : "";
-          const tCls = ["pr-opt-unit", PR.pick === 1 ? "pick" : "", PR.show && tf.ans === true ? "ok" : PR.show && PR.pick === 1 ? "bad" : ""].filter(Boolean).join(" ");
-          const fCls = ["pr-opt-unit", PR.pick === 0 ? "pick" : "", PR.show && tf.ans === false ? "ok" : PR.show && PR.pick === 0 ? "bad" : ""].filter(Boolean).join(" ");
-          stageHtml = `<section class="pr-stage"><div class="pr-stage-content">
-            ${prMetaHTML(it.q, curMarkedAns, "TF " + (PR.i + 1), PR.i, PR.items.length)}
-            <h1 id="prQHead" class="pr-qhead${PR.brush ? " brush-on" : ""}" title="Right-click &amp; drag words to ${PR.pen === "ul" ? "underline" : "highlight"}">${prRenderWords(tf.stmt, it.q.id)}</h1>
-            <div class="pr-opts pr-tf-opts">
-              <div class="${tCls}"><button type="button" class="pr-opt-main" data-pr="p:1"><span class="pr-opt-ltr">T</span><span class="pr-opt-txt">TRUE</span></button></div>
-              <div class="${fCls}"><button type="button" class="pr-opt-main" data-pr="p:0"><span class="pr-opt-ltr">F</span><span class="pr-opt-txt">FALSE</span></button></div>
-            </div>
-            ${PR.show ? `<div class="pr-why-box"><div class="pr-why-head">${PR_SVG.check} <b>Correct Answer: ${tf.ans ? "TRUE" : "FALSE"}</b></div>${tf.rat ? `<p class="pr-why">${esc(tf.rat)}</p>` : ""}${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}${memTip}</div>` : ""}
+            <span class="pr-meta-tag${finalPct >= CFG.passingScore ? " ok" : ""}">${cards ? "Deck Complete" : finalPct >= CFG.passingScore ? "Passed" : "Session Summary"}</span>
+            <h1>${cards ? "All Flashcards Reviewed!" : drills && PR.lives === 0 ? `Out of Lives · ${prScore()} / ${PR.items.length} (${finalPct}%)` : `Final Score: ${prScore()} / ${PR.items.length} (${finalPct}%)`}</h1>
+            <div class="pr-note-box"><b style="font-size:13.5px">Session Recap &amp; Progress</b><div class="pr-modes">${prBtn("recappng", "Download Recap PNG", "main")}${prBtn("marksetdone", "Mark Set as Done")}${prBtn("resetdone", "Reset All Done")}</div></div>
+            ${cards ? "" : `<p class="pr-why">Green = correct pick · Red = missed. Tap any item number to review on screen.</p><div class="pr-key">${PR.items.map((x, i) => prBtn("go:" + i, `${i + 1}. ${"ABCD"[x.ord.indexOf(x.q.a)]}`, PR.ans[i] === undefined ? "" : x.ord[PR.ans[i]] === x.q.a ? "ok" : "bad")).join("")}</div>`}
           </div>${navFooter}</section>`;
         } else if (mock && PR.grid) {
           stageHtml = `<section class="pr-stage"><div class="pr-stage-content">
@@ -1273,14 +1208,14 @@ window.__TARA_ADMIN_LOADED = true;
           </div>${navFooter}</section>`;
         }
 
-        const savedQNote = !end && it?.q ? (prNotesGet()[it.q.id] || "") : "";
+        const savedQNote = !end && it ? (prNotesGet()[it.q.id] || "") : "";
         const padHtml = !end && PR.showPad && it ? `<div class="pr-note-box">
           <div class="pr-note-head">
             <b>Notes &amp; Formula Scratchpad</b>
             ${isMathSci ? `<button type="button" class="pr-tool-btn" data-pr="calc" aria-pressed="${PR.showCalc}">${PR_SVG.calc} ${PR.showCalc ? "Hide Sci Calc" : "Scientific Calculator"}</button>` : ""}
           </div>
           <div class="grid2">
-            ${it.q ? `<label>Question Note (saved for this item)<textarea id="prQNote" placeholder="Add presenter note or explanation…" oninput="prSaveNote('${esc(it.q.id)}',this.value)">${esc(savedQNote)}</textarea></label>` : ""}
+            <label>Question Note (saved for this item)<textarea id="prQNote" placeholder="Add presenter note or explanation…" oninput="prSaveNote('${esc(it.q.id)}',this.value)">${esc(savedQNote)}</textarea></label>
             <label>Formula / Scratchpad Notepad<textarea id="prPad" placeholder="Write formulas, steps, or solutions live on screen…" oninput="prSavePad(this.value)">${esc(PR.pad)}</textarea></label>
           </div>
         </div>` : "";
@@ -1288,24 +1223,12 @@ window.__TARA_ADMIN_LOADED = true;
         const drillsMobStrip = !end && drills ? `<div class="pr-drills-strip"><span>${"♥".repeat(PR.lives)}${"♡".repeat(Math.max(0, 5 - PR.lives))} ${PR.lives}/5 Lives${PR.streak ? ` · Streak ${PR.streak}/3` : ""}</span><button type="button" class="pr-tool-btn" data-pr="pause" style="min-height:28px;padding:2px 9px;font-size:12px">${PR.paused ? PR_SVG.play : PR_SVG.pause} <em id="prTimeMob" style="font-style:normal">${prClock()}</em></button></div>` : "";
         const mockTimerCard = !end && mock ? `<div class="pr-mock-timer"><div><span>Mock Exam Time Remaining</span><br><b id="prTime">${prClock()}</b></div><button type="button" class="pr-exit-btn" data-pr="pause" style="border-color:rgba(255,255,255,0.24);background:rgba(255,255,255,0.1);color:#fff">${PR.paused ? PR_SVG.play : PR_SVG.pause} ${PR.paused ? "Resume" : "Pause"}</button></div>` : "";
 
-        const footerDock = end ? "" : isMnem
-          ? `<footer class="pr-bottom"><div class="pr-tools" role="toolbar" aria-label="Mnemonics presenter tools">
-              <div class="pr-tool-grp" role="group" aria-label="Theme">
-                ${[["navy", "Navy Gold"], ["minimal", "Minimal"], ["bw", "B&W"]].map(([v, l]) => `<button type="button" class="pr-tool-btn" data-pr="mnemtheme:${v}" aria-pressed="${PR.mnemTheme === v}">${l}</button>`).join("")}
-              </div>
-              <span class="pr-tool-sep" role="separator" aria-orientation="vertical"></span>
-              <div class="pr-tool-grp" role="group" aria-label="Controls">
-                <button type="button" class="pr-tool-btn" data-pr="mnemquiz" aria-pressed="${!!PR.mnemQuiz}">Quiz Me</button>
-                <button type="button" class="pr-tool-btn" data-pr="pad" aria-pressed="${PR.showPad}">${PR_SVG.note} Notepad</button>
-                <button type="button" class="pr-tool-btn" data-pr="new">Change Deck</button>
-              </div>
-            </div></footer>`
-          : `<footer class="pr-bottom"><div class="pr-tools" role="toolbar" aria-label="Presenter tools">
+        const footerDock = end ? "" : `<footer class="pr-bottom"><div class="pr-tools" role="toolbar" aria-label="Presenter tools">
           ${!cards ? `<div class="pr-tool-grp" role="group" aria-label="Annotate">
             <button type="button" class="pr-tool-btn pen-hl${!PR.brush && PR.pen === "hl" ? " pen-ready" : ""}" data-pr="pen:hl" aria-pressed="${PR.brush === "hl"}" title="Click to toggle Highlight brush · Right-click &amp; drag question anytime">${PR_SVG.hl} Highlight</button>
             <button type="button" class="pr-tool-btn pen-ul${!PR.brush && PR.pen === "ul" ? " pen-ready" : ""}" data-pr="pen:ul" aria-pressed="${PR.brush === "ul"}" title="Click to toggle Underline brush · Right-click &amp; drag question anytime">${PR_SVG.ul} Underline</button>
             <button type="button" class="pr-tool-btn pen-clr" data-pr="pen:clear" title="Clear question marks"${hasMarks ? "" : " hidden"}>${PR_SVG.x}</button>
-            ${isTf ? "" : `<button type="button" class="pr-tool-btn" data-pr="xmode" aria-pressed="${PR.crossMode}" title="Toggle option cross-out mode">${PR_SVG.scissors} Cross-out</button>`}
+            <button type="button" class="pr-tool-btn" data-pr="xmode" aria-pressed="${PR.crossMode}" title="Toggle option cross-out mode">${PR_SVG.scissors} Cross-out</button>
           </div><span class="pr-tool-sep" role="separator" aria-orientation="vertical"></span>` : ""}
           <div class="pr-tool-grp" role="group" aria-label="Solve">
             <button type="button" class="pr-tool-btn" data-pr="pad" aria-pressed="${PR.showPad}">${PR_SVG.note} Notepad</button>
@@ -1330,11 +1253,7 @@ window.__TARA_ADMIN_LOADED = true;
           </div>
           ${footerDock}
           ${isMathSci && PR.showCalc && !isDocked ? prCalcHTML(false) : ""}`;
-        if (!end && isMnem && window.renderMnemCanvas) {
-          const cv = el.querySelector("#prMnemCanvas");
-          if (cv) window.renderMnemCanvas(cv, PR.items, PR.i, { view: "single", theme: PR.mnemTheme || "navy", quizMe: !!PR.mnemQuiz, revealed: !!PR.show, ratio: "card" });
-        }
-        if (!end && !cards && !isMnem && !(mock && PR.grid) && it?.q) prWireQMark(el.querySelector("#prQHead"), it.q.id);
+        if (!end && !cards && !(mock && PR.grid) && it) prWireQMark(el.querySelector("#prQHead"), it.q.id);
         if (isMathSci && PR.showCalc) prCalcWire(el);
       }
       function prRun() {
@@ -1355,14 +1274,6 @@ window.__TARA_ADMIN_LOADED = true;
         prDraw();
       }
       async function prGenerate() {
-        if (PR.mode === "mnemonics") {
-          prEl().querySelector(".pr-body").innerHTML = skelHTML("Loading mnemonics…");
-          const cards = window.MnemBank ? await window.MnemBank.loadFiltered("*", PR.mnemDeck || "*", "*", "") : [];
-          if (!cards.length) { toast("No mnemonic cards found."); return prDraw(); }
-          PR.items = PR.shuffleOpts ? shuffle(cards) : cards.slice();
-          PR.ans = {}; PR.flag = {}; PR.marks = {}; PR.show = false; PR.showPad = false; PR.showCalc = false;
-          return prGo(0);
-        }
         const done = prDoneGet(), doneCat = new Set(done.cat || []), doneGrp = new Set(done.grp || []), doneKey = new Set(done.key || []);
         const ansSet = new Set(prAnsGet());
         let tps = prTopics().filter((x) => !PR.grps.length || PR.grps.includes(prGroup(x)));
@@ -1375,31 +1286,24 @@ window.__TARA_ADMIN_LOADED = true;
         prEl().querySelector(".pr-body").innerHTML = skelHTML("Loading questions…");
         try {
           await Bank.loadMany(keys);
-          const lv = PR.mode === "cards" ? "LOTS" : PR.mode === "tf" ? "ALL" : PR.lv;
+          const lv = PR.mode === "cards" ? "LOTS" : PR.lv;
           let pool = keys.flatMap((k) => Bank.cache[k] || []).filter((q) => lv === "ALL" || q.lv === lv);
-          if (PR.mode === "tf") {
-            const nativeTf = pool.filter((q) => q.tf && q.tf.stmt);
-            if (nativeTf.length) pool = nativeTf;
-          }
           if (PR.hideDone) {
             const unans = pool.filter((q) => !ansSet.has(q.id));
             if (unans.length) pool = unans;
           }
-          const qs = ((PR.mode === "cards" || PR.mode === "tf") && !PR.shuffleOpts ? pool.slice() : shuffle(pool)).slice(0, needN);
+          const qs = (PR.mode === "cards" && !PR.shuffleOpts ? pool.slice() : shuffle(pool)).slice(0, needN);
           if (!qs.length) { toast("No questions match. Change the topic or reset Done."); return prDraw(); }
-          PR.items = PR.mode === "tf" ? qs.map((q) => ({ q, tf: getTfObj(q), ord: [0, 1] })) : qs.map((q) => makeItem(q, PR.shuffleOpts));
-          PR.usedKeys = keys; PR.ans = {}; PR.flag = {}; PR.marks = {}; PR.brush = null; PR.paused = false; PR.left = 0; PR.lives = 5; PR.streak = 0; PR.crossMode = false; PR.showPad = false; PR.showCalc = false; PR.calc.min = false; PR.calc.max = false;
+          PR.items = qs.map((q) => makeItem(q, PR.shuffleOpts)); PR.usedKeys = keys; PR.ans = {}; PR.flag = {}; PR.marks = {}; PR.brush = null; PR.paused = false; PR.left = 0; PR.lives = 5; PR.streak = 0; PR.crossMode = false; PR.showPad = false; PR.showCalc = false; PR.calc.min = false; PR.calc.max = false;
           if (PR.mode === "mock") { PR.left = Math.round(CFG.mock.minutes * 60 * qs.length / CFG.mock.items); prRun(); }
           prGo(0);
         } catch (_) { toast("Couldn't load questions. Check your connection and try again."); prDraw(); }
       }
       function prAct(v) {
         const [cmd, a, ...rest] = v.split(":");
-        if (cmd === "mnemtheme") { PR.mnemTheme = a || "navy"; return prDraw(); }
-        if (cmd === "mnemquiz") { PR.mnemQuiz = !PR.mnemQuiz; PR.show = false; return prDraw(); }
         if (cmd === "pen") {
           const it = PR.items[PR.i];
-          if (a === "clear") { if (it?.q) delete PR.marks[it.q.id]; return prDraw(); }
+          if (a === "clear") { if (it) delete PR.marks[it.q.id]; return prDraw(); }
           PR.pen = a;
           PR.brush = PR.brush === a ? null : a;
           return prDraw();
@@ -1407,7 +1311,7 @@ window.__TARA_ADMIN_LOADED = true;
         if (cmd === "set") {
           PR[a] = rest.join(":");
           if (a === "cat") { PR.grps = []; PR.keys = []; PR.q.grps = ""; PR.q.keys = ""; }
-          if (a === "mode") PR.n = { practice: 20, drills: 10, mock: 150, tf: 20, mnemonics: 20, cards: 20 }[PR.mode] || 20;
+          if (a === "mode") PR.n = { practice: 20, drills: 10, mock: 150, cards: 20 }[PR.mode];
           const top = prEl().querySelector(".pr-body").scrollTop; prDraw(); prEl().querySelector(".pr-body").scrollTop = top; return;
         }
         if (cmd === "tog") {
@@ -1476,7 +1380,6 @@ window.__TARA_ADMIN_LOADED = true;
         }
         if (cmd === "p") {
           const k = Number(a);
-          if (PR.mode === "tf") { PR.pick = k; PR.ans[PR.i] = k; PR.show = true; return prDraw(); }
           if (PR.crossMode) { PR.x[k] = !PR.x[k]; if (PR.pick === k) { PR.pick = null; delete PR.ans[PR.i]; } return prDraw(); }
           const firstTry = PR.ans[PR.i] === undefined;
           PR.pick = k; PR.ans[PR.i] = k; delete PR.x[k];
@@ -1566,13 +1469,9 @@ window.__TARA_ADMIN_LOADED = true;
         if (e.key === "?") { e.preventDefault(); return prAct("kbhelp"); }
         if (!PR.items.length) return;
         const k = e.key.toLowerCase();
-        if (PR.mode === "tf" && PR.i < PR.items.length) {
-          if (k === "t" || k === "1") { e.preventDefault(); return prAct("p:1"); }
-          if (k === "f" || k === "2") { e.preventDefault(); return prAct("p:0"); }
-        }
-        if (k === "x" && PR.mode !== "cards" && PR.mode !== "tf" && PR.mode !== "mnemonics" && PR.i < PR.items.length) { e.preventDefault(); return prAct("xmode"); }
+        if (k === "x" && PR.mode !== "cards" && PR.i < PR.items.length) { e.preventDefault(); return prAct("xmode"); }
         const optIdx = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "abcd".indexOf(k);
-        if (optIdx >= 0 && PR.mode !== "cards" && PR.mode !== "tf" && PR.mode !== "mnemonics" && PR.i < PR.items.length) { e.preventDefault(); return prAct("p:" + optIdx); }
+        if (optIdx >= 0 && PR.mode !== "cards" && PR.i < PR.items.length) { e.preventDefault(); return prAct("p:" + optIdx); }
         const v = { ArrowRight: "next", PageDown: "next", ArrowLeft: "prev", PageUp: "prev", " ": "show" }[e.key];
         if (v) { e.preventDefault(); prAct(v); }
       }
@@ -1592,8 +1491,7 @@ window.__TARA_ADMIN_LOADED = true;
         document.body.appendChild(el); document.body.style.overflow = "hidden"; document.addEventListener("keydown", prKey);
         PR.items = []; prDraw();
       };
-      A.adside = () => { AD.sideOpen = !AD.sideOpen; rerender(); };
-      A.adtab = (el) => { AD.tab = el.dataset.v; AD.sideOpen = false; rerender(); if ((AD.tab === "access" || AD.tab === "crm") && AD.rows && !AD.accBusy) A.adcheckreq(); };
+      A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); };
       /* Reads a whole collection in pages, so nothing is cut off */
       async function fetchAll(name, ...filters) {
         const { F, db } = Cloud.fb, out = [];
@@ -1658,16 +1556,12 @@ window.__TARA_ADMIN_LOADED = true;
               if (!cur.createdAt && patch.createdAt) cur.createdAt = patch.createdAt;
             }
           };
-          reqs.forEach((r) => upsert(r.uid || r.id, { name: r.name, email: r.email, last: r.at || 0, createdAt: r.at || 0 }));
+          reqs.forEach((r) => upsert(r.id, { name: r.name, email: r.email, last: r.at || 0, createdAt: r.at || 0 }));
           pays.forEach((p) => upsert(p.id, { name: p.name, email: p.email, last: p.at || 0, createdAt: p.at || 0 }));
           lbRows.forEach((l) => upsert(l.id, { name: l.name, a: l.a || 0, c: l.c || 0, streak: l.streak || 0 }));
           acc.forEach((a) => upsert(a.id, { last: a.updatedAt || 0 }));
           AD.rows = [...byId.values()];
-          AD.access = {}; AD.crmMeta = {};
-          acc.forEach((d) => {
-            AD.access[d.id] = !!d.engMajorUnlocked;
-            if (d.crmStage || d.crmNote || d.crmUpdatedAt) AD.crmMeta[d.id] = { stage: d.crmStage || "", note: d.crmNote || "", at: d.crmUpdatedAt || d.updatedAt || 0 };
-          });
+          AD.access = {}; acc.forEach((d) => { AD.access[d.id] = !!d.engMajorUnlocked; });
           AD.blocked = {}; blks.forEach((b) => { AD.blocked[b.id] = b; });
           AD.requests = reqs.sort((a, b) => (b.at || 0) - (a.at || 0));
           AD.reports = reps.sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -1842,148 +1736,27 @@ window.__TARA_ADMIN_LOADED = true;
         } catch (e) { toast("Could not save badge: " + (e.code || e.message)); }
       };
 
-      /* Frappe CRM-inspired Pipeline inside Admin (backed by userAccess, accessRequests & payments) */
-      const CRM_STAGES = ["New", "Contacted", "Requested Access", "Approved", "Converted"];
-      const crmStageOf = (uid, req, pay) => {
-        const meta = AD.crmMeta?.[uid];
-        if (meta?.stage && CRM_STAGES.includes(meta.stage)) return meta.stage;
-        if (pay && pay.status !== "refunded") return "Converted";
-        if (AD.access[uid]) return "Approved";
-        if (req && (req.status || "pending") === "pending") return "Requested Access";
-        return "New";
-      };
-      const crmBuildList = () => {
-        const reqMap = new Map(); AD.requests.forEach((r) => reqMap.set(r.uid || r.id, r));
-        const payMap = new Map(); AD.payments.forEach((p) => payMap.set(p.id, p));
-        return (AD.rows || []).map((r) => {
-          const req = reqMap.get(r.id) || null, pay = payMap.get(r.id) || null, meta = AD.crmMeta?.[r.id] || {};
-          const stage = crmStageOf(r.id, req, pay);
-          return { ...r, req, pay, stage, note: meta.note || "", crmAt: meta.at || pay?.at || req?.at || r.lastLogin || r.last || 0 };
-        }).sort((a, b) => (b.crmAt || 0) - (a.crmAt || 0));
-      };
-      const adCrmTableHTML = (all) => {
-        const f = AD.crmStage || "all", q = (AD.crmQ || "").trim().toLowerCase();
-        const rows = all.filter((x) => {
-          if (f !== "all" && x.stage !== f) return false;
-          if (!q) return true;
-          return [x.name, x.email, x.id, x.stage, x.note, x.req?.ref, x.pay?.ref].join(" ").toLowerCase().includes(q);
-        });
-        if (!rows.length) return `<p class="muted center" style="padding:18px 0">No matching leads in this stage.</p>`;
-        return `<div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Student / Lead</th><th>Stage</th><th>Activity</th><th>Payment / Ref</th><th>Updated</th></tr></thead><tbody>${rows.slice(0, 100).map((x) => {
-          const stCls = x.stage === "Converted" || x.stage === "Approved" ? "ok" : x.stage === "Requested Access" ? "bad" : "";
-          const refTxt = x.pay?.ref ? `${esc(x.pay.method || "Paid")} · ${esc(x.pay.ref)}` : x.req?.ref ? `${esc(x.req.method || "Req")} · ${esc(x.req.ref)}` : "—";
-          return `<tr class="${AD.crmSel === x.id ? "sel" : ""}" data-act="adcrmsel" data-uid="${esc(x.id)}">
-            <td><b>${esc(x.name || "Unnamed")}</b><small class="muted">${esc(x.email || x.id)}</small>${x.note ? `<small class="crm-note-preview">${esc(x.note.slice(0, 60))}</small>` : ""}</td>
-            <td><span class="chip sm ${stCls}">${esc(x.stage)}</span></td>
-            <td>${x.a || 0} Qs · ${pct(x.c || 0, x.a || 0)}%</td>
-            <td><small>${refTxt}</small></td>
-            <td><small class="muted">${x.crmAt ? new Date(x.crmAt).toLocaleDateString() : "—"}</small></td>
-          </tr>`;
-        }).join("")}</tbody></table></div>${capNote(rows.length)}`;
-      };
-      const adCrm = () => {
-        if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
-        const all = crmBuildList();
-        const cnt = Object.fromEntries(CRM_STAGES.map((s) => [s, all.filter((x) => x.stage === s).length]));
-        const selRow = AD.crmSel ? all.find((x) => x.id === AD.crmSel) : null;
-        const f = AD.crmStage || "all";
-        return `<div class="ad-kpi crm-kpi">${CRM_STAGES.map((s) => `<button type="button" class="crm-stage-card${f === s ? " on" : ""}" data-act="adcrmstage" data-v="${esc(s)}"><b>${cnt[s]}</b><span>${esc(s)}</span></button>`).join("")}</div>
-          <div class="crm-layout">
-            <section class="card crm-list-card">
-              <div class="ad-panel-h">
-                <h3>Student &amp; Lead Pipeline (${all.length})</h3>
-                <div class="row m0">
-                  <button type="button" class="btn sm${f === "all" ? " primary" : ""}" data-act="adcrmstage" data-v="all">All (${all.length})</button>
-                  <button type="button" class="btn sm tonal" data-act="adcheckreq"${AD.accBusy ? " disabled" : ""}>${ico("refresh", "sm")} Sync Requests</button>
-                </div>
-              </div>
-              <input type="search" class="subtopic-search" oninput="adCrmSearch(this)" value="${esc(AD.crmQ || "")}" placeholder="Search lead name, email, UID, ref no., or note…" autocomplete="off">
-              <div id="adCrmWrap">${adCrmTableHTML(all)}</div>
-            </section>
-            ${selRow ? `<aside class="crm-drawer" aria-label="Lead details">
-              <div class="row-h"><div><h3 class="m0">${esc(selRow.name || "Unnamed")}</h3><small class="muted">${esc(selRow.email || "")}</small></div><button type="button" class="icbtn" data-act="adcrmclose" aria-label="Close drawer">${ico("x", "sm")}</button></div>
-              <div class="crm-meta-row"><code>${esc(selRow.id)}</code><span class="chip sm ${AD.access[selRow.id] ? "ok" : ""}">${AD.access[selRow.id] ? "EngMajor Unlocked" : "Free Tier"}</span></div>
-              <div class="ad-stu-metrics"><div><b>${selRow.a || 0}</b><span>Answered</span></div><div><b>${pct(selRow.c || 0, selRow.a || 0)}%</b><span>Accuracy</span></div><div><b>${selRow.streak || 0}d</b><span>Streak</span></div></div>
-              ${selRow.req ? `<div class="rat mb8"><b>Access Request (${esc(selRow.req.status || "pending")})</b><p class="m0">${esc(selRow.req.method || "GCash")} · Ref: <code>${esc(selRow.req.ref || "—")}</code></p></div>` : ""}
-              ${selRow.pay ? `<div class="rat ok mb8"><b>Payment Recorded (${peso(selRow.pay.amount)})</b><p class="m0">${esc(selRow.pay.method || "")} · Ref: <code>${esc(selRow.pay.ref || "—")}</code></p></div>` : ""}
-              <form class="crm-form" data-submit="adcrmsave" data-uid="${esc(selRow.id)}">
-                <label>Pipeline Stage<select name="stage">${CRM_STAGES.map((s) => `<option value="${esc(s)}"${sel(selRow.stage, s)}>${esc(s)}</option>`).join("")}</select></label>
-                <label>Admin Notes<textarea name="note" rows="3" maxlength="500" placeholder="Add follow-up notes, Messenger thread status, or payment details…">${esc(selRow.note || "")}</textarea></label>
-                <button type="submit" class="btn primary big">Save Stage &amp; Note</button>
-              </form>
-              <div class="row m0 mt8">
-                ${!AD.access[selRow.id] ? `<button type="button" class="btn sm tonal" data-act="adapprove" data-uid="${esc(selRow.id)}">Approve &amp; Unlock</button>` : `<button type="button" class="btn sm bad" data-act="adtoggle" data-uid="${esc(selRow.id)}">Revoke Access</button>`}
-                <button type="button" class="btn sm" data-act="adnudge" data-uid="${esc(selRow.id)}" data-name="${esc(selRow.name || "Student")}">Send Nudge</button>
-              </div>
-            </aside>` : ""}
-          </div>`;
-      };
-      window.adCrmSearch = (inp) => { AD.crmQ = inp.value; const w = $("#adCrmWrap"); if (w) w.innerHTML = adCrmTableHTML(crmBuildList()); };
-      A.adcrmstage = (el) => { AD.crmStage = el.dataset.v || "all"; rerender(); };
-      A.adcrmsel = (el) => { AD.crmSel = el.dataset.uid || ""; rerender(); };
-      A.adcrmclose = () => { AD.crmSel = ""; rerender(); };
-      A.adcrmsave = async (form) => {
-        const uid = form.dataset.uid;
-        const stage = form.elements.stage?.value || "New";
-        const note = (form.elements.note?.value || "").trim().slice(0, 500);
-        if (!uid || !Cloud.fb) return;
-        try {
-          const { F, db } = Cloud.fb;
-          await F.setDoc(F.doc(db, "userAccess", uid), { crmStage: stage, crmNote: note, crmUpdatedAt: Date.now(), crmBy: Cloud.uid }, { merge: true });
-          AD.crmMeta[uid] = { stage, note, at: Date.now() };
-          await logAdmin("crm_update", uid, `Stage: ${stage}${note ? " · " + note.slice(0, 80) : ""}`);
-          toast(`Saved CRM stage (${stage}).`);
-          rerender();
-        } catch (e) { toast("Could not save CRM update: " + (e.code || e.message)); }
-      };
-
-      /* #16 Faster Access Requests: Live Checker + Status Filters + Instant Search + Duplicate Ref Warning + Reject */
-      A.adcheckreq = async () => {
-        if (!Cloud.fb) return toast("Firebase not initialized.");
-        AD.accBusy = true; AD.accErr = ""; rerender();
-        try {
-          const [acc, reqs, pays] = await Promise.all([
-            fetchAll("userAccess"),
-            fetchAll("accessRequests"),
-            fetchAll("payments").catch(() => AD.payments || []),
-          ]);
-          AD.access = {}; AD.crmMeta = {};
-          acc.forEach((d) => {
-            AD.access[d.id] = !!d.engMajorUnlocked;
-            if (d.crmStage || d.crmNote || d.crmUpdatedAt) AD.crmMeta[d.id] = { stage: d.crmStage || "", note: d.crmNote || "", at: d.crmUpdatedAt || d.updatedAt || 0 };
-          });
-          AD.requests = reqs.sort((a, b) => (b.at || 0) - (a.at || 0));
-          AD.payments = pays;
-          toast(`Checked: ${AD.requests.length} total request(s).`);
-        } catch (e) {
-          AD.accErr = `Could not load access requests (${e.code || e.message}). Ensure firestore.rules is published and your UID is in the admins collection.`;
-          toast(AD.accErr);
-        } finally {
-          AD.accBusy = false; rerender();
-        }
-      };
+      /* #16 Faster Access Requests: Status Filters + Instant Ref/Name/Email Search + Duplicate Ref Warning + Reject */
       const adAccessListHTML = () => {
         const f = AD.af || "pending", q = (AD.aq || "").trim().toLowerCase();
-        const uidOf = (r) => r.uid || r.id;
-        const statusOf = (r) => AD.access[uidOf(r)] ? "approved" : (r.status || "pending");
+        const statusOf = (r) => AD.access[r.id] ? "approved" : (r.status || "pending");
         const list = [...AD.requests].filter((r) => {
           if (f !== "all" && statusOf(r) !== f) return false;
           if (!q) return true;
-          return [r.name, r.email, uidOf(r), r.id, r.ref, r.method].join(" ").toLowerCase().includes(q);
+          return [r.name, r.email, r.id, r.ref, r.method].join(" ").toLowerCase().includes(q);
         }).sort((x, y) => (y.at || 0) - (x.at || 0));
         return list.length ? `<div class="ad-stu-grid">${list.slice(0, 100).map((r) => {
-          const uid = uidOf(r);
-          const unlocked = !!AD.access[uid], recorded = AD.payments.some((p) => p.id === uid), st = statusOf(r);
+          const unlocked = !!AD.access[r.id], recorded = AD.payments.some((p) => p.id === r.id), st = statusOf(r);
           return `<article class="ad-stu-card">
             <div class="ad-stu-top">
-              <div class="ad-stu-id"><b>${esc(r.name || "Unnamed")}</b><small>${esc(r.email || "")}</small><small><code>${esc(uid)}</code></small></div>
+              <div class="ad-stu-id"><b>${esc(r.name || "Unnamed")}</b><small>${esc(r.email || "")}</small><small><code>${esc(r.id)}</code></small></div>
               <span class="chip sm ${unlocked ? "ok" : st === "rejected" ? "bad" : ""}">${unlocked ? "Unlocked" : esc(st)}</span>
             </div>
-            <div class="muted" style="font-size:12.5px"><b>${esc(r.method || "GCash")}</b> · Ref: <code>${esc(r.ref || "—")}</code> ${r.at ? `· ${new Date(r.at).toLocaleDateString()}` : ""} ${reused(r.ref) ? `<span class="chip sm bad">Duplicate ref!</span>` : ""}</div>
+            <div class="muted" style="font-size:12.5px"><b>${esc(r.method || "GCash")}</b> · Ref: <code>${esc(r.ref || "—")}</code> ${reused(r.ref) ? `<span class="chip sm bad">Duplicate ref!</span>` : ""}</div>
             <div class="row m0">
-              ${!unlocked || !recorded ? `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(uid)}">${unlocked ? "Record Payment" : "Approve & Unlock"}</button>` : `<span class="chip sm ok">Approved &amp; Recorded</span>`}
-              <button class="btn sm${unlocked ? " bad" : ""}" data-act="adtoggle" data-uid="${esc(uid)}">${unlocked ? "Revoke" : "Quick Unlock"}</button>
-              ${!unlocked && st !== "rejected" ? `<button class="btn sm bad" data-act="adreject" data-uid="${esc(uid)}">Reject</button>` : ""}
+              ${!unlocked || !recorded ? `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(r.id)}">${unlocked ? "Record Payment" : "Approve & Unlock"}</button>` : `<span class="chip sm ok">Approved &amp; Recorded</span>`}
+              <button class="btn sm${unlocked ? " bad" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${unlocked ? "Revoke" : "Quick Unlock"}</button>
+              ${!unlocked && st !== "rejected" ? `<button class="btn sm bad" data-act="adreject" data-uid="${esc(r.id)}">Reject</button>` : ""}
             </div>
           </article>`;
         }).join("")}</div>` : `<p class="muted center">No matching ${f === "all" ? "" : f + " "}requests.</p>`;
@@ -1998,14 +1771,14 @@ window.__TARA_ADMIN_LOADED = true;
         if (!confirm("Mark this access request as rejected?")) return;
         try {
           await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "accessRequests", uid), { status: "rejected", rejectedAt: Date.now(), rejectedBy: Cloud.uid }, { merge: true });
-          AD.requests = AD.requests.map((r) => ((r.uid || r.id) === uid ? { ...r, status: "rejected" } : r));
+          AD.requests = AD.requests.map((r) => (r.id === uid ? { ...r, status: "rejected" } : r));
           toast("Request marked as rejected."); rerender();
         } catch (e) { toast("Could not update: " + (e.code || e.message)); }
       };
       const adAccess = () => {
         if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
         const f = AD.af || "pending";
-        const statusOf = (r) => AD.access[r.uid || r.id] ? "approved" : (r.status || "pending");
+        const statusOf = (r) => AD.access[r.id] ? "approved" : (r.status || "pending");
         const cnt = {
           pending: AD.requests.filter((r) => statusOf(r) === "pending").length,
           approved: AD.requests.filter((r) => statusOf(r) === "approved").length,
@@ -2014,14 +1787,7 @@ window.__TARA_ADMIN_LOADED = true;
         };
         return `<section class="card"><h3>Manual Unlock by UID</h3><form class="row m0" data-submit="adunlockuid"><input id="adUidInp" type="text" style="flex:1;margin:0" placeholder="Paste student UID…"><button class="btn primary sm" type="submit">Unlock EngMajor</button></form></section>
           <section class="card">
-            <div class="ad-panel-h">
-              <h3>Payment / Access Requests (${AD.requests.length})</h3>
-              <div class="row m0">
-                <span class="chip sm ${cnt.pending ? "bad" : "ok"}">${cnt.pending} pending</span>
-                <button type="button" class="btn sm tonal" data-act="adcheckreq"${AD.accBusy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.accBusy ? "Checking…" : "Check New Requests"}</button>
-              </div>
-            </div>
-            ${AD.accErr ? `<div class="rat bad mb8">${esc(AD.accErr)}</div>` : ""}
+            <div class="ad-panel-h"><h3>Payment / Access Requests (${AD.requests.length})</h3><span class="chip sm ${cnt.pending ? "bad" : "ok"}">${cnt.pending} pending</span></div>
             <div class="ad-toolbar" style="margin-bottom:10px">
               <div class="pills m0">${[["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["all", "All"]].map(([v, l]) => `<button type="button" class="pill${f === v ? " on" : ""}" data-act="adaccf" data-v="${v}">${l} <span class="ad-count">${cnt[v]}</span></button>`).join("")}</div>
               <input type="search" style="flex:1;min-width:190px;margin:0" oninput="adAccSearch(this)" value="${esc(AD.aq || "")}" placeholder="Search ref no., name, email, or UID…" autocomplete="off">
@@ -2088,34 +1854,18 @@ window.__TARA_ADMIN_LOADED = true;
             ${res.warnings.length ? `<div class="rat"><b>Warnings (${res.warnings.length})</b><ul>${res.warnings.slice(0, 30).map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}` : ""}</section>`;
       };
 
-      const adErrListHTML = () => {
-        const q = (AD.eq || "").trim().toLowerCase();
-        const list = (AD.errors || []).filter((e) => !q || [e.msg, e.route, e.name, e.email, e.uid].join(" ").toLowerCase().includes(q));
-        return list.length ? `<div class="scroll-box snap-y mt8">${list.map((e) => `<div class="rowl">
+      const adErrors = () => {
+        const list = AD.errors || [];
+        return `<section class="card">
+          <div class="row-h"><h3 class="m0">Client Error Log (${list.length})</h3><small class="muted">Every JS error &amp; who hit it</small></div>
+          ${list.length ? `<div class="scroll-box snap-y mt8">${list.map((e) => `<div class="rowl">
             <div style="min-width:0;flex:1">
               <b style="color:var(--bad,#dc2626);word-break:break-word">${esc(e.msg || "Unknown error")}</b>
               <div class="muted" style="font-size:12px">${esc(e.name || e.email || e.uid || "User")} · <code>${esc(e.route || "#/home")}</code> · ${e.at ? new Date(e.at).toLocaleString() : ""}</div>
             </div>
             <button type="button" class="btn sm" data-act="aderrdel" data-id="${esc(e.id)}">Clear</button>
-          </div>`).join("")}</div>` : `<div class="empty-state"><p>${q ? "No error logs match your filter." : "No client errors recorded. Everything is running smoothly!"}</p></div>`;
-      };
-      window.adErrSearch = (inp) => { AD.eq = inp.value; const w = $("#adErrWrap"); if (w) w.innerHTML = adErrListHTML(); };
-      const adErrors = () => {
-        const list = AD.errors || [];
-        return `<section class="card">
-          <div class="row-h"><h3 class="m0">Client Error Log (${list.length})</h3><div class="row m0"><small class="muted">Live browser JS errors</small>${list.length ? `<button type="button" class="btn sm bad" data-act="aderrclearall">Clear All</button>` : ""}</div></div>
-          ${list.length ? `<input type="search" class="subtopic-search mt8" oninput="adErrSearch(this)" value="${esc(AD.eq || "")}" placeholder="Search error message, route, or user…" autocomplete="off">` : ""}
-          <div id="adErrWrap">${adErrListHTML()}</div>
+          </div>`).join("")}</div>` : `<div class="empty-state"><p>No client errors recorded. Everything is running smoothly!</p></div>`}
         </section>`;
-      };
-      A.aderrclearall = async () => {
-        const list = [...(AD.errors || [])];
-        if (!list.length || !confirm(`Clear all ${list.length} error log entries?`)) return;
-        AD.errors = []; rerender();
-        try {
-          await Promise.all(list.map((e) => Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "errors", e.id))));
-          toast("All error logs cleared.");
-        } catch (_) { AD.errors = list; rerender(); toast("Could not clear all error logs."); }
       };
 
       const adLogs = () => {
