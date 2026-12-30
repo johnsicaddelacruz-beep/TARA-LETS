@@ -2657,6 +2657,13 @@ html.is-join-now .top,html.is-join-now #app,html.is-join-now nav,html.is-join-no
   .progressbar > i{transition:none}
 }
 
+/* v1.0.73: Fix hcard-badge overlap on Home carousel + full-width My Journey .jtabs on desktop */
+.hcard .hic{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 10px !important;min-height:80px}
+.hcard-badge{position:static !important;transform:none !important;left:auto !important;top:auto !important}
+.home-modes-col .hcards-nav{margin:0 0 6px}
+.jtabs .pill{flex:1 0 auto;justify-content:center;text-align:center}
+
+
 
 
 

@@ -1922,13 +1922,42 @@
           ctx.font = `600 ${Math.round(22 * s)}px Inter, system-ui, sans-serif`;
           ctx.fillText("Press Space / Enter or tap Reveal to show expansion", midX, cy + boxH * 0.68);
         } else {
-          // Pre-wrap expansion tokens into centered lines
-          const rawTokens = String(card.expansion || "").split(/(\*\*[^*]+\*\*)/g).filter(Boolean).flatMap((part) => {
+          // Pre-wrap expansion into balanced centered rows (respecting • bullet boundaries)
+          const tokSeg = (str) => String(str || "").split(/(\*\*[^*]+\*\*)/g).filter(Boolean).flatMap((part) => {
             const hi = part.startsWith("**") && part.endsWith("**");
             const clean = hi ? part.slice(2, -2) : part;
             return clean.split(/(\s+)/).filter(Boolean).map((t) => ({ t, hi }));
           });
+          const rawStr = String(card.expansion || "");
+          const bullets = rawStr.includes("•") ? rawStr.split(/\s*•\s*/).map((b) => b.trim()).filter(Boolean) : null;
           const buildExpLines = (px) => {
+            const measureTks = (tks) => {
+              let w = 0;
+              const out = tks.map((tk) => {
+                ctx.font = `${tk.hi ? 900 : 700} ${px}px Inter, system-ui, sans-serif`;
+                const tw = ctx.measureText(tk.t).width; w += tw;
+                return { ...tk, w: tw };
+              });
+              return { tks: out, w };
+            };
+            if (bullets && bullets.length >= 2) {
+              const sep = measureTks([{ t: "  •  ", hi: false }]);
+              const lines = [];
+              let curTks = [], curW = 0;
+              for (const b of bullets) {
+                const seg = measureTks(tokSeg(b));
+                if (curTks.length && curW + sep.w + seg.w > cw) {
+                  lines.push({ tks: curTks, w: curW });
+                  curTks = [...seg.tks]; curW = seg.w;
+                } else {
+                  if (curTks.length) { curTks.push(...sep.tks); curW += sep.w; }
+                  curTks.push(...seg.tks); curW += seg.w;
+                }
+              }
+              if (curTks.length) lines.push({ tks: curTks, w: curW });
+              if (lines.every((l) => l.w <= cw)) return lines;
+            }
+            const rawTokens = tokSeg(rawStr);
             const lines = [];
             let cur = [], curW = 0;
             for (const tk of rawTokens) {
@@ -1951,7 +1980,7 @@
             expPx -= Math.max(2, Math.round(2 * s));
             expLines = buildExpLines(expPx);
           }
-          const expLh = Math.round(expPx * 1.46);
+          const expLh = Math.round(expPx * 1.48);
           ctx.textAlign = "left";
           for (const ln of expLines.slice(0, 4)) {
             let lx = midX - ln.w / 2;
@@ -1971,9 +2000,9 @@
             cy += expLh;
           }
           ctx.textAlign = "center";
-          cy += 12 * s;
+          cy += 18 * s;
           if (card.description) {
-            let descPx = Math.round(24 * s * qs);
+            let descPx = Math.round(25 * s * qs);
             let descLines = wrap(card.description, cw, `500 ${descPx}px Inter, system-ui, sans-serif`);
             while (descPx > Math.round(16 * s) && descLines.length > 2) {
               descPx -= Math.max(2, Math.round(2 * s));
@@ -1983,20 +2012,21 @@
             for (const ln of descLines.slice(0, 2)) {
               if (cy + descPx > availBottom - 70 * s) break;
               ctx.fillText(ln, midX, cy + descPx * 0.5);
-              cy += Math.round(descPx * 1.32);
+              cy += Math.round(descPx * 1.34);
             }
-            cy += 10 * s;
+            cy += 16 * s;
           }
           if (card.cue) {
-            let cuePx = Math.round(22 * s * qs);
+            let cuePx = Math.round(23 * s * qs);
             let cueLines = wrap("Sir JC Exam Cue: " + card.cue, cw - 40 * s, `700 ${cuePx}px Inter, system-ui, sans-serif`);
             while (cuePx > Math.round(15 * s) && cueLines.length > 2) {
               cuePx -= Math.max(2, Math.round(2 * s));
               cueLines = wrap("Sir JC Exam Cue: " + card.cue, cw - 40 * s, `700 ${cuePx}px Inter, system-ui, sans-serif`);
             }
             cueLines = cueLines.slice(0, 2);
-            const ch = cueLines.length * Math.round(cuePx * 1.32) + 24 * s;
-            const cueY = Math.max(cy, availBottom - ch);
+            const ch = cueLines.length * Math.round(cuePx * 1.32) + 28 * s;
+            const slack = Math.max(0, availBottom - ch - cy);
+            const cueY = cy + Math.min(44 * s, slack * 0.5);
             ctx.fillStyle = th.cueBg;
             ctx.beginPath(); ctx.roundRect(cx, cueY, cw, ch, 14 * s); ctx.fill();
             ctx.fillStyle = themeKey === "navy" ? "#FDE047" : th.accent;
@@ -4677,8 +4707,8 @@
       });
 
       window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; chrome(); });
-      window.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (S.mock) mSave(); Cloud.flush(); } });
-      window.addEventListener("beforeunload", (e) => { if (S.mock && !S.mock.paused) { mSave(); e.preventDefault(); e.returnValue = ""; } });
+      window.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (S.mock && !S.mock.paused) S.mock.left = mLeft(); Cloud.flush(); } });
+      window.addEventListener("beforeunload", (e) => { if (S.mock && !S.mock.paused) { S.mock.left = mLeft(); e.preventDefault(); e.returnValue = ""; } });
       window.addEventListener("storage", (e) => { if (e.key === "let_theme") applyTheme(lsGet("let_theme", null)); });
       window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (!lsGet("let_theme", null)) applyTheme(null); });
 
