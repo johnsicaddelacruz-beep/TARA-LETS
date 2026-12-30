@@ -61,8 +61,6 @@
           practice_t: "Practice Test", practice_d: "Answer questions and read the rationale right after each item.",
           drills_t: "Fast Drills", drills_d: "Quick {min}–{max} item sets. Random or selected subtopics.",
           mock_t: "Mock Exam", mock_d: "{n} items, timed, {p}% to pass.",
-          tf_t: "True or False", tf_d: "Judge high-yield LET statements fast and catch common exam traps.",
-          mnem_t: "Mnemonics", mnem_d: "Visual memory hooks, full-screen slides, and printable study sheets.",
           cards_t: "Flashcards", cards_d: "LOTS-only cards. Flip to see the answer and keyword.",
           prog_t: "My Journey", category: "Category", topics: "Topics", select_all: "Select all", clear: "Clear",
           items: "Items", timer: "Timer per item", off: "Off", sec: "{n} sec", start: "Start",
@@ -123,8 +121,6 @@
           practice_t: "Practice Test", practice_d: "Sagutan ang mga tanong at basahin agad ang rationale pagkatapos ng bawat aytem.",
           drills_t: "Mabilisang Drills", drills_d: "Mabilis na set ng {min}–{max} aytem. Random o piling paksa.",
           mock_t: "Mock Exam", mock_d: "{n} aytem, may oras, {p}% para pumasa.",
-          tf_t: "Tama o Mali", tf_d: "Mabilisang pagsusuri ng mga pahayag para matukoy ang mga exam trap.",
-          mnem_t: "Mnemonics", mnem_d: "Mga memory hook, full-screen slides, at printable na reviewer.",
           cards_t: "Flashcards", cards_d: "Mga LOTS card lang. I-flip para makita ang sagot at keyword.",
           prog_t: "Aking Paglalakbay", category: "Kategorya", topics: "Mga paksa", select_all: "Piliin lahat", clear: "Alisin",
           items: "Bilang ng aytem", timer: "Timer bawat aytem", off: "Wala", sec: "{n} seg", start: "Simulan",
@@ -477,18 +473,14 @@
         const L = ["a", "b", "c", "d"];
         const ix = {
           q: find(/^question/), kw: find(/^(keyword|formula)/), lv: find(/^(cognitive|level)/), sub: find(/^(subject|topic)$/),
-          ans: find(/^correct answer$/, /^answer$/, /^correct$/), cardFront: find(/^flashcard\s*front\b/), hint: find(/^(hint|clue)/), cardBack: find(/^flashcard\s*back\b/),
+          ans: find(/^correct answer$/, /^answer$/, /^correct$/), cardFront: find(/^flashcard front$/), hint: find(/^(hint|clue)/), cardBack: find(/^flashcard back$/),
           o: L.map((l) => find(new RegExp("^option\\s*" + l + "\\b"))),
           r: L.map((l) => find(new RegExp("^rationale.*\\b" + l + "\\b"))),
-          mSub: find(/^sub$/), mChap: find(/^chapter$/), mTitle: find(/^title$/), mMnem: find(/^mnemonic$/),
-          mExp: find(/^expansion$/), mDesc: find(/^description$/), mCue: find(/^cue$/),
-          tfStmt: find(/^tf\s*statement$/), tfAns: find(/^tf\s*answer$/), tfRat: find(/^tf\s*rationale$/),
         };
         if (ix.q < 0) out.errors.push('Missing "Question" column');
         ix.o.forEach((v, i) => { if (v < 0) out.errors.push('Missing "Option ' + L[i].toUpperCase() + '" column'); });
         if (out.errors.length) return out;
         const seen = new Set();
-        const unescQ = (s) => String(s || "").replace(/\\"/g, '"').trim();
         for (let n = 1; n < rows.length; n++) {
           const r = rows[n], g = (i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : "");
           const rawQ = g(ix.q), o = ix.o.map(g), ra = ix.r.map(g);
@@ -504,40 +496,11 @@
           let id = f + "." + h32(rawQ.toLowerCase().replace(/\s+/g, " "));
           if (seen.has(id)) { out.warnings.push("Row " + n + ": duplicate question"); id += "_" + n; }
           seen.add(id);
-          const mMnem = unescQ(g(ix.mMnem)), mTitle = unescQ(g(ix.mTitle)), mExp = unescQ(g(ix.mExp));
-          const mnemonic = (mMnem || (mTitle && mExp)) ? {
-            sub: unescQ(g(ix.mSub)), chapter: unescQ(g(ix.mChap)), title: mTitle || kw || f,
-            mnemonic: mMnem, expansion: mExp, description: unescQ(g(ix.mDesc)), cue: unescQ(g(ix.mCue)),
-          } : null;
-          const tfStmt = unescQ(g(ix.tfStmt)), tfAnsRaw = g(ix.tfAns).toUpperCase();
-          const tf = tfStmt && (tfAnsRaw === "TRUE" || tfAnsRaw === "FALSE")
-            ? { stmt: tfStmt, ans: tfAnsRaw === "TRUE", rat: unescQ(g(ix.tfRat)) || (ra[a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim() }
-            : null;
-          const item = { id, f, n, q, kw, hint: g(ix.hint), cardFront, cardBack, lv: lvl(g(ix.lv)), sub: g(ix.sub), o, r: ra, a, fixed: o.some((x) => FIXED.test(x)) };
-          if (mnemonic) item.mnemonic = mnemonic;
-          if (tf) item.tf = tf;
-          out.qs.push(item);
+          out.qs.push({ id, f, n, q, kw, hint: g(ix.hint), cardFront, cardBack, lv: lvl(g(ix.lv)), sub: g(ix.sub), o, r: ra, a, fixed: o.some((x) => FIXED.test(x)) });
         }
         return out;
       }
       const makeItem = (q, shufOpts = true) => ({ q, ord: (!shufOpts || q.fixed) ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]) });
-      function getTfObj(q) {
-        if (q?.tf?.stmt) return q.tf;
-        const makeTrue = Math.random() >= 0.5;
-        const wrongIdxs = [0, 1, 2, 3].filter((i) => i !== q.a && q.o[i]);
-        const pickIdx = makeTrue ? q.a : (wrongIdxs[Math.floor(Math.random() * wrongIdxs.length)] ?? q.a);
-        const isTrue = pickIdx === q.a;
-        const stem = String(q.q || "").replace(/\s+/g, " ").trim();
-        const ansText = String(q.o[pickIdx] || "").trim();
-        const cleanRat = (txt) => String(txt || "").replace(/^\s*(correct|incorrect|wrong|tama|mali|tumpak)\s*[.:!-]\s*/i, "").trim();
-        let stmt;
-        if (/_{2,}/.test(stem)) stmt = stem.replace(/_{2,}/g, ansText);
-        else stmt = `${stem.replace(/[?]+$/, "")} — ${ansText}.`;
-        const rat = isTrue
-          ? (cleanRat(q.r?.[q.a]) || `True. "${q.o[q.a]}" is the correct answer.`)
-          : `False. The correct answer is "${q.o[q.a]}". ${cleanRat(q.r?.[q.a]) || cleanRat(q.r?.[pickIdx])}`.trim();
-        return { stmt, ans: isTrue, rat, auto: true };
-      }
 
       const Bank = {
         topics: [], cache: {}, cachedKeys: new Set(), fixes: {}, version: "v1",
@@ -816,9 +779,8 @@
         _errCount: 0,
         logError(msg) {
           if (this._errCount >= 3 || !this.uid || !this.fb) return;
-          const text = String(msg || "Unknown error").slice(0, 300);
-          if (/ResizeObserver loop|^Script error\.?$|chrome-extension:|moz-extension:/i.test(text)) return;
           this._errCount++;
+          const text = String(msg || "Unknown error").slice(0, 300);
           this.fb.F.addDoc(this.fb.F.collection(this.fb.db, "errors"), {
             uid: this.uid,
             name: (this.user?.name || "").slice(0, 40),
@@ -891,15 +853,13 @@
           practice: { cat: "*", mode: "random", topics: [], groups: [], subQuery: "", n: 20, lv: "ALL", shuffleOpts: true },
           drills: { cat: "*", mode: "random", topics: [], groups: [], subQuery: "", n: 10, timer: 0, lv: "ALL", survival: false, shuffleOpts: true },
           mock: { cat: "*", shuffleOpts: true },
-          tf: { cat: "*", mode: "random", topics: [], groups: [], subQuery: "", n: 20, shuffleOpts: true },
-          mnemonics: { cat: "*", deck: "*", sub: "*", query: "" },
           cards: { pool: "all", cat: "*", topics: [], groups: [], subQuery: "", n: 20, unknown: false, shuffleOpts: true },
         },
-        run: null, mock: null, mockRes: null, cards: null, tfRun: null, mnemRun: null, gridOpen: false, gridFilter: "all", filter: "all", showReview: false, showFlag: false,
+        run: null, mock: null, mockRes: null, cards: null, gridOpen: false, gridFilter: "all", filter: "all", showReview: false, showFlag: false,
         search: { cat: "*", topic: "*", query: "", results: null, ms: 0, offline: false },
         savedFilter: "all", savedQuery: "",
         jtab: "overview",
-        modeStep: { practice: false, drills: false, mock: false, tf: false, mnemonics: false, cards: false },
+        modeStep: { practice: false, drills: false, mock: false, cards: false },
         focusMode: !!lsGet("let_study_focus", false),
       };
       const VIEWS = {}, A = {};
@@ -914,10 +874,6 @@
         practice: "practice-test",
         drills: "fast-drills",
         mock: "mock-exam",
-        tf: "true-or-false",
-        tfrun: "tfrun",
-        mnemonics: "mnemonics",
-        mnemrun: "mnemrun",
         cards: "flashcards",
         search: "search-questions",
         saved: "saved-notes",
@@ -982,7 +938,7 @@
         savePrefs();
       };
       const searchBar = () => `<form class="home-search" data-submit="homeSearch" role="search"><label class="sr-only" for="homeQuestionSearch">${t("search_questions")}</label><svg class="search-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="homeQuestionSearch" type="search" data-chg="searchchange" data-field="query" data-search-query value="${esc(S.search.query)}" placeholder="${t("search_hint")}" autocomplete="off"><button class="btn primary sm" type="submit">${t("search_action")}</button></form>`;
-      const modeTabs = (cur) => `<div class="pills modetabs snap-x">${[["practice", "practice_t"], ["drills", "drills_t"], ["mock", "mock_t"], ["tf", "tf_t"], ["mnemonics", "mnem_t"], ["cards", "cards_t"]].map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="${routeHash(r)}">${t(k)}</a>`).join("")}</div>${cur === "search" ? "" : searchBar()}`;
+      const modeTabs = (cur) => `<div class="pills modetabs snap-x">${[["practice", "practice_t"], ["drills", "drills_t"], ["mock", "mock_t"], ["cards", "cards_t"]].map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="${routeHash(r)}">${t(k)}</a>`).join("")}</div>${cur === "search" ? "" : searchBar()}`;
       const modeSteps = (items) => `<div class="steps-strip snap-x" aria-label="How this mode works">${items.map(([title, desc], i) => `<div class="step-card"><span class="step-num">${i + 1}</span><div class="step-body"><b>${esc(title)}</b><span>${esc(desc)}</span></div></div>`).join("")}</div>`;
       const navbar = (a) => `<div class="navbar"><button class="btn" data-act="${a.back}"${a.noBack ? " disabled" : ""}>${ico("arrowLeft", "sm")} ${t("back")}</button><button class="btn primary" data-act="${a.skip}">${t("skip")}</button><button class="btn${a.flagged ? " on" : ""}" aria-pressed="${!!a.flagged}" data-act="${a.flag}">${ico("flag", "sm")} ${t("flag")}</button></div>`;
       const shufBtn = (act) => `<button class="icbtn" data-act="${act}" aria-label="${t("shuffle")}" title="${t("shuffle")}">${ico("shuffle", "sm")}</button>`;
@@ -1026,7 +982,7 @@
       /* Setup widgets */
       const lvPills = (mode) => `<div class="pills">${["ALL", "LOTS", "HOTS"].map((v) => { const on = (S.setup[mode].lv || "ALL") === v; return `<button type="button" class="pill${on ? " on" : ""}" aria-pressed="${on}" data-act="lvfilter" data-mode="${mode}" data-v="${v}">${v === "ALL" ? "All levels" : v}</button>`; }).join("")}</div>`;
       A.lvfilter = (el) => { S.setup[el.dataset.mode].lv = el.dataset.v; savePrefs(); rerender(); };
-      S.wizPage = { practice: 1, drills: 1, mock: 1, tf: 1, mnemonics: 1, cards: 1 };
+      S.wizPage = { practice: 1, drills: 1, mock: 1, cards: 1 };
       A.modeproceed = (el) => {
         const m = el.dataset.mode;
         if (!m) return;
@@ -1329,19 +1285,11 @@
               <h2>${t("choose_mode")}</h2>
               <p>${t("choose_mode_sub")}</p>
             </header>
-            <div class="hcards-wrap">
-              <div class="hcards-nav" aria-label="Scroll study modes">
-                <button type="button" class="icbtn" data-act="hcardscroll" data-v="-1" aria-label="Scroll modes left">‹</button>
-                <button type="button" class="icbtn" data-act="hcardscroll" data-v="1" aria-label="Scroll modes right">›</button>
-              </div>
-              <div id="homeModesTrack" class="hcards">
-                ${card("drills", "drills", "fast_drills", t("drills_d", { min: CFG.drill.min, max: CFG.drill.max }))}
-                ${card("practice", "gear", "custom_sessions", t("practice_d"))}
-                ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
-                ${card("tf", "check", "tf_t", t("tf_d"))}
-                ${card("mnemonics", "bulb", "mnem_t", t("mnem_d"))}
-                ${card("cards", "cards", "cards_t", t("card_desc"))}
-              </div>
+            <div class="hcards">
+              ${card("drills", "drills", "fast_drills", t("drills_d", { min: CFG.drill.min, max: CFG.drill.max }))}
+              ${card("practice", "gear", "custom_sessions", t("practice_d"))}
+              ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
+              ${card("cards", "cards", "cards_t", t("card_desc"))}
             </div>
             <div class="home-utility-row">
               ${qotdHtml}
@@ -1358,16 +1306,15 @@
           </section>`;
       };
       A.getstarted = () => { const m = $("#modes"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); };
-      A.hcardscroll = (el) => { const tr = $("#homeModesTrack"); if (tr) tr.scrollBy({ left: (Number(el.dataset.v) || 1) * 280, behavior: "smooth" }); };
 
       /* Modes with Clear Process Instructions & Progressive Reveal */
       const proceedBtn = (mode) => {
         if (S.modeStep[mode]) return "";
         const s = S.setup[mode] || {};
         const catLbl = !s.cat || s.cat === "*" ? "All categories" : Bank.catName(s.cat);
-        const canQuick = (mode === "mock" || mode === "mnemonics") || ((mode === "cards" ? s.pool !== "sel" : (s.mode || "random") === "random") || (s.topics || []).length > 0);
-        const quickSub = mode === "mock" ? `${catLbl} · ${CFG.mock.items} items` : mode === "mnemonics" ? `${catLbl} · Launch viewer` : `${catLbl} · ${s.n || 20} items`;
-        const customSub = { practice: "Pick topics, level & items", drills: "Pick topics, timer & lives", mock: "Pick track, scope & shuffle", tf: "Pick topics, size & shuffle", mnemonics: "Pick category, deck & filter", cards: "Pick deck, filter & count" }[mode] || "Pick topics & settings";
+        const canQuick = (mode === "mock") || ((mode === "cards" ? s.pool !== "sel" : (s.mode || "random") === "random") || (s.topics || []).length > 0);
+        const quickSub = mode === "mock" ? `${catLbl} · ${CFG.mock.items} items` : `${catLbl} · ${s.n || 20} items`;
+        const customSub = { practice: "Pick topics, level & items", drills: "Pick topics, timer & lives", mock: "Pick track, scope & shuffle", cards: "Pick deck, filter & count" }[mode] || "Pick topics & settings";
         return canQuick
           ? `<div class="quick-row prog-fade"><button type="button" class="btn tonal big m0 quick-btn" data-act="modeproceed" data-mode="${mode}"><span class="qb-main">${ico("sliders", "sm")} Customize</span><span class="qb-sub">${customSub}</span></button><button type="button" class="btn primary big m0 quick-btn" data-act="start" data-mode="${mode}"><span class="qb-main">Quick Start ${ico("arrowRight", "sm")}</span><span class="qb-sub">${esc(quickSub)}</span></button></div>`
           : `<button type="button" class="btn primary big prog-fade" data-act="modeproceed" data-mode="${mode}">Proceed ${ico("arrowRight", "sm")}</button>`;
@@ -1379,11 +1326,9 @@
       const flowSteps = (mode, curPage, isRandom) => {
         const items = mode === "mock"
           ? [[1, "Category"], [2, "Review & Start"]]
-          : mode === "mnemonics"
-            ? [[1, "Category"], [2, "Topic & Start"]]
-            : isRandom
-              ? [[1, "Category & Scope"], [3, mode === "tf" ? "Size & Start" : "Level & Start"]]
-              : [[1, "Category"], [2, "Topics"], [3, mode === "tf" ? "Subtopics & Size" : "Subtopics & Level"]];
+          : isRandom
+            ? [[1, "Category & Scope"], [3, "Level & Start"]]
+            : [[1, "Category"], [2, "Topics"], [3, "Subtopics & Level"]];
         return `<div id="modeWizard" class="flow-steps prog-fade snap-x" aria-label="Setup steps">${items.map(([pg, lbl], i) => {
           const done = curPage > pg, cur = curPage === pg;
           const cls = done ? "done" : cur ? "cur" : "";
@@ -1525,655 +1470,6 @@
           ${opened ? `${flowSteps("cards", pg, !isSel)}${wizBody}` : ""}`;
       };
 
-      /* True or False Mode (#/true-or-false & #/tfrun) */
-      VIEWS.tf = () => {
-        if (!Bank.topics.length) return "";
-        const s = S.setup.tf, rnd_ = (s.mode || "random") === "random", st = selectedStats("tf");
-        const opened = !!S.modeStep.tf;
-        const hasTopic = s.topics.length > 0 || (s.groups || []).length > 0;
-        let pg = S.wizPage.tf || 1;
-        if (rnd_ && pg === 2) pg = 3;
-        const nextFrom1 = rnd_ ? 3 : 2, backFrom3 = rnd_ ? 1 : 2;
-        let wizBody = "";
-        if (opened) {
-          if (pg === 1) {
-            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")} &amp; Scope</h3>${pills("tf", true)}<div class="wiz-divider"></div>${modeSeg("tf")}<p class="muted center m0" style="font-size:12.5px;margin-top:8px">${rnd_ ? "Randomly pulls statements from all topics &amp; subtopics in this category." : "Choose specific Topics on Step 2, then Subtopics &amp; Session Size on Step 3."}</p></section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="tf" data-page="${nextFrom1}">${rnd_ ? "Next: Size &amp; Start" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>`;
-          } else if (pg === 2) {
-            wizBody = `${topicStepCard("tf")}
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="tf" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="tf" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Size ${ico("arrowRight", "sm")}</button></div>`;
-          } else {
-            wizBody = `${rnd_ ? "" : subtopicStepCard("tf")}
-            <section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "3:"} Session Size &amp; Shuffle</h3><label>${t("items")}${selectNum("tf.n", [10, 20, 30, 50, 100], s.n)}</label>${shuffleOptCheck("tf", "Shuffle statements")}</section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="tf" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="tf"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
-          }
-        }
-        return `${modeTabs("tf")}
-          <section class="card mode-head"><h1>${t("tf_t")}</h1><p class="muted">${t("tf_d")}</p>
-            ${modeSteps([
-              ["Pick Scope", "Choose any LET category and random or specific topics."],
-              ["Judge Fast", "Tap TRUE or FALSE (or press T / F) on each exam statement."],
-              ["Master Traps", "Read the rationale, keyword, and memory tip after every item."],
-            ])}
-          </section>
-          ${proceedBtn("tf")}
-          ${opened ? `${flowSteps("tf", pg, rnd_)}${wizBody}` : ""}`;
-      };
-
-      async function startTf() {
-        const s = S.setup.tf;
-        const pool = s.cat === "*" && !canEngMajor() ? Bank.topics.filter((x) => !isEngKey(x.key)) : Bank.byCat(s.cat);
-        const keys = (s.mode || "random") === "random" ? shuffle(pool.map((x) => x.key)).slice(0, CFG.randomTopics) : s.topics;
-        const pools = await gather(keys); if (!pools) return;
-        const flat = pools.flat();
-        const nativeTf = flat.filter((q) => q.tf && q.tf.stmt);
-        const src = nativeTf.length ? nativeTf : flat;
-        const ordered = s.shuffleOpts !== false ? shuffle(src) : src.slice();
-        const picked = ordered.slice(0, s.n || 20).map((q) => ({ q, tf: getTfObj(q) }));
-        if (!picked.length) return toast(t("none_yet"));
-        if (picked.length < (s.n || 20)) toast(t("only_have", { n: picked.length }));
-        S.tfRun = { items: picked, i: 0, res: [], qStart: Date.now(), done: false, flags: {}, showMissed: false, showFlag: false };
-        go("tfrun");
-      }
-
-      function tfFeedback(it, res) {
-        const q = it.q, tf = it.tf;
-        const ansLabel = tf.ans ? "TRUE" : "FALSE";
-        const yourLabel = res.pick === true ? "TRUE" : res.pick === false ? "FALSE" : "Skipped";
-        const mn = q.mnemonic;
-        const memHtml = mn && (mn.mnemonic || mn.expansion)
-          ? `<div class="tf-mem-tip"><div class="tf-mem-head">${ico("bulb", "sm")} Memory Tip${mn.mnemonic ? `: <b>${esc(mn.mnemonic)}</b>` : ""}</div>${mn.expansion ? `<p class="m0">${esc(mn.expansion).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>` : ""}${mn.cue ? `<p class="muted m0" style="font-size:12.5px;margin-top:4px"><b>Cue:</b> ${esc(mn.cue)}</p>` : ""}</div>`
-          : "";
-        return `<div id="fb" class="fb ${res.ok ? "good" : "bad"}">
-          <div class="row-h"><h3 class="m0 ic-inline">${res.ok ? ico("check", "sm") + " " + t("correct") : ico("x", "sm") + " " + t("incorrect")}</h3><button type="button" class="link" style="font-size:12px" data-act="reportq" data-id="${esc(q.id)}">${ico("alert", "sm")} ${t("report_q")}</button></div>
-          ${!res.ok ? `<div class="rat bad"><b>${t("your_answer")}: ${yourLabel}</b></div>` : ""}
-          <div class="rat ok"><b>${t("correct_answer")}: ${ansLabel}</b><p>${tf.rat ? esc(tf.rat) : `<i>${t("no_rat")}</i>`}</p></div>
-          ${q.kw ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(q.kw)}</div>` : ""}
-          ${memHtml}
-          <input type="text" data-chg="savenote" data-id="${esc(q.id)}" value="${esc(Store.d.notes?.[q.id] || "")}" placeholder="Quick note or tag…">
-        </div>`;
-      }
-
-      VIEWS.tfrun = () => {
-        const R = S.tfRun; if (!R) { go("tf"); return ""; }
-        if (R.done) {
-          const done = R.res.filter(Boolean), c = done.filter((x) => x.ok).length, n = done.length, ms = done.reduce((s, x) => s + x.ms, 0);
-          const missed = R.items.map((it, i) => ({ it, res: R.res[i] })).filter((x) => x.res && !x.res.ok);
-          const flagged = R.items.map((it, i) => ({ it, res: R.res[i] || { pick: null, ok: false } })).filter((x) => R.flags[x.it.q.id]);
-          const list = (arr) => arr.map((m) => `<div class="card">${qMeta(m.it.q)}<p class="qtext sm">${esc(m.it.tf.stmt)}</p>${tfFeedback(m.it, m.res).replace('id="fb"', "")}</div>`).join("");
-          return `<h1>${t("tf_t")} · ${t("session_summary")}</h1>
-            <div class="scorebox ${pct(c, n) >= CFG.passingScore ? "pass" : "fail"}"><b>${pct(c, n)}%</b><span>${c} / ${n}</span></div>
-            <div class="stats3"><div><b>${fmtDur(ms / 1000)}</b><span>${t("time")}</span></div><div><b>${n ? (ms / n / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_item")}</span></div><div><b>${missed.length}</b><span>${t("missed")}</span></div></div>
-            ${missed.length ? `<button class="btn big" data-act="tfreview">${t("review_missed")} (${missed.length})</button>${R.showMissed ? list(missed) : ""}` : ""}
-            ${flagged.length ? `<button class="btn big" data-act="tfreviewflag">${t("rev_flag")} (${flagged.length})</button>${R.showFlag ? list(flagged) : ""}` : ""}
-            <div class="row three">${missed.length ? `<button class="btn" data-act="tfretry">${t("retry_missed")}</button>` : ""}<button class="btn primary" data-act="tfagain">${t("new_session")}</button><a class="btn" href="#/home">${t("back_home")}</a></div>`;
-        }
-        const it = R.items[R.i], q = it.q, tf = it.tf, res = R.res[R.i], n = R.items.length;
-        const tCls = res ? (tf.ans === true ? " ok" : res.pick === true ? " bad" : "") : "";
-        const fCls = res ? (tf.ans === false ? " ok" : res.pick === false ? " bad" : "") : "";
-        return `<div class="topbar"><button class="link" data-act="tfquit">${ico("x", "sm")} ${t("quit")}</button><span class="chip sm lv">${t("tf_t")}</span><span class="tcount">${R.i + 1} / ${n}</span></div>
-          <div class="study-actions"><button class="btn sm${S.focusMode ? " accent" : ""}" aria-pressed="${S.focusMode}" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" aria-pressed="${isSaved(q.id)}" data-act="saveq" data-id="${esc(q.id)}">${ico("bookmark", "sm")} ${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div>
-          <div class="progressbar"><i style="width:${(R.i / n) * 100}%"></i></div>
-          <section class="q-surface">${qMeta(q)}<h2 class="qtext tf-stmt">${esc(tf.stmt)}</h2>
-            <div class="tf-opts">
-              <button type="button" class="opt tf-btn${tCls}" data-act="tfpick" data-v="1"${res ? " disabled" : ""}><b>T</b><span>TRUE</span>${res && tf.ans === true ? `<span class="opt-mark" aria-hidden="true">${ico("check", "sm")}</span>` : res && res.pick === true && !res.ok ? `<span class="opt-mark" aria-hidden="true">${ico("x", "sm")}</span>` : ""}</button>
-              <button type="button" class="opt tf-btn${fCls}" data-act="tfpick" data-v="0"${res ? " disabled" : ""}><b>F</b><span>FALSE</span>${res && tf.ans === false ? `<span class="opt-mark" aria-hidden="true">${ico("check", "sm")}</span>` : res && res.pick === false && !res.ok ? `<span class="opt-mark" aria-hidden="true">${ico("x", "sm")}</span>` : ""}</button>
-            </div>
-          </section>
-          ${res ? `<div class="run-action-row"><div class="sticky-next"><button class="btn primary big m0" data-act="tfnext">${R.i < n - 1 ? t("next") + " " + ico("arrowRight", "sm") : t("finish")}</button></div></div>${tfFeedback(it, res)}` : ""}
-          ${navbar({ back: "tfback", skip: "tfskip", flag: "tfflag", noBack: !R.i, flagged: R.flags[q.id] })}`;
-      };
-
-      const tfGo = (i) => { S.tfRun.i = i; S.tfRun.qStart = Date.now(); view(); window.scrollTo(0, 0); };
-      function finishTf() {
-        const R = S.tfRun; if (!R) return;
-        R.done = true;
-        const done = R.res.filter(Boolean), c = done.filter((x) => x.ok).length, ms = done.reduce((s, x) => s + x.ms, 0);
-        if (done.length) Store.logSession({ m: "tf", k: (Bank.topic(R.items[0].q.f) || {}).cat || "", n: done.length, c, ms });
-        view();
-      }
-      A.tfpick = (el) => {
-        const R = S.tfRun; if (!R || R.done || R.res[R.i]) return;
-        const it = R.items[R.i], pick = el.dataset.v === "1", ok = pick === it.tf.ans, ms = Date.now() - R.qStart;
-        R.res[R.i] = { pick, ok, ms };
-        Store.record(it.q, ok, ms); Store.recordModeStreak("tf", ok);
-        FX.beep(ok); announce(ok ? t("correct") : t("incorrect"));
-        view();
-      };
-      A.tfnext = () => { const R = S.tfRun; if (!R) return; if (R.i < R.items.length - 1) tfGo(R.i + 1); else { const o = nextOpen(R.res, R.i, R.items.length); if (o >= 0) tfGo(o); else finishTf(); } };
-      A.tfback = () => { if (S.tfRun?.i > 0) tfGo(S.tfRun.i - 1); };
-      A.tfskip = () => { const R = S.tfRun; if (!R) return; const o = nextOpen(R.res, R.i, R.items.length); if (o >= 0) tfGo(o); else finishTf(); };
-      A.tfflag = () => { const R = S.tfRun; if (!R) return; const id = R.items[R.i].q.id; if (R.flags[id]) delete R.flags[id]; else R.flags[id] = 1; rerender(); };
-      A.tfquit = () => { const answered = S.tfRun?.res.filter(Boolean).length || 0; if (answered) { if (confirm("Finish and view summary for answered items?")) finishTf(); } else { S.tfRun = null; go("tf"); } };
-      A.tfreview = () => { if (S.tfRun) { S.tfRun.showMissed = !S.tfRun.showMissed; rerender(); } };
-      A.tfreviewflag = () => { if (S.tfRun) { S.tfRun.showFlag = !S.tfRun.showFlag; rerender(); } };
-      A.tfretry = () => {
-        const R = S.tfRun; if (!R) return;
-        const missed = R.items.filter((_, i) => R.res[i] && !R.res[i].ok);
-        if (!missed.length) return;
-        S.tfRun = { items: missed, i: 0, res: [], qStart: Date.now(), done: false, flags: {}, showMissed: false, showFlag: false };
-        view();
-      };
-      A.tfagain = () => { S.tfRun = null; go("tf"); };
-
-      /* Mnemonics Mode (#/mnemonics & #/mnemrun) */
-      const MnemBank = {
-        decks: [], cache: {}, loaded: false, loading: null,
-        custom: lsGet("let_mnem_custom", []),
-        opts: Object.assign({ brand: "TARA-LETS! by Sir JC", footer: "tara-lets.online • Free LET Reviewer", watermark: true, ratio: "card" }, lsGet("let_mnem_opts", {})),
-        parseTsv(txt, deckMeta = {}) {
-          const rows = parseTsv(txt);
-          if (!rows.length) return [];
-          const hs = rows[0].map((h) => h.toLowerCase().replace(/\s+/g, " ").trim());
-          const col = (name, fb) => { const i = hs.indexOf(name); return i >= 0 ? i : fb; };
-          const is27 = hs.length >= 20 && hs.includes("mnemonic");
-          const ix = {
-            sub: col("sub", is27 ? 17 : 0),
-            chapter: col("chapter", is27 ? 18 : 1),
-            title: col("title", is27 ? 19 : 2),
-            mnemonic: col("mnemonic", is27 ? 20 : 3),
-            expansion: col("expansion", is27 ? 21 : 4),
-            description: col("description", is27 ? 22 : 5),
-            cue: col("cue", is27 ? 23 : 6),
-          };
-          const clean = (v) => String(v || "").replace(/\\"/g, '"').trim();
-          const out = [];
-          for (let r = 1; r < rows.length; r++) {
-            const row = rows[r], g = (i) => (i >= 0 && row[i] != null ? clean(row[i]) : "");
-            const mnem = g(ix.mnemonic), title = g(ix.title);
-            if (!mnem && !title) continue;
-            out.push({
-              id: `${deckMeta.id || "custom"}.${r}`,
-              deckId: deckMeta.id || "custom",
-              deckLabel: deckMeta.label || "Custom Deck",
-              cat: deckMeta.cat || "GenEd",
-              sub: g(ix.sub), chapter: g(ix.chapter), title, mnemonic: mnem,
-              expansion: g(ix.expansion), description: g(ix.description), cue: g(ix.cue),
-            });
-          }
-          return out;
-        },
-        async init() {
-          if (this.loaded) return this.decks;
-          if (this.loading) return this.loading;
-          this.loading = (async () => {
-            try {
-              const r = await fetch("mnemonics/manifest.json", { cache: "no-cache" });
-              if (r.ok) { const j = await r.json(); this.decks = Array.isArray(j.decks) ? j.decks : []; }
-            } catch (_) {}
-            this.loaded = true; this.loading = null;
-            return this.decks;
-          })();
-          return this.loading;
-        },
-        async loadDeck(deck) {
-          if (!deck) return [];
-          if (deck.id === "custom") return this.custom;
-          if (deck.topicKey) {
-            const qs = await Bank.load(deck.topicKey).catch(() => []);
-            return (qs || []).filter((q) => q.mnemonic).map((q) => ({ id: q.id + ".mn", deckId: deck.id, deckLabel: deck.label, cat: deck.cat, ...q.mnemonic }));
-          }
-          if (this.cache[deck.id]) return this.cache[deck.id];
-          try {
-            const r = await fetch(deck.file, { cache: "no-cache" });
-            if (!r.ok) return [];
-            const cards = this.parseTsv(await r.text(), deck);
-            this.cache[deck.id] = cards;
-            return cards;
-          } catch (_) { return []; }
-        },
-        async loadFiltered(cat = "*", deckId = "*", sub = "*", query = "") {
-          await this.init();
-          const topicDecks = Bank.topics
-            .filter((tp) => (cat === "*" || tp.cat === cat) && (canEngMajor() || !isEngKey(tp.key)))
-            .map((tp) => ({ id: "bank:" + tp.key, topicKey: tp.key, cat: tp.cat, label: `${tp.group ? tp.group + " — " : ""}${tp.label} (27-Col Bank)` }));
-          const allDecks = [
-            ...this.decks,
-            ...(this.custom.length ? [{ id: "custom", cat: "GenEd", label: "Custom Pasted Deck", count: this.custom.length }] : []),
-            ...(deckId.startsWith("bank:") ? topicDecks : []),
-          ].filter((d) => (cat === "*" || d.cat === cat) && (canEngMajor() || d.cat !== "EngMajor") && (deckId === "*" || d.id === deckId));
-          const loaded = await Promise.all(allDecks.map((d) => this.loadDeck(d)));
-          let cards = loaded.flat();
-          if (deckId === "*") {
-            const seenM = new Set(cards.map((c) => `${c.title}|${c.mnemonic}`.toLowerCase()));
-            for (const [k, qs] of Object.entries(Bank.cache || {})) {
-              const tp = Bank.topic(k);
-              if (!tp || (cat !== "*" && tp.cat !== cat) || (!canEngMajor() && isEngKey(k))) continue;
-              for (const q of (qs || [])) {
-                if (!q.mnemonic) continue;
-                const sig = `${q.mnemonic.title}|${q.mnemonic.mnemonic}`.toLowerCase();
-                if (seenM.has(sig)) continue;
-                seenM.add(sig);
-                cards.push({ id: q.id + ".mn", deckId: "bank:" + k, deckLabel: tp.group || tp.label, cat: tp.cat, ...q.mnemonic });
-              }
-            }
-          }
-          if (sub && sub !== "*") cards = cards.filter((c) => (c.chapter || c.sub) === sub);
-          const q = (query || "").trim().toLowerCase();
-          if (q) cards = cards.filter((c) => [c.sub, c.chapter, c.title, c.mnemonic, c.expansion, c.description, c.cue].join(" ").toLowerCase().includes(q));
-          return cards;
-        },
-      };
-
-      const MNEM_THEMES = {
-        navy: { bg: "#0D1631", card: "#16244A", border: "rgba(250,204,21,0.45)", accent: "#FACC15", accentInk: "#0F1B3D", ink: "#F8FAFC", muted: "#CBD5E1", hiBg: "rgba(250,204,21,0.22)", hiInk: "#FDE047", cueBg: "rgba(250,204,21,0.12)" },
-        minimal: { bg: "#F4F6FA", card: "#FFFFFF", border: "#CBD5E1", accent: "#0F1B3D", accentInk: "#FFFFFF", ink: "#0F172A", muted: "#475569", hiBg: "#FEF08A", hiInk: "#0F1B3D", cueBg: "#EDF2FA" },
-        bw: { bg: "#FFFFFF", card: "#FFFFFF", border: "#111827", accent: "#111827", accentInk: "#FFFFFF", ink: "#111827", muted: "#374151", hiBg: "#E5E7EB", hiInk: "#000000", cueBg: "#F3F4F6" },
-      };
-      const MNEM_RATIOS = { card: [1600, 960], "4:3": [1600, 1200], "4:5": [1280, 1600], "16:9": [1600, 900], "1:1": [1200, 1200] };
-
-      function drawMnemCard(ctx, card, x, y, w, h, themeKey = "navy", opts = {}) {
-        const th = MNEM_THEMES[themeKey] || MNEM_THEMES.navy;
-        const hide = !!(opts.quizMe && !opts.revealed);
-        const s = Math.min(w / 1600, h / 960);
-        const pad = 56 * s;
-        ctx.save();
-        ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-        ctx.fillStyle = th.bg; ctx.fillRect(x, y, w, h);
-        // Inner card frame
-        const r = 28 * s, ix = x + pad * 0.55, iy = y + pad * 0.55, iw = w - pad * 1.1, ih = h - pad * 1.1;
-        ctx.fillStyle = th.card; ctx.strokeStyle = th.border; ctx.lineWidth = Math.max(2, 3.5 * s);
-        ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, r); ctx.fill(); ctx.stroke();
-        // Watermark (locked ON for students)
-        if (opts.watermark !== false) {
-          ctx.save();
-          ctx.globalAlpha = themeKey === "navy" ? 0.055 : 0.045;
-          ctx.fillStyle = th.ink; ctx.font = `900 ${Math.round(92 * s)}px Inter, system-ui, sans-serif`;
-          ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.22);
-          ctx.fillText("TARA-LETS!", 0, 0);
-          ctx.restore();
-        }
-        const cx = ix + 48 * s, cw = iw - 96 * s;
-        let cy = iy + 46 * s;
-        // Top row: SUB pill + CHAPTER badge + Brand tag
-        ctx.textAlign = "left"; ctx.textBaseline = "middle";
-        if (card.sub) {
-          ctx.font = `800 ${Math.round(24 * s)}px Inter, system-ui, sans-serif`;
-          const sw = Math.max(76 * s, ctx.measureText(card.sub).width + 32 * s);
-          ctx.fillStyle = th.accent;
-          ctx.beginPath(); ctx.roundRect(cx, cy, sw, 42 * s, 21 * s); ctx.fill();
-          ctx.fillStyle = th.accentInk; ctx.textAlign = "center";
-          ctx.fillText(card.sub, cx + sw / 2, cy + 22 * s);
-          ctx.textAlign = "left";
-          ctx.fillStyle = th.muted; ctx.font = `800 ${Math.round(22 * s)}px Inter, system-ui, sans-serif`;
-          ctx.fillText(String(card.chapter || "").toUpperCase().slice(0, 62), cx + sw + 18 * s, cy + 22 * s);
-        } else if (card.chapter) {
-          ctx.fillStyle = th.muted; ctx.font = `800 ${Math.round(22 * s)}px Inter, system-ui, sans-serif`;
-          ctx.fillText(String(card.chapter).toUpperCase().slice(0, 68), cx, cy + 20 * s);
-        }
-        // Top-right brand badge
-        ctx.textAlign = "right"; ctx.fillStyle = th.accent;
-        ctx.font = `900 ${Math.round(22 * s)}px Inter, system-ui, sans-serif`;
-        ctx.fillText(opts.brand || "TARA-LETS! by Sir JC", ix + iw - 48 * s, cy + 22 * s);
-        ctx.textAlign = "left";
-        cy += 64 * s;
-        // Title
-        ctx.fillStyle = th.ink; ctx.font = `800 ${Math.round(36 * s)}px Inter, system-ui, sans-serif`;
-        const wrap = (text, maxW, font) => {
-          ctx.font = font;
-          const words = String(text || "").split(/\s+/).filter(Boolean), lines = [];
-          let line = "";
-          for (const wd of words) {
-            const test = line ? line + " " + wd : wd;
-            if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = wd; }
-            else line = test;
-          }
-          if (line) lines.push(line);
-          return lines;
-        };
-        for (const ln of wrap(card.title, cw, `800 ${Math.round(36 * s)}px Inter, system-ui, sans-serif`).slice(0, 2)) {
-          ctx.fillText(ln, cx, cy + 18 * s); cy += 44 * s;
-        }
-        cy += 14 * s;
-        // Main Mnemonic Hero Box
-        const heroH = Math.round(150 * s);
-        ctx.fillStyle = themeKey === "navy" ? "rgba(250,204,21,0.12)" : th.cueBg;
-        ctx.strokeStyle = th.accent; ctx.lineWidth = Math.max(2, 3 * s);
-        ctx.beginPath(); ctx.roundRect(cx, cy, cw, heroH, 20 * s); ctx.fill(); ctx.stroke();
-        let mSize = Math.round(82 * s);
-        ctx.font = `900 ${mSize}px Inter, system-ui, sans-serif`;
-        while (mSize > Math.round(34 * s) && ctx.measureText(card.mnemonic || "").width > cw - 48 * s) {
-          mSize -= Math.max(2, Math.round(4 * s));
-          ctx.font = `900 ${mSize}px Inter, system-ui, sans-serif`;
-        }
-        ctx.fillStyle = themeKey === "navy" ? th.accent : th.ink;
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(card.mnemonic || card.title || "", cx + cw / 2, cy + heroH / 2 + 2 * s);
-        ctx.textAlign = "left";
-        cy += heroH + 34 * s;
-        // Expansion + Description + Cue (or Quiz Me Hidden Curtain)
-        if (hide) {
-          ctx.fillStyle = th.cueBg;
-          ctx.beginPath(); ctx.roundRect(cx, cy, cw, 220 * s, 18 * s); ctx.fill();
-          ctx.fillStyle = th.muted; ctx.textAlign = "center";
-          ctx.font = `800 ${Math.round(34 * s)}px Inter, system-ui, sans-serif`;
-          ctx.fillText("QUIZ ME MODE — MEANING HIDDEN", cx + cw / 2, cy + 92 * s);
-          ctx.font = `600 ${Math.round(24 * s)}px Inter, system-ui, sans-serif`;
-          ctx.fillText("Press Space / Enter or tap Reveal to show expansion & exam cue", cx + cw / 2, cy + 142 * s);
-          ctx.textAlign = "left";
-        } else {
-          // Draw Expansion with **highlighted** tokens
-          const expFont = `700 ${Math.round(32 * s)}px Inter, system-ui, sans-serif`;
-          const expBold = `900 ${Math.round(32 * s)}px Inter, system-ui, sans-serif`;
-          const tokens = String(card.expansion || "").split(/(\*\*[^*]+\*\*)/g).filter(Boolean).flatMap((part) => {
-            const hi = part.startsWith("**") && part.endsWith("**");
-            const clean = hi ? part.slice(2, -2) : part;
-            return clean.split(/(\s+)/).filter(Boolean).map((t) => ({ t, hi }));
-          });
-          let lx = cx, ly = cy + 16 * s, lineCnt = 0;
-          for (const tk of tokens) {
-            ctx.font = tk.hi ? expBold : expFont;
-            const tw = ctx.measureText(tk.t).width;
-            if (lx + tw > cx + cw && tk.t.trim()) { lx = cx; ly += 46 * s; lineCnt++; if (lineCnt >= 4) break; }
-            if (tk.hi && tk.t.trim()) {
-              ctx.fillStyle = th.hiBg;
-              ctx.beginPath(); ctx.roundRect(lx - 3 * s, ly - 20 * s, tw + 6 * s, 38 * s, 7 * s); ctx.fill();
-              ctx.fillStyle = th.hiInk;
-            } else {
-              ctx.fillStyle = th.ink;
-            }
-            ctx.fillText(tk.t, lx, ly);
-            lx += tw;
-          }
-          cy = ly + 42 * s;
-          if (card.description) {
-            ctx.fillStyle = th.muted;
-            for (const ln of wrap(card.description, cw, `500 ${Math.round(26 * s)}px Inter, system-ui, sans-serif`).slice(0, 2)) {
-              ctx.fillText(ln, cx, cy); cy += 34 * s;
-            }
-            cy += 10 * s;
-          }
-          if (card.cue) {
-            const cueLines = wrap("Sir JC Exam Cue: " + card.cue, cw - 36 * s, `700 ${Math.round(24 * s)}px Inter, system-ui, sans-serif`).slice(0, 2);
-            const ch = (cueLines.length * 32 + 26) * s;
-            const cueY = Math.min(cy, iy + ih - ch - 58 * s);
-            ctx.fillStyle = th.cueBg;
-            ctx.beginPath(); ctx.roundRect(cx, cueY, cw, ch, 14 * s); ctx.fill();
-            ctx.fillStyle = themeKey === "navy" ? "#FDE047" : th.accent;
-            cueLines.forEach((ln, idx) => ctx.fillText(ln, cx + 18 * s, cueY + (26 + idx * 32) * s));
-          }
-        }
-        // Footer (locked ON for students)
-        ctx.fillStyle = th.muted; ctx.font = `700 ${Math.round(20 * s)}px Inter, system-ui, sans-serif`;
-        ctx.textAlign = "center";
-        ctx.fillText(opts.footer || "tara-lets.online • Free LET Reviewer", x + w / 2, iy + ih - 24 * s);
-        ctx.restore();
-      }
-
-      window.renderMnemCanvas = function renderMnemCanvas(cv, cards, idx, cfg = {}) {
-        if (!cv || !cards?.length) return;
-        const ctx = cv.getContext("2d");
-        const theme = cfg.theme || "navy";
-        const isGrid = cfg.view === "grid";
-        const isAdmin = !!Cloud.admin;
-        const brandOpts = {
-          brand: isAdmin ? (MnemBank.opts.brand || "TARA-LETS! by Sir JC") : "TARA-LETS! by Sir JC",
-          footer: isAdmin ? (MnemBank.opts.footer || "tara-lets.online • Free LET Reviewer") : "tara-lets.online • Free LET Reviewer",
-          watermark: isAdmin ? MnemBank.opts.watermark !== false : true,
-          quizMe: isAdmin && !!cfg.quizMe,
-          revealed: !!cfg.revealed,
-        };
-        if (!isGrid) {
-          const [rw, rh] = MNEM_RATIOS[(isAdmin && cfg.ratio) || "card"] || MNEM_RATIOS.card;
-          cv.width = rw; cv.height = rh;
-          drawMnemCard(ctx, cards[idx] || cards[0], 0, 0, rw, rh, theme, brandOpts);
-        } else {
-          const [cols, rows] = String(cfg.grid || "2x2").split("x").map(Number);
-          const papers = { short: [1275, 1650], a4: [1240, 1754], long: [1275, 1950] };
-          let [pw, ph] = papers[cfg.paper || "a4"] || papers.a4;
-          if (cfg.orient === "landscape") [pw, ph] = [ph, pw];
-          cv.width = pw; cv.height = ph;
-          ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, pw, ph);
-          const perPage = cols * rows;
-          const page = Math.floor(idx / perPage);
-          const slice = cards.slice(page * perPage, (page + 1) * perPage);
-          const m = 36, g = 18;
-          const cw = (pw - m * 2 - g * (cols - 1)) / cols;
-          const ch = (ph - m * 2 - g * (rows - 1)) / rows;
-          slice.forEach((c, k) => {
-            const cc = k % cols, rr = Math.floor(k / cols);
-            drawMnemCard(ctx, c, m + cc * (cw + g), m + rr * (ch + g), cw, ch, theme, brandOpts);
-          });
-        }
-      };
-
-      VIEWS.mnemonics = () => {
-        if (!MnemBank.loaded && !MnemBank.loading) { MnemBank.init().then(() => { if (curRoute() === "mnemonics") rerender(); }); }
-        const s = S.setup.mnemonics, opened = !!S.modeStep.mnemonics;
-        const pg = S.wizPage.mnemonics || 1;
-        const allDecks = [...MnemBank.decks, ...(MnemBank.custom.length ? [{ id: "custom", cat: "GenEd", label: "Custom Pasted Deck", count: MnemBank.custom.length }] : [])]
-          .filter((d) => (s.cat === "*" || d.cat === s.cat) && (canEngMajor() || d.cat !== "EngMajor"));
-        const bankTopics = Bank.topics.filter((tp) => (s.cat === "*" || tp.cat === s.cat) && (canEngMajor() || !isEngKey(tp.key)));
-        const readyCnt = s.deck.startsWith("bank:") ? "27-col" : allDecks.filter((d) => s.deck === "*" || d.id === s.deck).reduce((acc, d) => acc + (d.count || 0), 0);
-        let wizBody = "";
-        if (opened) {
-          if (pg === 1) {
-            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("mnemonics", true)}</section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="mnemonics" data-page="2">Next: Topic &amp; Start ${ico("arrowRight", "sm")}</button></div>`;
-          } else {
-            wizBody = `<section class="card prog-fade">
-              <h3 class="step-h">2: Topic Deck &amp; Search <small class="muted">(${readyCnt} ready)</small></h3>
-              <label>Deck / Topic<select data-chg="set" data-path="mnemonics.deck">
-                <option value="*"${sel(s.deck, "*")}>All Mnemonic Decks (${allDecks.length})</option>
-                <optgroup label="Standalone Mnemonic Decks">${allDecks.map((d) => `<option value="${esc(d.id)}"${sel(s.deck, d.id)}>${esc(d.label)} (${d.count || 0})</option>`).join("")}</optgroup>
-                <optgroup label="Question Banks (27-Column TSVs)">${bankTopics.map((tp) => `<option value="bank:${esc(tp.key)}"${sel(s.deck, "bank:" + tp.key)}>${esc((tp.group ? tp.group + " — " : "") + tp.label)}</option>`).join("")}</optgroup>
-              </select></label>
-              <label>Search Cards (optional)<input type="search" data-chg="set" data-path="mnemonics.query" value="${esc(s.query || "")}" placeholder="Search acronym, chapter, or keyword…" autocomplete="off"></label>
-            </section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="mnemonics" data-page="1">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="mnemonics">Start Mnemonics</button></div>`;
-          }
-        }
-        return `${modeTabs("mnemonics")}
-          <section class="card mode-head"><h1>${t("mnem_t")}</h1><p class="muted">${t("mnem_d")}</p>
-            ${modeSteps([
-              ["Pick Scope", "Choose a LET category and mnemonic deck or 27-col topic bank."],
-              ["Study & Present", "Flip through 1600×960 high-contrast cards or launch Full-Screen."],
-              ["Print to PDF", "Switch to Print Grid (1×2 to 4×4) on Short, A4, or Long bond."],
-            ])}
-          </section>
-          ${proceedBtn("mnemonics")}
-          ${opened ? `${flowSteps("mnemonics", pg, false)}${wizBody}` : ""}`;
-      };
-
-      async function startMnem() {
-        const s = S.setup.mnemonics;
-        loading("Loading mnemonics…");
-        const cards = await MnemBank.loadFiltered(s.cat, s.deck, s.sub, s.query);
-        if (!cards.length) { toast("No mnemonic cards match this filter."); return go("mnemonics"); }
-        const scopeLabel = s.deck !== "*" ? (MnemBank.decks.find((d) => d.id === s.deck)?.label || "Custom Deck") : (s.cat === "*" ? "All Mnemonics" : Bank.catName(s.cat));
-        S.mnemRun = { cards, i: 0, scope: scopeLabel, view: "single", theme: "navy", grid: "2x2", paper: "a4", orient: "portrait", fs: false, ratio: MnemBank.opts.ratio || "card", quizMe: false, revealed: false };
-        go("mnemrun");
-      }
-
-      const mnemDraw = () => {
-        const M = S.mnemRun; if (!M) return;
-        const cv = $("#mnemCanvas");
-        if (cv) window.renderMnemCanvas(cv, M.cards, M.i, M);
-      };
-
-      VIEWS.mnemrun = () => {
-        const M = S.mnemRun; if (!M || !M.cards?.length) { go("mnemonics"); return ""; }
-        const n = M.cards.length, pad2 = (x) => String(x).padStart(2, "0");
-        const [cols, rows] = String(M.grid || "2x2").split("x").map(Number);
-        const perPage = cols * rows, totalPages = Math.max(1, Math.ceil(n / perPage)), curPage = Math.floor(M.i / perPage) + 1;
-        const countLbl = M.view === "grid" ? `Page ${curPage} / ${totalPages}` : `${pad2(M.i + 1)} / ${pad2(n)}`;
-        const themes = [["navy", "Navy Gold"], ["minimal", "Minimal"], ["bw", "B&W"]];
-        setTimeout(mnemDraw, 0);
-        if (M.fs) {
-          return `<div class="mnem-fs-stage">
-            <div class="mnem-fs-top">
-              <div class="row m0"><span class="chip sm lv">TARA-LETS!</span><b>${esc(M.scope)}</b><span class="muted">${countLbl}</span></div>
-              <div class="row m0">
-                ${themes.map(([k, l]) => `<button type="button" class="pill${M.theme === k ? " on" : ""}" data-act="mntheme" data-v="${k}">${l}</button>`).join("")}
-                ${Cloud.admin && M.quizMe && !M.revealed ? `<button type="button" class="btn sm accent" data-act="mnrev">Reveal</button>` : ""}
-                <button type="button" class="btn sm" data-act="mnfs">✕ Exit Full</button>
-              </div>
-            </div>
-            <div class="mnem-fs-body"><canvas id="mnemCanvas" class="mnem-canvas"></canvas></div>
-            <div class="mnem-fs-bot">
-              <button type="button" class="btn" data-act="mnprev"${M.i <= 0 ? " disabled" : ""}>← Back</button>
-              <button type="button" class="btn" data-act="mnskip">Skip</button>
-              <button type="button" class="btn primary" data-act="mnnext"${M.i >= n - 1 ? " disabled" : ""}>Next →</button>
-            </div>
-          </div>`;
-        }
-        return `<div class="topbar"><button class="link" data-act="mnquit">${ico("x", "sm")} ${t("quit")}</button><span class="chip sm">${esc(M.scope)}</span><span class="tcount">${countLbl}</span></div>
-          <div class="progressbar"><i style="width:${((M.i + 1) / n) * 100}%"></i></div>
-          <section class="card mnem-stage-card">
-            <div class="mnem-toolbar">
-              <div class="pills">${[["single", "Single Card"], ["grid", "Print Grid"]].map(([k, l]) => `<button type="button" class="pill${M.view === k ? " on" : ""}" data-act="mnview" data-v="${k}">${l}</button>`).join("")}</div>
-              <div class="pills">${themes.map(([k, l]) => `<button type="button" class="pill${M.theme === k ? " on" : ""}" data-act="mntheme" data-v="${k}">${l}</button>`).join("")}</div>
-              <div class="row m0">
-                <button type="button" class="btn sm" data-act="mnjump">Cards (${n})</button>
-                <button type="button" class="btn sm primary" data-act="mnfs">Present</button>
-              </div>
-            </div>
-            ${M.view === "grid" ? `<div class="mnem-grid-bar">
-              <label>Grid<select data-chg="mngrid" data-f="grid">${["1x2", "2x2", "2x3", "2x4", "3x3", "4x4"].map((g) => `<option value="${g}"${sel(M.grid, g)}>${g.replace("x", "×")}</option>`).join("")}</select></label>
-              <label>Paper<select data-chg="mngrid" data-f="paper">${[["short", "Short"], ["a4", "A4"], ["long", "Long"]].map(([v, l]) => `<option value="${v}"${sel(M.paper, v)}>${l}</option>`).join("")}</select></label>
-              <label>Orient<select data-chg="mngrid" data-f="orient">${[["portrait", "Portrait"], ["landscape", "Landscape"]].map(([v, l]) => `<option value="${v}"${sel(M.orient, v)}>${l}</option>`).join("")}</select></label>
-              <button type="button" class="btn sm primary" data-act="mnprint">${ico("download", "sm")} Print to PDF</button>
-            </div>` : ""}
-            <div class="mnem-canvas-wrap"><canvas id="mnemCanvas" class="mnem-canvas"></canvas></div>
-            ${Cloud.admin ? `<div class="mnem-admin-bar">
-              <select aria-label="Slide aspect ratio" data-chg="mngrid" data-f="ratio">${[["card", "Card"], ["4:3", "4:3"], ["4:5", "4:5"], ["16:9", "16:9"], ["1:1", "1:1"]].map(([v, l]) => `<option value="${v}"${sel(M.ratio, v)}>${l}</option>`).join("")}</select>
-              <button type="button" class="btn sm${M.quizMe ? " on" : ""}" data-act="mnquiz">Quiz Me</button>
-              ${M.quizMe ? `<button type="button" class="btn sm accent" data-act="mnrev">${M.revealed ? "Hide" : "Reveal"}</button>` : ""}
-              <button type="button" class="btn sm" data-act="mnpng">PNG</button>
-              <button type="button" class="btn sm" data-act="mnzip">ZIP</button>
-              <button type="button" class="btn sm" data-act="mnedit">Edit</button>
-              <button type="button" class="btn sm" data-act="mntsv">+ TSV</button>
-              <button type="button" class="btn sm" data-act="mnopts">Options</button>
-            </div>` : ""}
-          </section>
-          <div class="navbar">
-            <button type="button" class="btn" data-act="mnprev"${M.i <= 0 ? " disabled" : ""}>← Back</button>
-            <button type="button" class="btn" data-act="mnskip">Skip</button>
-            <button type="button" class="btn primary" data-act="mnnext"${M.i >= n - 1 ? " disabled" : ""}>Next →</button>
-          </div>`;
-      };
-
-      const mnStep = (dir) => {
-        const M = S.mnemRun; if (!M) return;
-        const step = M.view === "grid" ? String(M.grid || "2x2").split("x").map(Number).reduce((a, b) => a * b, 1) : 1;
-        M.i = Math.max(0, Math.min(M.cards.length - 1, M.i + dir * step));
-        M.revealed = false;
-        rerender();
-      };
-      A.mnprev = () => mnStep(-1);
-      A.mnnext = () => mnStep(1);
-      A.mnskip = () => mnStep(1);
-      A.mnquit = () => { S.mnemRun = null; go("mnemonics"); };
-      A.mnview = (el) => { if (!S.mnemRun) return; S.mnemRun.view = el.dataset.v; rerender(); };
-      A.mntheme = (el) => { if (!S.mnemRun) return; S.mnemRun.theme = el.dataset.v; rerender(); };
-      A.mnfs = () => { if (!S.mnemRun) return; S.mnemRun.fs = !S.mnemRun.fs; S.mnemRun.view = "single"; rerender(); };
-      A.mngrid = (el) => { if (!S.mnemRun) return; S.mnemRun[el.dataset.f] = el.value; if (el.dataset.f === "ratio") { MnemBank.opts.ratio = el.value; lsSet("let_mnem_opts", MnemBank.opts); } rerender(); };
-      A.mnquiz = () => { if (!S.mnemRun || !Cloud.admin) return; S.mnemRun.quizMe = !S.mnemRun.quizMe; S.mnemRun.revealed = false; rerender(); };
-      A.mnrev = () => { if (!S.mnemRun || !Cloud.admin) return; S.mnemRun.revealed = !S.mnemRun.revealed; rerender(); };
-      A.mnjump = () => {
-        const M = S.mnemRun; if (!M) return;
-        modal(`Jump to Card (${M.cards.length})`, `<div class="mnem-jump-list">${M.cards.map((c, idx) => `<button type="button" class="btn sm${idx === M.i ? " primary" : ""}" style="justify-content:flex-start;text-align:left;width:100%" data-act="mngo" data-i="${idx}"><b>${String(idx + 1).padStart(2, "0")}.</b> ${esc(c.mnemonic || c.title)} <span class="muted" style="margin-left:auto">${esc(c.title).slice(0, 32)}</span></button>`).join("")}</div>`);
-      };
-      A.mngo = (el) => { if (!S.mnemRun) return; S.mnemRun.i = Number(el.dataset.i) || 0; S.mnemRun.revealed = false; closeModal(); rerender(); };
-      A.mnprint = () => {
-        const M = S.mnemRun; if (!M) return;
-        const [cols, rows] = String(M.grid || "2x2").split("x").map(Number);
-        const perPage = cols * rows, totalPages = Math.ceil(M.cards.length / perPage);
-        const w = window.open("", "_blank");
-        if (!w) return toast("Allow pop-ups to print to PDF.");
-        const imgs = [];
-        const tmp = document.createElement("canvas");
-        for (let p = 0; p < totalPages; p++) {
-          window.renderMnemCanvas(tmp, M.cards, p * perPage, { ...M, view: "grid" });
-          imgs.push(`<img src="${tmp.toDataURL("image/png")}" style="width:100%;height:auto;page-break-after:always;display:block">`);
-        }
-        w.document.write(`<!doctype html><html><head><title>${esc(M.scope)} — TARA-LETS! Print Grid</title><style>@page{margin:0;size:${M.paper === "short" ? "letter" : M.paper === "long" ? "8.5in 13in" : "A4"} ${M.orient};}body{margin:0;background:#fff;}</style></head><body>${imgs.join("")}<script>window.onload=()=>setTimeout(()=>window.print(),150)<\/script></body></html>`);
-        w.document.close();
-      };
-      A.mnpng = () => {
-        if (!Cloud.admin || !S.mnemRun) return;
-        const cv = $("#mnemCanvas"); if (!cv) return;
-        const a = document.createElement("a");
-        a.href = cv.toDataURL("image/png");
-        a.download = `tara-lets-mnemonic-${String(S.mnemRun.i + 1).padStart(2, "0")}.png`;
-        a.click();
-        toast("PNG downloaded.");
-      };
-      A.mnzip = () => {
-        if (!Cloud.admin || !S.mnemRun) return;
-        const M = S.mnemRun;
-        const tsv = ["SUB\tCHAPTER\tTITLE\tMNEMONIC\tEXPANSION\tDESCRIPTION\tCUE", ...M.cards.map((c) => [c.sub, c.chapter, c.title, c.mnemonic, c.expansion, c.description, c.cue].map((x) => String(x || "").replace(/\t|\r?\n/g, " ")).join("\t"))].join("\n");
-        const blob = new Blob([tsv], { type: "text/tab-separated-values" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob); a.download = "tara-lets-mnemonics-deck.tsv"; a.click();
-        toast("Deck TSV exported (use Mnemonic Maker for batch PNG/ZIP).");
-      };
-      A.mnedit = () => {
-        if (!Cloud.admin || !S.mnemRun) return;
-        const c = S.mnemRun.cards[S.mnemRun.i];
-        modal("Edit Mnemonic Card", `<form data-submit="mneditsave" style="text-align:left;display:grid;gap:8px">
-          <label>SUB<input name="sub" value="${esc(c.sub || "")}"></label>
-          <label>CHAPTER<input name="chapter" value="${esc(c.chapter || "")}"></label>
-          <label>TITLE<input name="title" value="${esc(c.title || "")}" required></label>
-          <label>MNEMONIC<input name="mnemonic" value="${esc(c.mnemonic || "")}" required></label>
-          <label>EXPANSION (use **bold**)<textarea name="expansion" rows="2">${esc(c.expansion || "")}</textarea></label>
-          <label>DESCRIPTION<textarea name="description" rows="2">${esc(c.description || "")}</textarea></label>
-          <label>CUE<textarea name="cue" rows="2">${esc(c.cue || "")}</textarea></label>
-          <button type="submit" class="btn primary big">Save Card</button>
-        </form>`);
-      };
-      A.mneditsave = (form) => {
-        if (!Cloud.admin || !S.mnemRun) return;
-        const fd = new FormData(form), c = S.mnemRun.cards[S.mnemRun.i];
-        ["sub", "chapter", "title", "mnemonic", "expansion", "description", "cue"].forEach((k) => { c[k] = String(fd.get(k) || "").trim(); });
-        closeModal(); rerender(); toast("Card updated.");
-      };
-      A.mntsv = () => {
-        if (!Cloud.admin) return;
-        const aiPrompt = "Generate 10 LET mnemonics as a 7-column TSV with header: SUB\\tCHAPTER\\tTITLE\\tMNEMONIC\\tEXPANSION\\tDESCRIPTION\\tCUE. Wrap key acronym letters in EXPANSION with **double asterisks**.";
-        modal("+ Paste 7-Column Mnemonics TSV", `<form data-submit="mnimport" style="text-align:left;display:grid;gap:10px">
-          <p class="muted m0" style="font-size:12.5px">Header: <code>SUB	CHAPTER	TITLE	MNEMONIC	EXPANSION	DESCRIPTION	CUE</code></p>
-          <textarea name="tsv" rows="7" placeholder="SUB	CHAPTER	TITLE	MNEMONIC	EXPANSION	DESCRIPTION	CUE&#10;1.1	CHAPTER 1	Topic	ABC	**A**lpha • **B**eta • **C**harlie	One-sentence meaning.	Sir JC exam tip."></textarea>
-          <div class="row m0"><button type="button" class="btn sm" data-act="mncopyprompt">Copy AI Prompt</button><button type="submit" class="btn primary sm" style="margin-left:auto">Import &amp; Launch</button></div>
-          <input type="hidden" name="prompt" value="${esc(aiPrompt)}">
-        </form>`);
-      };
-      A.mncopyprompt = () => {
-        const txt = "Generate 10 LET mnemonics as a 7-column TSV with exact header: SUB\tCHAPTER\tTITLE\tMNEMONIC\tEXPANSION\tDESCRIPTION\tCUE. Wrap highlighted letters in EXPANSION with **double asterisks**.";
-        navigator.clipboard?.writeText(txt).then(() => toast("AI Prompt copied!"));
-      };
-      A.mnimport = (form) => {
-        if (!Cloud.admin) return;
-        const txt = String(new FormData(form).get("tsv") || "").trim();
-        const cards = MnemBank.parseTsv(txt, { id: "custom", cat: "GenEd", label: "Custom Pasted Deck" });
-        if (!cards.length) return toast("No valid rows found. Check tab-separated columns.");
-        MnemBank.custom = cards;
-        lsSet("let_mnem_custom", cards);
-        S.mnemRun = { cards, i: 0, scope: "Custom Pasted Deck", view: "single", theme: "navy", grid: "2x2", paper: "a4", orient: "portrait", fs: false, ratio: MnemBank.opts.ratio || "card", quizMe: false, revealed: false };
-        closeModal(); go("mnemrun"); toast(`Loaded ${cards.length} mnemonic cards!`);
-      };
-      A.mnopts = () => {
-        if (!Cloud.admin) return;
-        const o = MnemBank.opts;
-        modal("Brand & Print Options (Admin)", `<form data-submit="mnoptssave" style="text-align:left;display:grid;gap:10px">
-          <label>Header Brand<input name="brand" value="${esc(o.brand || "")}"></label>
-          <label>Footer Text<input name="footer" value="${esc(o.footer || "")}"></label>
-          <label class="check"><input type="checkbox" name="watermark"${o.watermark !== false ? " checked" : ""}><span>Show TARA-LETS! watermark</span></label>
-          <button type="submit" class="btn primary big">Save Options</button>
-        </form>`);
-      };
-      A.mnoptssave = (form) => {
-        if (!Cloud.admin) return;
-        const fd = new FormData(form);
-        MnemBank.opts.brand = String(fd.get("brand") || "TARA-LETS! by Sir JC").trim();
-        MnemBank.opts.footer = String(fd.get("footer") || "tara-lets.online • Free LET Reviewer").trim();
-        MnemBank.opts.watermark = fd.get("watermark") === "on";
-        lsSet("let_mnem_opts", MnemBank.opts);
-        closeModal(); if (curRoute() === "mnemrun") rerender(); toast("Options saved.");
-      };
-      window.MnemBank = MnemBank;
-
       /* Upgraded Search Screen (Fast IndexedDB offline lookup + highlighted matches + expandable rationales) */
       VIEWS.search = () => {
         const s = S.search, topics = Bank.topics.filter((tp) => (s.cat === "*" || tp.cat === s.cat) && (canEngMajor() || !isEngKey(tp.key)));
@@ -2270,8 +1566,6 @@
           if (qs.length < n) toast(t("only_have", { n: qs.length }));
           beginRun(mode, qs, mode === "drills" ? s.timer : 0, mode === "drills" && !!s.survival, s.shuffleOpts !== false);
         } else if (mode === "mock") startMock();
-        else if (mode === "tf") startTf();
-        else if (mode === "mnemonics") startMnem();
         else if (mode === "cards") startCards();
       };
       function beginRun(mode, qs, timer, survival = false, shufOpts = true) {
@@ -3017,15 +2311,8 @@
             qb.innerHTML = `${ico(this.speaking ? "stop" : "volume", "sm")} ${this.speaking ? "Stop audio" : "Read aloud"}`;
           }
         },
-        _u: null,
-        _runId: 0,
-        _timer: null,
         stop() {
-          this._runId++;
-          clearTimeout(this._timer);
-          this._timer = null;
-          this._u = null;
-          if (window.speechSynthesis) {
+          if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) {
             try { speechSynthesis.cancel(); } catch (_) {}
           }
           this.speaking = false;
@@ -3033,64 +2320,31 @@
           this.onState = null;
           this.syncUI();
         },
-        chunkText(text) {
-          const parts = text.match(/[^.!?;\n]+[.!?;\n]*/g) || [text];
-          const chunks = [];
-          let cur = "";
-          for (const p of parts) {
-            const s = p.trim();
-            if (!s) continue;
-            if ((cur + " " + s).trim().length <= 180) cur = (cur + " " + s).trim();
-            else { if (cur) chunks.push(cur); cur = s; }
-          }
-          if (cur) chunks.push(cur);
-          return chunks.length ? chunks : [text];
-        },
         speak(raw, onState) {
-          if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") {
-            return toast("Text-to-speech is not supported in this browser.");
-          }
+          if (!window.speechSynthesis) return toast("Text-to-speech is not supported in this browser.");
           const text = this.cleanText(raw);
-          if (!text) return toast("Nothing to read on this screen.");
-          const wasBusy = speechSynthesis.speaking || speechSynthesis.pending;
+          if (!text) return;
           this.stop();
-          const myId = ++this._runId;
-          const chunks = this.chunkText(text);
+          const u = new SpeechSynthesisUtterance(text);
           const v = this.pickVoice();
-          const rate = this.rate();
+          if (v) { u.voice = v; u.lang = v.lang || "en-PH"; }
+          else u.lang = "en-PH";
+          u.rate = this.rate();
+          u.pitch = 1;
           this.speaking = true;
           this.onState = onState || null;
-          this.onState?.(true);
-          this.syncUI();
-          const finish = () => {
-            if (myId !== this._runId) return;
-            this._u = null;
+          const done = () => {
+            if (!this.speaking) return;
             this.speaking = false;
             this.onState?.(false);
             this.onState = null;
             this.syncUI();
           };
-          const playAt = (idx) => {
-            if (myId !== this._runId) return;
-            if (idx >= chunks.length) return finish();
-            const u = new SpeechSynthesisUtterance(chunks[idx]);
-            if (v) { u.voice = v; u.lang = v.lang || "en-PH"; }
-            else u.lang = "en-PH";
-            u.rate = rate;
-            u.pitch = 1;
-            this._u = u;
-            u.onend = () => playAt(idx + 1);
-            u.onerror = (ev) => {
-              if (ev?.error === "canceled" || ev?.error === "interrupted") return;
-              finish();
-            };
-            try {
-              if (speechSynthesis.paused) speechSynthesis.resume();
-              speechSynthesis.speak(u);
-            } catch (_) { finish(); }
-          };
-          if (wasBusy) this._timer = setTimeout(() => playAt(0), 70);
-          else playAt(0);
+          u.onend = done;
+          u.onerror = done;
+          this.onState?.(true);
+          this.syncUI();
+          speechSynthesis.speak(u);
         },
         toggle(raw, onState) {
           if (this.speaking) { this.stop(); return false; }
@@ -3098,28 +2352,10 @@
           return true;
         },
         buildQuizText() {
-          const r = curRoute();
-          if (r === "mnemrun" && S.mnemRun?.cards?.length) {
-            const c = S.mnemRun.cards[S.mnemRun.i];
-            if (c) {
-              const exp = String(c.expansion || "").replace(/\*\*/g, "");
-              return [c.title, c.mnemonic, exp, c.description, c.cue ? `Exam cue: ${c.cue}` : ""].filter(Boolean).join(". ");
-            }
-          }
           const fc = $("#app .flipcard");
           if (fc) {
             const face = fc.classList.contains("flipped") ? fc.querySelector(".back") : fc.querySelector(".front");
             return (face?.innerText || fc.innerText || "").trim();
-          }
-          if (r === "tfrun" && S.tfRun?.items?.length && !S.tfRun.done) {
-            const it = S.tfRun.items[S.tfRun.i];
-            const res = S.tfRun.res[S.tfRun.i];
-            const parts = [it.tf.stmt, "True or False?"];
-            if (res) {
-              parts.push(`Correct answer: ${it.tf.ans ? "True" : "False"}. ${it.tf.rat || ""}`);
-              if (it.q.mnemonic?.mnemonic) parts.push(`Memory tip: ${it.q.mnemonic.mnemonic}. ${String(it.q.mnemonic.expansion || "").replace(/\*\*/g, "")}`);
-            }
-            return parts.filter(Boolean).join(" ");
           }
           const qEl = $("#app .qtext");
           const opts = $$("#app .opt").map((el) => {
@@ -3148,7 +2384,7 @@
         speechSynthesis.onvoiceschanged = () => { if (TTS.speaking) TTS.syncUI(); };
       }
       A.speak = () => TTS.toggle(TTS.buildQuizText());
-      A.ttsrate = (el) => { TTS.setRate(Number(el.dataset.v)); A.ttsopts(); if (["run", "exam", "tfrun", "cardrun", "mnemrun"].includes(curRoute())) { const b = $('[data-act="ttsopts"]'); if (b) b.innerHTML = `${ico("sliders", "sm")} Voice (${TTS.rate()}×)`; } };
+      A.ttsrate = (el) => { TTS.setRate(Number(el.dataset.v)); A.ttsopts(); if (["run", "exam", "cardrun"].includes(curRoute())) { const b = $('[data-act="ttsopts"]'); if (b) b.innerHTML = `${ico("sliders", "sm")} Voice (${TTS.rate()}×)`; } };
       A.ttsvoice = (el) => { TTS.setVoice(el.value || ""); toast(el.value ? "Voice updated." : "Auto Filipino / PH English voice enabled."); };
       A.ttstest = () => TTS.speak("Tara, let's review! Which principle of curriculum design focuses on the logical sequencing of topics from simple to complex? Option A, Articulation. Option B, Continuity.");
       A.ttsopts = () => {
@@ -4125,30 +3361,14 @@
       };
 
       A.payqr = () => {
-        const st = Cloud.engMajorUnlocked ? "approved" : (Cloud.accessReq?.status || "");
-        const statusBox = st === "approved"
-          ? `<div class="rat ok"><b>✓ English Majorship is Unlocked!</b><p class="m0">You now have full access to all 22 English Majorship topics.</p></div>`
-          : st === "pending"
-            ? `<div class="notice">${ico("clock", "sm")}<span>Request submitted (Ref: <b>${esc(Cloud.accessReq?.ref || "—")}</b>). Waiting for admin approval.</span></div>
-               <div class="row m0 mt8" style="justify-content:center"><button type="button" class="btn primary sm" data-act="checkaccess">${ico("refresh", "sm")} Check Approval Status</button></div>`
-            : `${st === "rejected" ? `<div class="rat bad mb8"><b>Previous request was not approved.</b> Please double-check your reference number and resubmit below.</div>` : ""}
-               <form class="acct-box" data-submit="submitpay"><h4>Submit Payment Reference</h4><div class="grid2"><label>Method<select id="payMethod"><option>GCash</option><option>Bank Transfer</option></select></label><label>Reference No.<input id="payRef" type="text" required maxlength="60" placeholder="e.g. 1234 5678 9012"></label></div><label class="check mt8"><input type="checkbox" required><span>I agree to the Terms of Service, Privacy Policy (RA 10173), and Refund Policy.</span></label><button class="btn primary sm mt8" type="submit">Submit for Approval</button></form>`;
         const reqHtml = Cloud.uid
-          ? `<div class="uid-box"><span style="flex:1"><b>Your UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>${statusBox}`
+          ? `<div class="uid-box"><span style="flex:1"><b>Your UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>
+             ${Cloud.accessReq?.status === "pending" ? `<div class="notice">${ico("clock", "sm")}<span>Request submitted (Ref: ${esc(Cloud.accessReq.ref)}). Waiting for admin approval.</span></div>` : `<form class="acct-box" data-submit="submitpay"><h4>Submit Payment Reference</h4><div class="grid2"><label>Method<select id="payMethod"><option>GCash</option><option>Bank Transfer</option></select></label><label>Reference No.<input id="payRef" type="text" required maxlength="60" placeholder="e.g. 1234 5678 9012"></label></div><label class="check mt8"><input type="checkbox" required><span>I agree to the Terms of Service, Privacy Policy (RA 10173), and Refund Policy.</span></label><button class="btn primary sm mt8" type="submit">Submit for Approval</button></form>`}`
           : `<button class="acct-gbtn" data-act="signin">${GOOGLE_G}<span>Sign in with Google first</span></button>`;
-        modal("Unlock EngMajor (₱50)", `<p class="muted">1. Sign in · 2. Pay ₱50 via GCash/Bank QR · 3. Submit your reference number below (or email receipt + UID to <b>john.sicad.dela.cruz@gmail.com</b>).</p>
+        modal("Unlock EngMajor (₱50)", `<p class="muted">1. Sign in with Google · 2. Pay ₱50 via GCash/Bank QR · 3. Submit your reference number below (or email receipt + UID to <b>john.sicad.dela.cruz@gmail.com</b>).</p>
           <div class="row m0" style="justify-content:center;margin-bottom:8px"><button type="button" class="btn sm tonal" data-act="engpreview">${ico("drills", "sm")} Try 10-Item Free Preview First</button></div>
           <div class="payqr-qrgrid"><div class="acct-box payqr-qr"><h4>GCash</h4><img src="assets/qr-gcash.png.jpg" width="220" height="220" loading="lazy" decoding="async" alt="GCash QR code for ₱50 EngMajor unlock"></div><div class="acct-box payqr-qr"><h4>Bank</h4><img src="assets/qr-bank.png.jpg" width="220" height="220" loading="lazy" decoding="async" alt="Bank transfer QR code for ₱50 EngMajor unlock"></div></div>
           ${reqHtml}`);
-      };
-      A.checkaccess = async () => {
-        if (!Cloud.uid) return toast("Please sign in first.");
-        toast("Checking approval status…");
-        const ok = await Cloud.refreshAccess();
-        refreshChrome();
-        if (ok) { toast("Unlocked! Full English Majorship is now active."); A.payqr(); }
-        else if (Cloud.accessReq?.status === "rejected") { toast("Request was marked rejected. Please resubmit."); A.payqr(); }
-        else { toast("Still pending admin approval. Please check back shortly."); }
       };
       A.submitpay = async () => {
         if (!Cloud.uid || !Cloud.fb) return toast("Please sign in first.");
@@ -4161,7 +3381,7 @@
         } catch (e) { toast("Could not submit: " + (e.code || e.message)); }
       };
 
-      function refreshChrome() { sanitizeSetupCats(); chrome(); if (["home", "progress", "admin", "practice", "drills", "mock", "tf", "mnemonics", "cards", "chat", "saved"].includes(curRoute())) view(); }
+      function refreshChrome() { sanitizeSetupCats(); chrome(); if (["home", "progress", "admin", "practice", "drills", "mock", "cards", "chat", "saved"].includes(curRoute())) view(); }
       const EXAM_POP = { rating: 5 };
       function nextLetPresets(now = new Date()) {
         const cy = now.getFullYear(), todayUtc = Date.UTC(cy, now.getMonth(), now.getDate());
@@ -4347,9 +3567,9 @@
         document.documentElement.classList.toggle("dys", !!lsGet("let_dys", false));
         app.innerHTML = (VIEWS[r] || VIEWS.home)();
         app.querySelector(".modetabs .pill.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
-        document.body.classList.toggle("focus", r === "exam" || (r === "mnemrun" && !!S.mnemRun?.fs));
-        document.body.classList.toggle("study-focus", S.focusMode && (r === "run" || r === "tfrun" || r === "cardrun"));
-        if (["run", "exam", "tfrun", "cardrun"].includes(r) || (r === "mnemrun" && !S.mnemRun?.fs)) {
+        document.body.classList.toggle("focus", r === "exam");
+        document.body.classList.toggle("study-focus", S.focusMode && (r === "run" || r === "cardrun"));
+        if (["run", "exam", "cardrun"].includes(r)) {
           const extras = r === "run" ? `<button class="btn sm${XT.cross ? " on" : ""}" aria-pressed="${XT.cross}" data-act="xmode">${ico("scissors", "sm")} Cross out</button>` : "";
           app.insertAdjacentHTML("beforeend", `<details class="study-tools"${XT.open ? " open" : ""}><summary class="btn sm">Reading &amp; tools</summary><div class="row"><button class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button class="btn sm" data-act="qsize" data-v="0.1">A+</button><button id="quizSpeakBtn" class="btn sm" aria-pressed="false" data-act="speak">${ico("volume", "sm")} Read aloud</button><button class="btn sm" data-act="ttsopts">${ico("sliders", "sm")} Voice (${TTS.rate()}×)</button>${extras}</div></details>`);
         }
@@ -4387,10 +3607,6 @@
         practice: ["Practice Test | TARA-LETS! by Sir JC", "Custom LET practice sessions with immediate rationales, keywords, and category filters."],
         drills: ["Fast Drills | TARA-LETS! by Sir JC", "Quick timed LET drills with optional survival mode to build recall speed."],
         mock: ["150-Item Mock Exam | TARA-LETS! by Sir JC", "Timed 150-item TOS-balanced LET mock exam with pause, flagging, review grid, and breakdown."],
-        tf: ["True or False | TARA-LETS! by Sir JC", "Rapid LET True or False drills with instant rationales, keywords, and embedded memory tips."],
-        tfrun: ["True or False Session | TARA-LETS! by Sir JC", "Focused True or False LET drill session."],
-        mnemonics: ["Mnemonics | TARA-LETS! by Sir JC", "High-contrast LET memory hooks, full-screen presentation slides, and printable study grids."],
-        mnemrun: ["Mnemonics Viewer | TARA-LETS! by Sir JC", "Interactive LET Mnemonics viewer, full-screen presenter, and Print to PDF grid."],
         cards: ["LOTS Flashcards | TARA-LETS! by Sir JC", "LOTS-only active recall flashcards with spaced repetition for LET reviewees."],
         search: ["Search Questions | TARA-LETS! by Sir JC", "Search LET questions, answers, keywords, and rationales offline."],
         saved: ["Saved & Notes | TARA-LETS! by Sir JC", "Review your bookmarked LET questions and personal study notes."],
@@ -4462,17 +3678,6 @@
         if (e.key === "?") return A.shortcuts();
         const r = curRoute(), k = e.key.toLowerCase(), i = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "abcd".indexOf(k);
         if (r === "run" && S.run && !S.run.done) { if (!S.run.res[S.run.i] && i >= 0 && i < 4) A.pick({ dataset: { d: i } }); else if (S.run.res[S.run.i] && (e.key === "Enter" || e.key === " " || e.key === "ArrowRight")) { e.preventDefault(); A.next(); } }
-        else if (r === "tfrun" && S.tfRun && !S.tfRun.done) {
-          if (!S.tfRun.res[S.tfRun.i]) { if (k === "t" || k === "1") A.tfpick({ dataset: { v: "1" } }); else if (k === "f" || k === "2") A.tfpick({ dataset: { v: "0" } }); }
-          else if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); A.tfnext(); }
-        }
-        else if (r === "mnemrun" && S.mnemRun) {
-          if (e.key === "ArrowLeft") { e.preventDefault(); A.mnprev(); }
-          else if (e.key === "ArrowRight") { e.preventDefault(); A.mnnext(); }
-          else if (k === "f") { e.preventDefault(); A.mnfs(); }
-          else if (e.key === "Escape" && S.mnemRun.fs) { e.preventDefault(); A.mnfs(); }
-          else if ((e.key === " " || e.key === "Enter") && Cloud.admin && S.mnemRun.quizMe) { e.preventDefault(); A.mnrev(); }
-        }
         else if (r === "cardrun" && S.cards && S.cards.i < S.cards.qs.length) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); A.flip(); } else if (S.cards.flip && (e.key === "ArrowLeft" || e.key === "1")) A.cmark({ dataset: { v: "again" } }); else if (S.cards.flip && (e.key === "ArrowDown" || e.key === "2")) A.cmark({ dataset: { v: "hard" } }); else if (S.cards.flip && (e.key === "ArrowRight" || e.key === "3")) A.cmark({ dataset: { v: "1" } }); }
         else if (r === "exam" && S.mock && !S.mock.paused) { if (i >= 0 && i < 4) A.mpick({ dataset: { d: i } }); else if (k === "f") A.mflag(); else if (e.key === "[") A.mprev(); else if (e.key === "]") A.mnext(); }
       });
