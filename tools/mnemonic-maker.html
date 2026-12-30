@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TARA-LETS! Mnemonic Maker Studio (Admin)</title>
+  <style>
+    :root { --bg:#0D1631; --surf:#16244A; --bdr:rgba(250,204,21,.28); --gold:#FACC15; --ink:#F8FAFC; --muted:#94A3B8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--ink); min-height:100svh; padding:18px; }
+    .wrap { max-width:1180px; margin:0 auto; display:grid; gap:16px; }
+    .top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+    h1 { margin:0; font-size:22px; }
+    .grid { display:grid; grid-template-columns:360px 1fr; gap:16px; align-items:start; }
+    @media (max-width:900px){ .grid { grid-template-columns:1fr; } }
+    .card { background:var(--surf); border:1px solid var(--bdr); border-radius:16px; padding:16px; display:grid; gap:10px; }
+    label { display:grid; gap:4px; font-size:12.5px; color:var(--muted); font-weight:700; }
+    textarea, select, input { width:100%; border-radius:10px; border:1px solid var(--bdr); background:#0A1128; color:var(--ink); padding:9px 11px; font:inherit; }
+    textarea { font-family:ui-monospace,monospace; font-size:12px; min-height:210px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .btn { border:1px solid var(--bdr); background:#1D2E5C; color:var(--ink); border-radius:10px; padding:9px 13px; font:inherit; font-weight:700; cursor:pointer; }
+    .btn.primary { background:var(--gold); color:#0F1B3D; border-color:var(--gold); }
+    canvas { width:100%; height:auto; border-radius:14px; border:1px solid var(--bdr); display:block; background:#0A1128; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div><h1>TARA-LETS! Mnemonic Maker Studio</h1><small style="color:var(--muted)">7-Column TSV → 1600×960 Slides &amp; Print Grid PDF (Admin)</small></div>
+      <div class="row">
+        <button class="btn" id="btnPrompt" type="button">Copy AI Prompt</button>
+        <a class="btn" href="../#/mnemonics">← Back to App</a>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <label>Paste 7-Column TSV (SUB · CHAPTER · TITLE · MNEMONIC · EXPANSION · DESCRIPTION · CUE)
+          <textarea id="tsvIn">SUB	CHAPTER	TITLE	MNEMONIC	EXPANSION	DESCRIPTION	CUE
+1.1	KABANATA 1 • KASAYSAYAN NG WIKA	Ebolusyon ng Wikang Pambansa	Ta-Pi-Fi	**Ta**galog (1937) • **Pi**lipino (1959) • **Fi**lipino (1987)	Tatlong yugto ng opisyal na pangalan ng wikang pambansa ng Pilipinas.	Madalas itanong ang taon: 1937 (EO 134), 1959 (DO 7), at 1987 Constitution.</textarea>
+        </label>
+        <div class="row">
+          <label style="flex:1">Theme<select id="themeSel"><option value="navy">Navy Gold</option><option value="minimal">Minimal</option><option value="bw">B&amp;W</option></select></label>
+          <label style="flex:1">Aspect<select id="ratioSel"><option value="card">Card (1600×960)</option><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="4:5">4:5</option><option value="1:1">1:1</option></select></label>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="btnParse" type="button" style="flex:1">Render Preview</button>
+          <button class="btn" id="btnPng" type="button">Download PNG</button>
+          <button class="btn" id="btnPrint" type="button">Print Grid (2×2)</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <b id="cntLbl">01 / 01</b>
+          <div class="row">
+            <button class="btn" id="btnPrev" type="button">← Back</button>
+            <button class="btn primary" id="btnNext" type="button">Next →</button>
+          </div>
+        </div>
+        <canvas id="cv" width="1600" height="960"></canvas>
+      </div>
+    </div>
+  </div>
+  <script>
+    const THEMES = {
+      navy: { bg: "#0D1631", card: "#16244A", border: "rgba(250,204,21,0.45)", accent: "#FACC15", accentInk: "#0F1B3D", ink: "#F8FAFC", muted: "#CBD5E1", hiBg: "rgba(250,204,21,0.22)", hiInk: "#FDE047", cueBg: "rgba(250,204,21,0.12)" },
+      minimal: { bg: "#F4F6FA", card: "#FFFFFF", border: "#CBD5E1", accent: "#0F1B3D", accentInk: "#FFFFFF", ink: "#0F172A", muted: "#475569", hiBg: "#FEF08A", hiInk: "#0F1B3D", cueBg: "#EDF2FA" },
+      bw: { bg: "#FFFFFF", card: "#FFFFFF", border: "#111827", accent: "#111827", accentInk: "#FFFFFF", ink: "#111827", muted: "#374151", hiBg: "#E5E7EB", hiInk: "#000000", cueBg: "#F3F4F6" },
+    };
+    const RATIOS = { card: [1600, 960], "4:3": [1600, 1200], "4:5": [1280, 1600], "16:9": [1600, 900], "1:1": [1200, 1200] };
+    let cards = [], idx = 0;
+    const parse = () => {
+      const lines = document.getElementById("tsvIn").value.trim().split(/\r?\n/).filter(Boolean);
+      cards = lines.slice(1).map((l) => {
+        const c = l.split("\t");
+        return { sub: c[0]||"", chapter: c[1]||"", title: c[2]||"", mnemonic: c[3]||"", expansion: c[4]||"", description: c[5]||"", cue: c[6]||"" };
+      }).filter((c) => c.mnemonic || c.title);
+      idx = 0; draw();
+    };
+    const drawCard = (ctx, card, x, y, w, h, tk) => {
+      const th = THEMES[tk] || THEMES.navy, s = Math.min(w / 1600, h / 960), pad = 56 * s;
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      ctx.fillStyle = th.bg; ctx.fillRect(x, y, w, h);
+      const ix = x + pad * 0.55, iy = y + pad * 0.55, iw = w - pad * 1.1, ih = h - pad * 1.1;
+      ctx.fillStyle = th.card; ctx.strokeStyle = th.border; ctx.lineWidth = Math.max(2, 3.5 * s);
+      ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 28 * s); ctx.fill(); ctx.stroke();
+      const cx = ix + 48 * s, cw = iw - 96 * s; let cy = iy + 54 * s;
+      ctx.textBaseline = "middle"; ctx.textAlign = "left";
+      ctx.fillStyle = th.muted; ctx.font = `800 ${Math.round(22 * s)}px Inter,system-ui,sans-serif`;
+      ctx.fillText(((card.sub ? card.sub + "  •  " : "") + (card.chapter || "")).toUpperCase(), cx, cy);
+      ctx.textAlign = "right"; ctx.fillStyle = th.accent;
+      ctx.fillText("TARA-LETS! by Sir JC", ix + iw - 48 * s, cy);
+      ctx.textAlign = "left"; cy += 52 * s;
+      ctx.fillStyle = th.ink; ctx.font = `800 ${Math.round(36 * s)}px Inter,system-ui,sans-serif`;
+      ctx.fillText(card.title, cx, cy); cy += 46 * s;
+      const heroH = Math.round(150 * s);
+      ctx.fillStyle = tk === "navy" ? "rgba(250,204,21,0.12)" : th.cueBg;
+      ctx.strokeStyle = th.accent; ctx.beginPath(); ctx.roundRect(cx, cy, cw, heroH, 20 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = tk === "navy" ? th.accent : th.ink; ctx.textAlign = "center";
+      ctx.font = `900 ${Math.round(78 * s)}px Inter,system-ui,sans-serif`;
+      ctx.fillText(card.mnemonic, cx + cw / 2, cy + heroH / 2);
+      ctx.textAlign = "left"; cy += heroH + 46 * s;
+      ctx.fillStyle = th.ink; ctx.font = `700 ${Math.round(30 * s)}px Inter,system-ui,sans-serif`;
+      ctx.fillText(card.expansion.replace(/\*\*/g, ""), cx, cy); cy += 52 * s;
+      ctx.fillStyle = th.muted; ctx.font = `500 ${Math.round(25 * s)}px Inter,system-ui,sans-serif`;
+      ctx.fillText(card.description, cx, cy); cy += 56 * s;
+      if (card.cue) {
+        ctx.fillStyle = th.cueBg; ctx.beginPath(); ctx.roundRect(cx, cy - 22 * s, cw, 56 * s, 12 * s); ctx.fill();
+        ctx.fillStyle = tk === "navy" ? "#FDE047" : th.accent; ctx.font = `700 ${Math.round(23 * s)}px Inter,system-ui,sans-serif`;
+        ctx.fillText("Sir JC Exam Cue: " + card.cue, cx + 16 * s, cy + 6 * s);
+      }
+      ctx.fillStyle = th.muted; ctx.textAlign = "center"; ctx.font = `700 ${Math.round(20 * s)}px Inter,system-ui,sans-serif`;
+      ctx.fillText("tara-lets.online • Free LET Reviewer", x + w / 2, iy + ih - 24 * s);
+      ctx.restore();
+    };
+    const draw = () => {
+      if (!cards.length) return;
+      const cv = document.getElementById("cv"), [w, h] = RATIOS[document.getElementById("ratioSel").value] || RATIOS.card;
+      cv.width = w; cv.height = h;
+      drawCard(cv.getContext("2d"), cards[idx], 0, 0, w, h, document.getElementById("themeSel").value);
+      document.getElementById("cntLbl").textContent = `${String(idx + 1).padStart(2, "0")} / ${String(cards.length).padStart(2, "0")}`;
+    };
+    document.getElementById("btnParse").onclick = parse;
+    document.getElementById("themeSel").onchange = draw;
+    document.getElementById("ratioSel").onchange = draw;
+    document.getElementById("btnPrev").onclick = () => { if (idx > 0) { idx--; draw(); } };
+    document.getElementById("btnNext").onclick = () => { if (idx < cards.length - 1) { idx++; draw(); } };
+    document.getElementById("btnPng").onclick = () => { const a = document.createElement("a"); a.href = document.getElementById("cv").toDataURL("image/png"); a.download = `mnemonic-${idx + 1}.png`; a.click(); };
+    document.getElementById("btnPrompt").onclick = () => navigator.clipboard?.writeText("Generate 10 LET mnemonics as a 7-column TSV with header: SUB\tCHAPTER\tTITLE\tMNEMONIC\tEXPANSION\tDESCRIPTION\tCUE. Wrap key acronym letters in EXPANSION with **double asterisks**.").then(() => alert("AI Prompt copied!"));
+    document.getElementById("btnPrint").onclick = () => {
+      const w = window.open("", "_blank"); if (!w) return alert("Allow pop-ups to print.");
+      const tmp = document.createElement("canvas"); tmp.width = 1240; tmp.height = 1754;
+      const ctx = tmp.getContext("2d"), imgs = [], tk = document.getElementById("themeSel").value;
+      for (let p = 0; p < Math.ceil(cards.length / 4); p++) {
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1240, 1754);
+        cards.slice(p * 4, p * 4 + 4).forEach((c, k) => drawCard(ctx, c, 36 + (k % 2) * 593, 36 + Math.floor(k / 2) * 850, 575, 832, tk));
+        imgs.push(`<img src="${tmp.toDataURL("image/png")}" style="width:100%;page-break-after:always;display:block">`);
+      }
+      w.document.write(`<!doctype html><html><body style="margin:0">${imgs.join("")}<script>window.onload=()=>setTimeout(()=>window.print(),150)<\/script></body></html>`); w.document.close();
+    };
+    parse();
+  </script>
+</body>
+</html>
