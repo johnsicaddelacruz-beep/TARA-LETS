@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-30T18:40:30.089Z",
+  "generated": "2026-12-30T23:10:18.757Z",
   "files": [
     {
       "file": "EngMajor/1-High-Yield-Set-EngMajor/Curriculum-Materials-and-EdTech.tsv",
@@ -1659,7 +1659,9 @@
     {
       "file": "GenEd/Art Appreciation/Architecture-and-Performing-Arts.tsv",
       "items": 88,
-      "h": "96babcf8"
+      "h": "96babcf8",
+      "mn": 7,
+      "tf": 88
     },
     {
       "file": "GenEd/Art Appreciation/Architecture-Principles-Heritage.tsv",

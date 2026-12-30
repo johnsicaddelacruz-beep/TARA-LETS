@@ -593,7 +593,7 @@
             const i = key.indexOf("-"), pre = i > 0 ? key.slice(0, i) : key;
             let cat = map.get(pre.toLowerCase());
             if (!cat) { cat = { id: pre, weight: 0.5, name: { en: pre, fil: pre }, alias: [] }; CFG.categories.push(cat); map.set(pre.toLowerCase(), cat); }
-            return { key, file: f.file, cat: cat.id, ...topicName(names.length > 1 ? names.join("--") : i > 0 ? key.slice(i + 1) : key), n: f.items || 0, h: f.h || "" };
+            return { key, file: f.file, cat: cat.id, ...topicName(names.length > 1 ? names.join("--") : i > 0 ? key.slice(i + 1) : key), n: f.items || 0, h: f.h || "", mn: f.mn || 0, tf: f.tf || 0 };
           });
           const ci = (id) => CFG.categories.findIndex((c) => c.id === id);
           this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || a.label.localeCompare(b.label, undefined, { numeric: true }));
@@ -690,6 +690,7 @@
         async init() {
           if (this.fb) return this.fb;
           if (!this.enabled()) return null;
+          if (!navigator.onLine) { this.setStatus("off"); return null; }
           const ver = CFG.firebase.sdkVersion || "10.12.2", base = "https://www.gstatic.com/firebasejs/" + ver + "/";
           try {
             const [A_, Au, F] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
@@ -700,7 +701,7 @@
             return this.fb;
           } catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); return null; }
         },
-        autoInit() { if (this.enabled() && lsGet("let_signed", false)) this.init(); },
+        autoInit() { if (this.enabled() && lsGet("let_signed", false) && navigator.onLine) this.init(); },
         async signIn() {
           const fb = await this.init();
           if (!fb) return toast(t("cloud_off"));
@@ -920,7 +921,8 @@
         const show = compact ? list.slice(0, 2) : list;
         return show.map((b) => `<span class="adm-badge${compact ? " sm" : ""}">★ ${esc(b)}</span>`).join("");
       }
-      window.addEventListener("online", () => { if (Cloud.uid) Cloud.queue(true); });
+      window.addEventListener("online", () => { Cloud.autoInit(); if (Cloud.uid) Cloud.queue(true); if (typeof initChatBadgeWatcher === "function") initChatBadgeWatcher(); });
+      window.addEventListener("offline", () => { Cloud.setStatus("off"); if (typeof chatBadgeUnsub === "function") { chatBadgeUnsub(); chatBadgeUnsub = null; } });
 
       /* SECTION 5: SCREENS */
       lsDel("let_run_v1"); lsDel("let_mock_v1");
@@ -1374,17 +1376,13 @@
           <section class="home-page2" id="modes">
             ${diagBanner}
             <div class="home-main-grid">
-              <div class="home-modes-col">
-                <header class="card section-head-card">
+              <section class="card home-modes-card">
+                <div class="home-modes-head">
                   <span class="eyebrow">Review Modes</span>
-                  <h2>${t("choose_mode")}</h2>
-                  <p>${t("choose_mode_sub")}</p>
-                </header>
+                  <h2 class="m0">${t("choose_mode")}</h2>
+                  <p class="muted m0 home-modes-sub">${t("choose_mode_sub")}</p>
+                </div>
                 <div class="hcards-wrap">
-                  <div class="hcards-nav" aria-label="Scroll study modes">
-                    <button type="button" class="icbtn" data-act="hcardscroll" data-v="-1" aria-label="Scroll modes left">‹</button>
-                    <button type="button" class="icbtn" data-act="hcardscroll" data-v="1" aria-label="Scroll modes right">›</button>
-                  </div>
                   <div id="homeModesTrack" class="hcards">
                     ${card("drills", "drills", "fast_drills", t("drills_d", { min: CFG.drill.min, max: CFG.drill.max }))}
                     ${card("practice", "gear", "custom_sessions", t("practice_d"))}
@@ -1394,7 +1392,7 @@
                     ${card("cards", "cards", "cards_t", t("card_desc"))}
                   </div>
                 </div>
-              </div>
+              </section>
               <div class="home-qotd-col">
                 <div class="home-utility-row">
                   ${qotdHtml}
@@ -1618,7 +1616,14 @@
       async function startTf() {
         const s = S.setup.tf;
         const pool = s.cat === "*" && !canEngMajor() ? Bank.topics.filter((x) => !isEngKey(x.key)) : Bank.byCat(s.cat);
-        const keys = (s.mode || "random") === "random" ? shuffle(pool.map((x) => x.key)).slice(0, CFG.randomTopics) : s.topics;
+        let keys;
+        if ((s.mode || "random") === "random") {
+          const nativePool = shuffle(pool.filter((x) => x.tf > 0).map((x) => x.key));
+          const otherPool = shuffle(pool.filter((x) => !(x.tf > 0)).map((x) => x.key));
+          keys = [...nativePool, ...otherPool].slice(0, Math.max(CFG.randomTopics, nativePool.length));
+        } else {
+          keys = s.topics;
+        }
         const pools = await gather(keys); if (!pools) return;
         const flat = pools.flat();
         const nativeTf = flat.filter((q) => q.tf && q.tf.stmt);
@@ -1781,7 +1786,11 @@
           await this.init();
           const inCatTopics = Bank.topics.filter((tp) => (cat === "*" || tp.cat === cat) && (canEngMajor() || !isEngKey(tp.key)));
           let extraTopicDecks = [];
-          if (deckId.startsWith("grp:")) {
+          if (deckId === "*") {
+            extraTopicDecks = inCatTopics
+              .filter((tp) => tp.mn > 0)
+              .map((tp) => ({ id: "bank:" + tp.key, topicKey: tp.key, cat: tp.cat, label: tp.group || tp.label }));
+          } else if (deckId.startsWith("grp:")) {
             const grp = deckId.slice(4);
             extraTopicDecks = inCatTopics
               .filter((tp) => (tp.group || tp.label) === grp)
@@ -2473,11 +2482,24 @@
         const whyOk = cleanRat(q.r[q.a]);
         const whyWrong = !res.ok && res.oi >= 0 ? cleanRat(q.r[res.oi]) : "";
         const box = (cls, head, i, body = "") => `<div class="rat ${cls}"><b>${head}: ${letter(it.ord.indexOf(i))}. ${esc(q.o[i])}</b>${body}</div>`;
+        const otherWrong = it.ord
+          .filter((oi) => oi !== q.a && oi !== (!res.ok ? res.oi : -1))
+          .map((oi) => ({ oi, rat: cleanRat(q.r[oi]) }))
+          .filter((x) => x.rat);
+        const othersHtml = otherWrong.length
+          ? `<details class="rat-others"><summary>Why other options are incorrect (${otherWrong.length})</summary><div class="rat-others-list">${otherWrong.map((x) => `<div class="rat bad"><b>${letter(it.ord.indexOf(x.oi))}. ${esc(q.o[x.oi])}</b><p>${esc(x.rat)}</p></div>`).join("")}</div></details>`
+          : "";
+        const mn = q.mnemonic;
+        const memHtml = mn && (mn.mnemonic || mn.expansion)
+          ? `<div class="tf-mem-tip"><div class="tf-mem-head">${ico("bulb", "sm")} Memory Tip${mn.mnemonic ? `: <b>${esc(mn.mnemonic)}</b>` : ""}</div>${mn.expansion ? `<p class="m0">${esc(mn.expansion).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</p>` : ""}${mn.cue ? `<p class="muted m0" style="font-size:12.5px;margin-top:4px"><b>Cue:</b> ${esc(mn.cue)}</p>` : ""}</div>`
+          : "";
         return `<div id="fb" class="fb ${res.ok ? "good" : "bad"}">
           <div class="row-h"><h3 class="m0 ic-inline">${res.to ? ico("clock", "sm") + " " + t("times_up") : res.ok ? ico("check", "sm") + " " + t("correct") : ico("x", "sm") + " " + t("incorrect")}</h3><button type="button" class="link" style="font-size:12px" data-act="reportq" data-id="${esc(q.id)}">${ico("alert", "sm")} ${t("report_q")}</button></div>
           ${!res.ok && res.oi >= 0 ? box("bad", t("your_answer"), res.oi, whyWrong ? `<p>${esc(whyWrong)}</p>` : "") : ""}
           ${box("ok", t("correct_answer"), q.a, `<p>${whyOk ? esc(whyOk) : `<i>${t("no_rat")}</i>`}</p>`)}
+          ${othersHtml}
           ${q.kw ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(q.kw)}</div>` : ""}
+          ${memHtml}
           <input type="text" data-chg="savenote" data-id="${esc(q.id)}" value="${esc(Store.d.notes?.[q.id] || "")}" placeholder="Quick note or tag…">
         </div>`;
       }
@@ -4503,7 +4525,7 @@
       }
       function markChatSeen() { lsSet(CHAT_SEEN_KEY, Date.now()); renderChatBadge(0); }
       async function initChatBadgeWatcher() {
-        if (chatBadgeUnsub) return;
+        if (chatBadgeUnsub || !navigator.onLine) return;
         const fb = Cloud.fb || (CFG.firebase?.apiKey ? await Cloud.init() : null);
         if (!fb) return;
         const { F, db } = fb;

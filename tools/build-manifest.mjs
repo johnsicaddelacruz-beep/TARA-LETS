@@ -32,10 +32,18 @@ for (const file of files) {
   const need = [/^question/, /^option\s*a\b/, /^option\s*b\b/, /^option\s*c\b/, /^option\s*d\b/];
   const missing = need.filter(re => !hs.some(h => re.test(h))).length;
   const qi = hs.findIndex(h => /^question/.test(h));
-  const items = missing ? 0 : rows.slice(1).filter(r => (r[qi] || '').trim()).length;
+  const mni = hs.findIndex(h => /^mnemonic$/.test(h));
+  const tfi = hs.findIndex(h => /^tf\s*statement$/.test(h));
+  const dataRows = missing ? [] : rows.slice(1).filter(r => (r[qi] || '').trim());
+  const items = dataRows.length;
+  const mn = mni >= 0 ? dataRows.filter(r => (r[mni] || '').trim()).length : 0;
+  const tf = tfi >= 0 ? dataRows.filter(r => (r[tfi] || '').trim()).length : 0;
   if (missing) { warnings++; console.log(`::warning file=data/${file}::Missing required columns (Question, Option A-D). File ignored.`); }
   else if (!/^[^-]+-.+/.test(file.replace(/\.tsv$/i, '').replaceAll('/', '-'))) console.log(`::notice file=data/${file}::Name should look like Category-Topic.tsv (e.g. GenEd-Rizal.tsv).`);
-  out.push({ file, items, h: createHash('sha1').update(readFileSync(join(dir, file))).digest('hex').slice(0, 8) }); total += items;
+  const entry = { file, items, h: createHash('sha1').update(readFileSync(join(dir, file))).digest('hex').slice(0, 8) };
+  if (mn > 0) entry.mn = mn;
+  if (tf > 0) entry.tf = tf;
+  out.push(entry); total += items;
 }
 writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ generated: new Date().toISOString(), files: out.filter(f => f.items > 0) }, null, 2) + '\n');
 console.log(`manifest.json: ${out.filter(f => f.items > 0).length} topic file(s), ${total} question(s), ${warnings} warning(s)`);
