@@ -57,13 +57,17 @@ window.__TARA_ADMIN_LOADED = true;
         }
         return lay;
       }
-      function buildQotdPosterCanvas(q, theme = XT.posterTheme || "dark") {
+      function buildQotdPosterCanvas(q, theme = XT.posterTheme || "dark", ov = null) {
         const W = 1080, H = 1350, cv = document.createElement("canvas");
         cv.width = W; cv.height = H;
         const ctx = cv.getContext("2d");
         const isLight = theme === "light";
-        const { cat, topic, sub } = qotdMetaParts(q);
-        const topicLine = [topic, sub].filter(Boolean).join(" | ") || cat;
+        const meta = qotdMetaParts(q);
+        const cat = (ov?.cat ?? meta.cat) || "LET REVIEW";
+        const topicLine = (ov?.topicLine ?? ([meta.topic, meta.sub].filter(Boolean).join(" | ") || cat)) || cat;
+        const qText = ov?.q ?? (q.q || "");
+        const opts = (ov?.o ?? (q.o || [])).slice(0, 4);
+        const ctaText = (ov?.cta ?? "DROP YOUR ANSWER IN THE COMMENTS!") || "DROP YOUR ANSWER IN THE COMMENTS!";
 
         // Background
         const bg = ctx.createLinearGradient(0, 0, W, H);
@@ -121,8 +125,7 @@ window.__TARA_ADMIN_LOADED = true;
         ctx.fillText("OF THE DAY", padX + badgeW / 2, hdrY + 89);
 
         // Dynamic Auto-Fit & Auto-Resize Question Box + Options A-D
-        const opts = (q.o || []).slice(0, 4);
-        const lay = computeQotdLayout(ctx, q.q || "", opts, innerW);
+        const lay = computeQotdLayout(ctx, qText, opts, innerW);
         const contentTop = 224, contentBottom = 1138, contentH = contentBottom - contentTop;
         const slack = Math.max(0, contentH - lay.totalH);
         let curY = contentTop + Math.min(34, Math.floor(slack * 0.35));
@@ -179,7 +182,7 @@ window.__TARA_ADMIN_LOADED = true;
         ctx.textAlign = "center";
         ctx.fillStyle = isLight ? "#0F1B3D" : "#FACC15";
         ctx.font = "900 30px Inter, system-ui, sans-serif";
-        ctx.fillText("DROP YOUR ANSWER IN THE COMMENTS!", W / 2, 1185);
+        ctx.fillText(ctaText, W / 2, 1185);
 
         // Footer Divider
         ctx.strokeStyle = isLight ? "rgba(15,27,61,0.16)" : "rgba(255,255,255,0.16)";
@@ -222,41 +225,222 @@ window.__TARA_ADMIN_LOADED = true;
           "#March2027LET #FutureLPT #LEPTReview #TaraLETs #SirJC",
         ].join("\n");
       }
-      A.qotdposter = async () => {
+      const QOTD_ED = { cat: "*", topic: "*", sub: "*", q: null, draft: null, unposted: 0, totalLots: 0, synced: false };
+      async function syncQotdPostedCloud(pushList = null) {
+        if (!Cloud.admin || !Cloud.fb) return;
+        const { F, db } = Cloud.fb;
+        const ref = F.doc(db, "config", "qotdPosted");
+        try {
+          if (Array.isArray(pushList)) {
+            await F.setDoc(ref, { ids: pushList.slice(-2000), updatedAt: Date.now() }, { merge: true });
+          } else if (!QOTD_ED.synced) {
+            QOTD_ED.synced = true;
+            const snap = await F.getDoc(ref);
+            if (snap.exists() && Array.isArray(snap.data().ids)) {
+              const merged = [...new Set([...qotdUsedGet(), ...snap.data().ids])];
+              lsSet("let_qotd_used", merged);
+            }
+          }
+        } catch (_) {}
+      }
+      function qotdTogglePosted(id) {
+        if (!id) return false;
+        const list = qotdUsedGet();
+        const idx = list.indexOf(id);
+        let posted = false;
+        if (idx >= 0) list.splice(idx, 1);
+        else { list.push(id); posted = true; }
+        lsSet("let_qotd_used", list);
+        syncQotdPostedCloud(list);
+        return posted;
+      }
+      function qotdMakeDraft(q) {
+        const m = qotdMetaParts(q);
+        const topicLine = [m.topic, m.sub].filter(Boolean).join(" | ") || m.cat;
+        const o = (q.o || ["", "", "", ""]).slice(0, 4);
+        while (o.length < 4) o.push("");
+        return { cat: m.cat, topicLine, q: q.q || "", o, cta: "DROP YOUR ANSWER IN THE COMMENTS!", caption: buildQotdCaption(q) };
+      }
+      function qotdRebuildCaptionFromDraft() {
+        const d = QOTD_ED.draft; if (!d) return "";
+        const headerMeta = [d.cat, d.topicLine].filter(Boolean).join(" · ");
+        return [
+          `Tara, Daily Drills! ${headerMeta}`,
+          "",
+          `Question of the Day:\n${d.q}`,
+          "Options:",
+          ...(d.o || []).map((o, i) => `${"ABCD"[i]}. ${o}`),
+          "",
+          "-",
+          "",
+          "Try Tara-LETs! by Sir JC now! ",
+          "✅ Free GenEd & ProfEd practice tests, drills, flashcards, at mock exam",
+          "✅ Rationalization pagkatapos ng bawat sagot",
+          "✅ ₱50 one-time access lang para sa English Majorship",
+          "Huwag nang hintaying ma-pressure bago mag-drill — subukan mo na ngayon!",
+          "👉 Try Tara-LETs! now using the link in the comments!",
+          "#March2027LET #FutureLPT #LEPTReview #TaraLETs #SirJC",
+        ].join("\n");
+      }
+      function qotdMatchingTopics() {
+        return Bank.topics.filter((tp) => {
+          if (QOTD_ED.cat !== "*" && tp.cat !== QOTD_ED.cat) return false;
+          const grp = tp.group || tp.label;
+          if (QOTD_ED.topic !== "*" && grp !== QOTD_ED.topic) return false;
+          if (QOTD_ED.sub !== "*" && tp.key !== QOTD_ED.sub) return false;
+          return true;
+        });
+      }
+      async function pickFilteredLotsQotd(forceNext = false) {
+        await syncQotdPostedCloud();
+        if (!forceNext && QOTD_ED.q && QOTD_ED.draft) return QOTD_ED.q;
+        const used = new Set(qotdUsedGet());
+        const tps = qotdMatchingTopics();
+        if (!tps.length) return null;
+        const toLoad = QOTD_ED.sub !== "*" ? tps : shuffle(tps).slice(0, QOTD_ED.topic !== "*" ? Math.min(6, tps.length) : 4);
+        const pools = await Promise.all(toLoad.map((tp) => Bank.load(tp.key).catch(() => [])));
+        const allLots = pools.flat().filter((q) => /^LOTS$/i.test(String(q.lv || "")));
+        const fresh = allLots.filter((q) => !used.has(q.id));
+        QOTD_ED.totalLots = allLots.length;
+        QOTD_ED.unposted = fresh.length;
+        const picked = fresh.length ? fresh[Math.floor(Math.random() * fresh.length)] : (allLots.length ? allLots[Math.floor(Math.random() * allLots.length)] : null);
+        if (!picked) return null;
+        QOTD_ED.q = picked;
+        QOTD_ED.draft = qotdMakeDraft(picked);
+        XT.qotd = picked;
+        XT.qotdCaption = QOTD_ED.draft.caption;
+        return picked;
+      }
+      window.qotdLiveEdit = debounce(() => {
+        if (!QOTD_ED.q || !QOTD_ED.draft) return;
+        const d = QOTD_ED.draft;
+        d.cat = $("#qeCat")?.value ?? d.cat;
+        d.topicLine = $("#qeTopic")?.value ?? d.topicLine;
+        d.q = $("#qeQ")?.value ?? d.q;
+        d.o = [$("#qeA")?.value ?? d.o[0], $("#qeB")?.value ?? d.o[1], $("#qeC")?.value ?? d.o[2], $("#qeD")?.value ?? d.o[3]];
+        d.cta = $("#qeCta")?.value ?? d.cta;
+        const cv = buildQotdPosterCanvas(QOTD_ED.q, XT.posterTheme || "dark", d);
+        const img = $("#qotdPrevImg");
+        if (img) img.src = cv.toDataURL("image/png");
+        cv.width = cv.height = 0;
+        if ($("#qeAutoCap")?.checked) {
+          d.caption = qotdRebuildCaptionFromDraft();
+          XT.qotdCaption = d.caption;
+          const capEl = $("#qeCap");
+          if (capEl) capEl.value = d.caption;
+        }
+      }, 180);
+      window.qotdCapEdit = (el) => {
+        if (!QOTD_ED.draft) return;
+        QOTD_ED.draft.caption = el.value;
+        XT.qotdCaption = el.value;
+      };
+      A.qotdposter = async (el, _ev, forceNext = false) => {
         if (!Cloud.admin) return toast("Admins only.");
-        const q = await pickFreshQotd(false); if (!q) return toast("No Question of the Day available yet.");
+        const q = await pickFilteredLotsQotd(forceNext);
+        if (!q) return toast("No LOTS items found in that selection. Try another Category or Topic.");
+        const d = QOTD_ED.draft;
         const theme = XT.posterTheme || "dark";
-        const cv = buildQotdPosterCanvas(q, theme);
+        const cv = buildQotdPosterCanvas(q, theme, d);
         const dataUrl = cv.toDataURL("image/png");
-        cv.width = cv.height = 0; // free canvas RAM immediately
-        XT.qotdCaption = buildQotdCaption(q);
-        const usedN = qotdUsedGet().length;
+        cv.width = cv.height = 0;
+        const usedList = qotdUsedGet(), isPosted = usedList.includes(q.id);
+        const catTopics = Bank.topics.filter((tp) => QOTD_ED.cat === "*" || tp.cat === QOTD_ED.cat);
+        const topicNames = [...new Set(catTopics.map((tp) => tp.group || tp.label))].sort(azSort);
+        const subTopics = catTopics.filter((tp) => QOTD_ED.topic === "*" || (tp.group || tp.label) === QOTD_ED.topic).sort((a, b) => azSort(a.label, b.label));
         modal(
-          `<span style="display:block;width:100%;text-align:center">QOTD Social Poster (4:5 Auto-Fit)</span>`,
-          `<div class="poster-preview${theme === "light" ? " light" : ""}"><img src="${dataUrl}" alt="Tara-Lets QOTD Poster"></div><div class="poster-caption">${esc(XT.qotdCaption)}</div><p class="muted center m0" style="font-size:12px">LOTS items only · Auto-resizes for lengthy text · ${usedN} past item${usedN === 1 ? "" : "s"} tracked</p><div class="poster-actions"><button type="button" class="btn primary" data-act="dlqotdposter">${ico("download", "sm")} Download PNG</button><button type="button" class="btn" data-act="qotdcopy">${ico("copy", "sm")} Copy Caption</button><button type="button" class="btn" data-act="qotdnext">Next Fresh Q</button><button type="button" class="btn" data-act="qotdtheme">${theme === "light" ? "Dark Theme" : "Light Theme"}</button></div><div class="row mt8" style="justify-content:center"><button type="button" class="btn sm tonal" data-act="qotdbatch" data-n="5">${ico("download", "sm")} Export 5-Day Batch</button><button type="button" class="btn sm tonal" data-act="qotdbatch" data-n="7">${ico("download", "sm")} Export 7-Day Batch</button></div>`
+          `<span style="display:block;width:100%;text-align:center">QOTD Social Poster Studio (LOTS Only)</span>`,
+          `<div class="qotd-filter-grid">
+            <label>Category<select data-chg="qotdcat"><option value="*"${sel(QOTD_ED.cat, "*")}>All Categories</option>${Bank.cats().map((c) => `<option value="${esc(c.id)}"${sel(QOTD_ED.cat, c.id)}>${esc(Bank.catName(c.id))}</option>`).join("")}</select></label>
+            <label>Topic<select data-chg="qotdtopic"><option value="*"${sel(QOTD_ED.topic, "*")}>All Topics (${topicNames.length})</option>${topicNames.map((g) => `<option value="${esc(g)}"${sel(QOTD_ED.topic, g)}>${esc(g)}</option>`).join("")}</select></label>
+            <label>Subtopic<select data-chg="qotdsub"><option value="*"${sel(QOTD_ED.sub, "*")}>All Subtopics (${subTopics.length})</option>${subTopics.map((tp) => `<option value="${esc(tp.key)}"${sel(QOTD_ED.sub, tp.key)}>${esc(tp.label)} (${tp.n || 0})</option>`).join("")}</select></label>
+          </div>
+          <div class="row-h" style="margin:6px 0 8px;font-size:12px">
+            <span class="chip sm ok">LOTS Only · ${QOTD_ED.unposted}/${QOTD_ED.totalLots} unposted</span>
+            <span class="chip sm ${isPosted ? "ok" : ""}">${isPosted ? "✓ Marked Posted" : "Not Posted Yet"} · ${usedList.length} saved</span>
+          </div>
+          <div class="poster-preview${theme === "light" ? " light" : ""}"><img id="qotdPrevImg" src="${dataUrl}" alt="Tara-Lets QOTD Poster"></div>
+          <details class="qotd-edit-box">
+            <summary><b>Edit Poster Text</b> <small class="muted">(Live preview)</small></summary>
+            <div class="itsm-edit-grid mt8">
+              <div class="grid2">
+                <label>Category Label<input id="qeCat" type="text" value="${esc(d.cat)}" oninput="qotdLiveEdit()"></label>
+                <label>Topic | Subtopic<input id="qeTopic" type="text" value="${esc(d.topicLine)}" oninput="qotdLiveEdit()"></label>
+              </div>
+              <label>Question<textarea id="qeQ" rows="3" oninput="qotdLiveEdit()">${esc(d.q)}</textarea></label>
+              <div class="grid2">
+                <label>Option A<input id="qeA" type="text" value="${esc(d.o[0])}" oninput="qotdLiveEdit()"></label>
+                <label>Option B<input id="qeB" type="text" value="${esc(d.o[1])}" oninput="qotdLiveEdit()"></label>
+                <label>Option C<input id="qeC" type="text" value="${esc(d.o[2])}" oninput="qotdLiveEdit()"></label>
+                <label>Option D<input id="qeD" type="text" value="${esc(d.o[3])}" oninput="qotdLiveEdit()"></label>
+              </div>
+              <label>Bottom CTA Line<input id="qeCta" type="text" value="${esc(d.cta)}" oninput="qotdLiveEdit()"></label>
+              <div class="row-h">
+                <label class="check m0"><input id="qeAutoCap" type="checkbox" checked><span>Auto-sync caption when editing</span></label>
+                <button type="button" class="btn sm" data-act="qotdreseted">Reset Text</button>
+              </div>
+            </div>
+          </details>
+          <label class="qotd-cap-lbl"><span>Editable Facebook Caption</span><textarea id="qeCap" rows="7" oninput="qotdCapEdit(this)">${esc(d.caption)}</textarea></label>
+          <div class="poster-actions">
+            <button type="button" class="btn primary" data-act="dlqotdposter">${ico("download", "sm")} Download PNG</button>
+            <button type="button" class="btn" data-act="qotdcopy">${ico("copy", "sm")} Copy Caption</button>
+            <button type="button" class="btn ${isPosted ? "ok" : "tonal"}" data-act="qotdmark">${isPosted ? "✓ Posted (Undo)" : "Mark as Posted ✓"}</button>
+            <button type="button" class="btn" data-act="qotdnext">Next Fresh LOTS</button>
+            <button type="button" class="btn" data-act="qotdtheme">${theme === "light" ? "Dark Theme" : "Light Theme"}</button>
+          </div>
+          <div class="row mt8" style="justify-content:center;flex-wrap:wrap">
+            <button type="button" class="btn sm tonal" data-act="qotdbatch" data-n="5">${ico("download", "sm")} 5-Day Batch</button>
+            <button type="button" class="btn sm tonal" data-act="qotdbatch" data-n="7">${ico("download", "sm")} 7-Day Batch</button>
+            ${usedList.length ? `<button type="button" class="btn sm bad" data-act="qotdclearused">Reset Posted (${usedList.length})</button>` : ""}
+          </div>`
         );
+      };
+      A.qotdcat = (el) => { QOTD_ED.cat = el.value; QOTD_ED.topic = "*"; QOTD_ED.sub = "*"; A.qotdposter(null, null, true); };
+      A.qotdtopic = (el) => { QOTD_ED.topic = el.value; QOTD_ED.sub = "*"; A.qotdposter(null, null, true); };
+      A.qotdsub = (el) => { QOTD_ED.sub = el.value; A.qotdposter(null, null, true); };
+      A.qotdreseted = () => { if (!QOTD_ED.q) return; QOTD_ED.draft = qotdMakeDraft(QOTD_ED.q); XT.qotdCaption = QOTD_ED.draft.caption; A.qotdposter(null, null, false); };
+      A.qotdmark = () => {
+        if (!Cloud.admin || !QOTD_ED.q?.id) return;
+        const posted = qotdTogglePosted(QOTD_ED.q.id);
+        toast(posted ? "Marked as Posted & saved! It won't repeat." : "Unmarked from Posted list.");
+        A.qotdposter(null, null, false);
+      };
+      A.qotdclearused = () => {
+        if (!Cloud.admin || !confirm("Reset all saved Posted QOTD history? Previously posted questions may appear again.")) return;
+        lsSet("let_qotd_used", []);
+        syncQotdPostedCloud([]);
+        toast("Posted QOTD history reset.");
+        A.qotdposter(null, null, true);
       };
       A.qotdnext = async () => {
         if (!Cloud.admin) return toast("Admins only.");
-        if (XT.qotd?.id) qotdMarkUsed(XT.qotd.id);
-        await pickFreshQotd(true);
-        A.qotdposter();
+        await A.qotdposter(null, null, true);
       };
       A.qotdtheme = () => {
         if (!Cloud.admin) return toast("Admins only.");
         XT.posterTheme = XT.posterTheme === "light" ? "dark" : "light";
-        A.qotdposter();
+        A.qotdposter(null, null, false);
       };
       A.dlqotdposter = async () => {
         if (!Cloud.admin) return toast("Admins only.");
-        const q = await pickFreshQotd(false); if (!q) return;
-        qotdMarkUsed(q.id);
+        const q = QOTD_ED.q || (await pickFilteredLotsQotd(false)); if (!q) return;
         const theme = XT.posterTheme || "dark";
-        const cv = buildQotdPosterCanvas(q, theme);
+        const cv = buildQotdPosterCanvas(q, theme, QOTD_ED.draft);
         downloadCanvasPng(cv, `tara-lets-qotd-${theme}-${dayKey()}.png`);
-        toast("Poster downloaded & marked as used!");
+        if (!qotdUsedGet().includes(q.id)) {
+          qotdMarkUsed(q.id);
+          syncQotdPostedCloud(qotdUsedGet());
+        }
+        toast("Poster downloaded & saved as Posted!");
+        A.qotdposter(null, null, false);
       };
-      A.qotdcopy = () => { if (!Cloud.admin) return toast("Admins only."); if (XT.qotd?.id) qotdMarkUsed(XT.qotd.id); if (XT.qotdCaption) navigator.clipboard?.writeText(XT.qotdCaption).then(() => toast("Caption copied & marked as used!")); };
+      A.qotdcopy = () => {
+        if (!Cloud.admin) return toast("Admins only.");
+        const txt = $("#qeCap")?.value || QOTD_ED.draft?.caption || XT.qotdCaption || "";
+        if (!txt) return;
+        navigator.clipboard?.writeText(txt).then(() => toast("Edited caption copied!"));
+      };
       /* #14 Weekly Batch QOTD Export (5 or 7 fresh LOTS posters sequentially, freeing each canvas immediately) */
       A.qotdbatch = async (el) => {
         if (!Cloud.admin) return toast("Admins only.");
@@ -265,7 +449,7 @@ window.__TARA_ADMIN_LOADED = true;
         toast(`Generating ${count} fresh LOTS posters (${theme})…`);
         const captions = [];
         for (let i = 0; i < count; i++) {
-          const q = await pickFreshQotd(true);
+          const q = await pickFilteredLotsQotd(true);
           if (!q) break;
           qotdMarkUsed(q.id);
           const cv = buildQotdPosterCanvas(q, theme);
@@ -284,6 +468,7 @@ window.__TARA_ADMIN_LOADED = true;
           });
           captions.push(`=== DAY ${i + 1} ===\n${buildQotdCaption(q)}`);
         }
+        syncQotdPostedCloud(qotdUsedGet());
         if (captions.length) {
           const allTxt = captions.join("\n\n----------------------------------------\n\n");
           dloadText(`tara-lets-qotd-captions-${count}days-${dayKey()}.txt`, allTxt, "text/plain");
