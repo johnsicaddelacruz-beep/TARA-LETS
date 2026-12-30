@@ -563,8 +563,8 @@ window.__TARA_ADMIN_LOADED = true;
       A.dlfblogo = () => { if (!Cloud.admin) return toast("Admins only."); downloadCanvasPng(buildFbLogoCanvas(), `tara-lets-fb-logo-1200x1200-${dayKey()}.png`); };
       A.dlfbcover = () => { if (!Cloud.admin) return toast("Admins only."); downloadCanvasPng(buildFbCoverCanvas(), `tara-lets-fb-cover-1640x624-${dayKey()}.png`); };
 
-      /* SECTION 7: ADMIN DASHBOARD */
-      const AD = { payments: [], muted: [], blocked: {}, errors: [], logs: [], premium: {}, rows: null, access: {}, requests: [], reports: [], tab: "overview", q: "", sort: "last", page: 0, busy: false, tsvRes: null };
+      /* SECTION 7: ADMIN DASHBOARD (ElaAdmin Shell + Frappe CRM) */
+      const AD = { payments: [], muted: [], blocked: {}, errors: [], logs: [], premium: {}, rows: null, access: {}, crmMeta: {}, requests: [], reports: [], tab: "overview", q: "", sort: "last", page: 0, busy: false, tsvRes: null, crmStage: "all", crmQ: "", crmSel: "", sideOpen: false };
       async function logAdmin(action, target, detail = "") {
         if (!Cloud.admin || !Cloud.fb) return;
         const entry = { by: Cloud.uid, byEmail: Cloud.user?.email || "", action, target: String(target || "").slice(0, 80), detail: String(detail || "").slice(0, 200), at: Date.now() };
@@ -573,33 +573,60 @@ window.__TARA_ADMIN_LOADED = true;
       }
       VIEWS.admin = () => {
         if (!Cloud.admin) return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only.</p></div>`;
-        const openReq = AD.requests.filter((r) => !AD.access[r.id] && (r.status || "pending") === "pending").length;
+        const openReq = AD.requests.filter((r) => !AD.access[r.uid || r.id] && (r.status || "pending") === "pending").length;
         const openRep = AD.reports.filter((r) => r.status !== "resolved").length;
-        const stuCnt = AD.rows ? ` (${AD.rows.length})` : "";
+        const stuCnt = AD.rows ? AD.rows.length : 0;
         const errCnt = (AD.errors || []).length;
-        const tabs = [
-          ["overview", "Overview"],
-          ["students", `Students${stuCnt}`],
-          ["access", `Access (${openReq})`],
-          ["reports", `Reports (${openRep})`],
-          ["errors", `Errors (${errCnt})`],
-          ["logs", "Audit Log"],
-          ["revenue", "Revenue"],
-          ["inactive", "Inactive"],
-          ["muted", "Muted"],
-          ["ppt", "Studio"],
-          ["validator", "TSV Validator"],
-          ["settings", "Settings"],
-        ].map(([k, l]) => `<button class="pill${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`).join("");
+        const navGroups = [
+          ["Core", [
+            ["overview", "Overview", "home", ""],
+            ["crm", "CRM Pipeline", "target", stuCnt ? String(stuCnt) : ""],
+            ["students", "Students", "study", stuCnt ? String(stuCnt) : ""],
+            ["access", "Majorship Access", "lock", openReq ? String(openReq) : ""],
+          ]],
+          ["Operations", [
+            ["reports", "Reports", "flag", openRep ? String(openRep) : ""],
+            ["errors", "Errors", "alert", errCnt ? String(errCnt) : ""],
+            ["logs", "Audit Log", "clock", ""],
+            ["revenue", "Revenue", "trophy", ""],
+            ["inactive", "Inactive", "hourglass", ""],
+            ["muted", "Muted", "mute", ""],
+          ]],
+          ["Studio & Config", [
+            ["ppt", "Studio & Builders", "sparkles", ""],
+            ["validator", "TSV Validator", "check", ""],
+            ["settings", "Settings", "gear", ""],
+          ]],
+        ];
+        const curLbl = navGroups.flatMap((g) => g[1]).find(([k]) => k === AD.tab)?.[1] || "Overview";
+        const sideNav = navGroups.map(([grp, items]) => `<div class="ela-grp"><div class="ela-grp-t">${grp}</div>${items.map(([k, l, ic, bdg]) => `<button type="button" class="ela-nav-item${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${ico(ic, "sm")}<span>${l}</span>${bdg ? `<b class="ela-bdg${(k === "access" && openReq) || (k === "errors" && errCnt) ? " bad" : ""}">${bdg}</b>` : ""}</button>`).join("")}</div>`).join("");
         if (!AD.rows && !AD.busy && !AD.tried && Cloud.fb) { AD.tried = true; setTimeout(() => A.adload(), 0); }
-        const body = AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "errors" ? adErrors() : AD.tab === "logs" ? adLogs() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
-        const syncedLbl = AD.lastSync ? ` · Synced ${new Date(AD.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "";
-        return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Founder console: users, plans, refunds, blocks, errors, feature switches &amp; audit log${syncedLbl}.</p></div><div class="row m0"><button class="btn sm primary" data-act="adload" data-force="1"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.busy ? "Refreshing…" : "Refresh"}</button></div></header><div class="ad-tabs snap-x">${tabs}</div>${body}`;
+        const body = AD.tab === "crm" ? adCrm() : AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "errors" ? adErrors() : AD.tab === "logs" ? adLogs() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
+        const syncedLbl = AD.lastSync ? `Synced ${new Date(AD.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Not synced yet";
+        return `<div class="ela-shell${AD.sideOpen ? " side-open" : ""}">
+          <aside class="ela-side" aria-label="Admin navigation">
+            <div class="ela-brand"><b>TARA-LETS!</b><span>Founder Console</span><button type="button" class="icbtn ela-close" data-act="adside" aria-label="Close sidebar">${ico("x", "sm")}</button></div>
+            <nav class="ela-nav">${sideNav}</nav>
+          </aside>
+          <div class="ela-main">
+            <header class="ela-top">
+              <div class="ela-top-l">
+                <button type="button" class="btn sm ela-menu-btn" data-act="adside" aria-label="Toggle admin menu">${ico("sliders", "sm")} Menu</button>
+                <div><h1 class="ela-title">${esc(curLbl)}</h1><small class="muted">${syncedLbl}</small></div>
+              </div>
+              <div class="row m0">
+                ${openReq ? `<button type="button" class="btn sm bad" data-act="adtab" data-v="access">${openReq} Pending</button>` : ""}
+                <button type="button" class="btn sm primary" data-act="adload" data-force="1"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.busy ? "Syncing…" : "Refresh"}</button>
+              </div>
+            </header>
+            <div class="ela-body">${body}</div>
+          </div>
+        </div>`;
       };
       const adPpt = () => `<div class="ad-studio-grid">
         <section class="card ad-ppt"><h3>PPT &amp; Video Drills</h3><p class="muted">Build clean drill slides and timed videos directly from the TARA-LETS question bank. Export as PPTX, PDF, PNG ZIP, or video.</p><button class="btn primary" data-act="pptopen" data-tool="ppt">Open PPT Drills</button></section>
         <section class="card ad-ppt"><h3>Live Class Presentation</h3><p class="muted">Run interactive full-screen questions, True or False, Mnemonics, and flashcards with answer reveal, cross-out, and timers.</p><button class="btn primary" data-act="present">Setup Presentation</button></section>
-        <section class="card ad-ppt"><h3>Mnemonics Builder</h3><p class="muted">Paste 7-col or 27-col TSVs, set brand &amp; watermark options, or open the unified Mnemonic Studio.</p><div class="row m0"><button class="btn primary sm" data-act="mntsv">+ Paste TSV</button><button class="btn sm" data-act="mnopts">Brand &amp; Print</button><a class="btn sm" href="tools/mnemonic-maker.html" target="_blank" rel="noopener">Studio ↗</a></div></section>
+        <section class="card ad-ppt"><h3>Mnemonics Builder</h3><p class="muted">Admin-only studio: paste 7-col or 27-col TSVs, configure brand &amp; print options, or launch the full Mnemonic Maker.</p><div class="row m0"><button class="btn primary sm" data-act="mntsv">+ Paste TSV</button><button class="btn sm" data-act="mnopts">Brand &amp; Print Options</button><a class="btn sm" href="tools/mnemonic-maker.html" target="_blank" rel="noopener">Open Mnemonic Maker ↗</a></div></section>
         <section class="card ad-ppt"><h3>Question of the Day</h3><p class="muted">Generate today’s LOTS QOTD poster PNG with an editable Facebook caption and anti-repeat tracker.</p><button class="btn primary" data-act="qotdposter">${ico("share", "sm")} Open QOTD Maker</button></section>
         <section class="card ad-ppt"><h3>FB Logo &amp; Cover Photo</h3><p class="muted">Create and download the official TARA-LETS! Facebook profile logo and 1640×624 cover photo.</p><button class="btn primary" data-act="fbkit">${ico("download", "sm")} Open Logo &amp; Cover Maker</button></section>
       </div>`;
@@ -1565,7 +1592,8 @@ window.__TARA_ADMIN_LOADED = true;
         document.body.appendChild(el); document.body.style.overflow = "hidden"; document.addEventListener("keydown", prKey);
         PR.items = []; prDraw();
       };
-      A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); if (AD.tab === "access" && AD.rows && !AD.accBusy) A.adcheckreq(); };
+      A.adside = () => { AD.sideOpen = !AD.sideOpen; rerender(); };
+      A.adtab = (el) => { AD.tab = el.dataset.v; AD.sideOpen = false; rerender(); if ((AD.tab === "access" || AD.tab === "crm") && AD.rows && !AD.accBusy) A.adcheckreq(); };
       /* Reads a whole collection in pages, so nothing is cut off */
       async function fetchAll(name, ...filters) {
         const { F, db } = Cloud.fb, out = [];
@@ -1630,12 +1658,16 @@ window.__TARA_ADMIN_LOADED = true;
               if (!cur.createdAt && patch.createdAt) cur.createdAt = patch.createdAt;
             }
           };
-          reqs.forEach((r) => upsert(r.id, { name: r.name, email: r.email, last: r.at || 0, createdAt: r.at || 0 }));
+          reqs.forEach((r) => upsert(r.uid || r.id, { name: r.name, email: r.email, last: r.at || 0, createdAt: r.at || 0 }));
           pays.forEach((p) => upsert(p.id, { name: p.name, email: p.email, last: p.at || 0, createdAt: p.at || 0 }));
           lbRows.forEach((l) => upsert(l.id, { name: l.name, a: l.a || 0, c: l.c || 0, streak: l.streak || 0 }));
           acc.forEach((a) => upsert(a.id, { last: a.updatedAt || 0 }));
           AD.rows = [...byId.values()];
-          AD.access = {}; acc.forEach((d) => { AD.access[d.id] = !!d.engMajorUnlocked; });
+          AD.access = {}; AD.crmMeta = {};
+          acc.forEach((d) => {
+            AD.access[d.id] = !!d.engMajorUnlocked;
+            if (d.crmStage || d.crmNote || d.crmUpdatedAt) AD.crmMeta[d.id] = { stage: d.crmStage || "", note: d.crmNote || "", at: d.crmUpdatedAt || d.updatedAt || 0 };
+          });
           AD.blocked = {}; blks.forEach((b) => { AD.blocked[b.id] = b; });
           AD.requests = reqs.sort((a, b) => (b.at || 0) - (a.at || 0));
           AD.reports = reps.sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -1810,6 +1842,101 @@ window.__TARA_ADMIN_LOADED = true;
         } catch (e) { toast("Could not save badge: " + (e.code || e.message)); }
       };
 
+      /* Frappe CRM-inspired Pipeline inside Admin (backed by userAccess, accessRequests & payments) */
+      const CRM_STAGES = ["New", "Contacted", "Requested Access", "Approved", "Converted"];
+      const crmStageOf = (uid, req, pay) => {
+        const meta = AD.crmMeta?.[uid];
+        if (meta?.stage && CRM_STAGES.includes(meta.stage)) return meta.stage;
+        if (pay && pay.status !== "refunded") return "Converted";
+        if (AD.access[uid]) return "Approved";
+        if (req && (req.status || "pending") === "pending") return "Requested Access";
+        return "New";
+      };
+      const crmBuildList = () => {
+        const reqMap = new Map(); AD.requests.forEach((r) => reqMap.set(r.uid || r.id, r));
+        const payMap = new Map(); AD.payments.forEach((p) => payMap.set(p.id, p));
+        return (AD.rows || []).map((r) => {
+          const req = reqMap.get(r.id) || null, pay = payMap.get(r.id) || null, meta = AD.crmMeta?.[r.id] || {};
+          const stage = crmStageOf(r.id, req, pay);
+          return { ...r, req, pay, stage, note: meta.note || "", crmAt: meta.at || pay?.at || req?.at || r.lastLogin || r.last || 0 };
+        }).sort((a, b) => (b.crmAt || 0) - (a.crmAt || 0));
+      };
+      const adCrmTableHTML = (all) => {
+        const f = AD.crmStage || "all", q = (AD.crmQ || "").trim().toLowerCase();
+        const rows = all.filter((x) => {
+          if (f !== "all" && x.stage !== f) return false;
+          if (!q) return true;
+          return [x.name, x.email, x.id, x.stage, x.note, x.req?.ref, x.pay?.ref].join(" ").toLowerCase().includes(q);
+        });
+        if (!rows.length) return `<p class="muted center" style="padding:18px 0">No matching leads in this stage.</p>`;
+        return `<div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Student / Lead</th><th>Stage</th><th>Activity</th><th>Payment / Ref</th><th>Updated</th></tr></thead><tbody>${rows.slice(0, 100).map((x) => {
+          const stCls = x.stage === "Converted" || x.stage === "Approved" ? "ok" : x.stage === "Requested Access" ? "bad" : "";
+          const refTxt = x.pay?.ref ? `${esc(x.pay.method || "Paid")} · ${esc(x.pay.ref)}` : x.req?.ref ? `${esc(x.req.method || "Req")} · ${esc(x.req.ref)}` : "—";
+          return `<tr class="${AD.crmSel === x.id ? "sel" : ""}" data-act="adcrmsel" data-uid="${esc(x.id)}">
+            <td><b>${esc(x.name || "Unnamed")}</b><small class="muted">${esc(x.email || x.id)}</small>${x.note ? `<small class="crm-note-preview">${esc(x.note.slice(0, 60))}</small>` : ""}</td>
+            <td><span class="chip sm ${stCls}">${esc(x.stage)}</span></td>
+            <td>${x.a || 0} Qs · ${pct(x.c || 0, x.a || 0)}%</td>
+            <td><small>${refTxt}</small></td>
+            <td><small class="muted">${x.crmAt ? new Date(x.crmAt).toLocaleDateString() : "—"}</small></td>
+          </tr>`;
+        }).join("")}</tbody></table></div>${capNote(rows.length)}`;
+      };
+      const adCrm = () => {
+        if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
+        const all = crmBuildList();
+        const cnt = Object.fromEntries(CRM_STAGES.map((s) => [s, all.filter((x) => x.stage === s).length]));
+        const selRow = AD.crmSel ? all.find((x) => x.id === AD.crmSel) : null;
+        const f = AD.crmStage || "all";
+        return `<div class="ad-kpi crm-kpi">${CRM_STAGES.map((s) => `<button type="button" class="crm-stage-card${f === s ? " on" : ""}" data-act="adcrmstage" data-v="${esc(s)}"><b>${cnt[s]}</b><span>${esc(s)}</span></button>`).join("")}</div>
+          <div class="crm-layout">
+            <section class="card crm-list-card">
+              <div class="ad-panel-h">
+                <h3>Student &amp; Lead Pipeline (${all.length})</h3>
+                <div class="row m0">
+                  <button type="button" class="btn sm${f === "all" ? " primary" : ""}" data-act="adcrmstage" data-v="all">All (${all.length})</button>
+                  <button type="button" class="btn sm tonal" data-act="adcheckreq"${AD.accBusy ? " disabled" : ""}>${ico("refresh", "sm")} Sync Requests</button>
+                </div>
+              </div>
+              <input type="search" class="subtopic-search" oninput="adCrmSearch(this)" value="${esc(AD.crmQ || "")}" placeholder="Search lead name, email, UID, ref no., or note…" autocomplete="off">
+              <div id="adCrmWrap">${adCrmTableHTML(all)}</div>
+            </section>
+            ${selRow ? `<aside class="crm-drawer" aria-label="Lead details">
+              <div class="row-h"><div><h3 class="m0">${esc(selRow.name || "Unnamed")}</h3><small class="muted">${esc(selRow.email || "")}</small></div><button type="button" class="icbtn" data-act="adcrmclose" aria-label="Close drawer">${ico("x", "sm")}</button></div>
+              <div class="crm-meta-row"><code>${esc(selRow.id)}</code><span class="chip sm ${AD.access[selRow.id] ? "ok" : ""}">${AD.access[selRow.id] ? "EngMajor Unlocked" : "Free Tier"}</span></div>
+              <div class="ad-stu-metrics"><div><b>${selRow.a || 0}</b><span>Answered</span></div><div><b>${pct(selRow.c || 0, selRow.a || 0)}%</b><span>Accuracy</span></div><div><b>${selRow.streak || 0}d</b><span>Streak</span></div></div>
+              ${selRow.req ? `<div class="rat mb8"><b>Access Request (${esc(selRow.req.status || "pending")})</b><p class="m0">${esc(selRow.req.method || "GCash")} · Ref: <code>${esc(selRow.req.ref || "—")}</code></p></div>` : ""}
+              ${selRow.pay ? `<div class="rat ok mb8"><b>Payment Recorded (${peso(selRow.pay.amount)})</b><p class="m0">${esc(selRow.pay.method || "")} · Ref: <code>${esc(selRow.pay.ref || "—")}</code></p></div>` : ""}
+              <form class="crm-form" data-submit="adcrmsave" data-uid="${esc(selRow.id)}">
+                <label>Pipeline Stage<select name="stage">${CRM_STAGES.map((s) => `<option value="${esc(s)}"${sel(selRow.stage, s)}>${esc(s)}</option>`).join("")}</select></label>
+                <label>Admin Notes<textarea name="note" rows="3" maxlength="500" placeholder="Add follow-up notes, Messenger thread status, or payment details…">${esc(selRow.note || "")}</textarea></label>
+                <button type="submit" class="btn primary big">Save Stage &amp; Note</button>
+              </form>
+              <div class="row m0 mt8">
+                ${!AD.access[selRow.id] ? `<button type="button" class="btn sm tonal" data-act="adapprove" data-uid="${esc(selRow.id)}">Approve &amp; Unlock</button>` : `<button type="button" class="btn sm bad" data-act="adtoggle" data-uid="${esc(selRow.id)}">Revoke Access</button>`}
+                <button type="button" class="btn sm" data-act="adnudge" data-uid="${esc(selRow.id)}" data-name="${esc(selRow.name || "Student")}">Send Nudge</button>
+              </div>
+            </aside>` : ""}
+          </div>`;
+      };
+      window.adCrmSearch = (inp) => { AD.crmQ = inp.value; const w = $("#adCrmWrap"); if (w) w.innerHTML = adCrmTableHTML(crmBuildList()); };
+      A.adcrmstage = (el) => { AD.crmStage = el.dataset.v || "all"; rerender(); };
+      A.adcrmsel = (el) => { AD.crmSel = el.dataset.uid || ""; rerender(); };
+      A.adcrmclose = () => { AD.crmSel = ""; rerender(); };
+      A.adcrmsave = async (form) => {
+        const uid = form.dataset.uid;
+        const stage = form.elements.stage?.value || "New";
+        const note = (form.elements.note?.value || "").trim().slice(0, 500);
+        if (!uid || !Cloud.fb) return;
+        try {
+          const { F, db } = Cloud.fb;
+          await F.setDoc(F.doc(db, "userAccess", uid), { crmStage: stage, crmNote: note, crmUpdatedAt: Date.now(), crmBy: Cloud.uid }, { merge: true });
+          AD.crmMeta[uid] = { stage, note, at: Date.now() };
+          await logAdmin("crm_update", uid, `Stage: ${stage}${note ? " · " + note.slice(0, 80) : ""}`);
+          toast(`Saved CRM stage (${stage}).`);
+          rerender();
+        } catch (e) { toast("Could not save CRM update: " + (e.code || e.message)); }
+      };
+
       /* #16 Faster Access Requests: Live Checker + Status Filters + Instant Search + Duplicate Ref Warning + Reject */
       A.adcheckreq = async () => {
         if (!Cloud.fb) return toast("Firebase not initialized.");
@@ -1820,7 +1947,11 @@ window.__TARA_ADMIN_LOADED = true;
             fetchAll("accessRequests"),
             fetchAll("payments").catch(() => AD.payments || []),
           ]);
-          AD.access = {}; acc.forEach((d) => { AD.access[d.id] = !!d.engMajorUnlocked; });
+          AD.access = {}; AD.crmMeta = {};
+          acc.forEach((d) => {
+            AD.access[d.id] = !!d.engMajorUnlocked;
+            if (d.crmStage || d.crmNote || d.crmUpdatedAt) AD.crmMeta[d.id] = { stage: d.crmStage || "", note: d.crmNote || "", at: d.crmUpdatedAt || d.updatedAt || 0 };
+          });
           AD.requests = reqs.sort((a, b) => (b.at || 0) - (a.at || 0));
           AD.payments = pays;
           toast(`Checked: ${AD.requests.length} total request(s).`);
