@@ -2088,17 +2088,24 @@ window.__TARA_ADMIN_LOADED = true;
             ${res.warnings.length ? `<div class="rat"><b>Warnings (${res.warnings.length})</b><ul>${res.warnings.slice(0, 30).map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}` : ""}</section>`;
       };
 
-      const adErrors = () => {
-        const list = AD.errors || [];
-        return `<section class="card">
-          <div class="row-h"><h3 class="m0">Client Error Log (${list.length})</h3><div class="row m0"><small class="muted">Live browser JS errors</small>${list.length ? `<button type="button" class="btn sm bad" data-act="aderrclearall">Clear All</button>` : ""}</div></div>
-          ${list.length ? `<div class="scroll-box snap-y mt8">${list.map((e) => `<div class="rowl">
+      const adErrListHTML = () => {
+        const q = (AD.eq || "").trim().toLowerCase();
+        const list = (AD.errors || []).filter((e) => !q || [e.msg, e.route, e.name, e.email, e.uid].join(" ").toLowerCase().includes(q));
+        return list.length ? `<div class="scroll-box snap-y mt8">${list.map((e) => `<div class="rowl">
             <div style="min-width:0;flex:1">
               <b style="color:var(--bad,#dc2626);word-break:break-word">${esc(e.msg || "Unknown error")}</b>
               <div class="muted" style="font-size:12px">${esc(e.name || e.email || e.uid || "User")} · <code>${esc(e.route || "#/home")}</code> · ${e.at ? new Date(e.at).toLocaleString() : ""}</div>
             </div>
             <button type="button" class="btn sm" data-act="aderrdel" data-id="${esc(e.id)}">Clear</button>
-          </div>`).join("")}</div>` : `<div class="empty-state"><p>No client errors recorded. Everything is running smoothly!</p></div>`}
+          </div>`).join("")}</div>` : `<div class="empty-state"><p>${q ? "No error logs match your filter." : "No client errors recorded. Everything is running smoothly!"}</p></div>`;
+      };
+      window.adErrSearch = (inp) => { AD.eq = inp.value; const w = $("#adErrWrap"); if (w) w.innerHTML = adErrListHTML(); };
+      const adErrors = () => {
+        const list = AD.errors || [];
+        return `<section class="card">
+          <div class="row-h"><h3 class="m0">Client Error Log (${list.length})</h3><div class="row m0"><small class="muted">Live browser JS errors</small>${list.length ? `<button type="button" class="btn sm bad" data-act="aderrclearall">Clear All</button>` : ""}</div></div>
+          ${list.length ? `<input type="search" class="subtopic-search mt8" oninput="adErrSearch(this)" value="${esc(AD.eq || "")}" placeholder="Search error message, route, or user…" autocomplete="off">` : ""}
+          <div id="adErrWrap">${adErrListHTML()}</div>
         </section>`;
       };
       A.aderrclearall = async () => {

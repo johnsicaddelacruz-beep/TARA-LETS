@@ -553,11 +553,33 @@
           });
           return qs;
         },
+        /* Resilience helpers: timeout, bounded retries with jitter, human-readable errors, inflight lock */
+        async fetchSafe(url, opts = {}, retries = 2, timeoutMs = 12000) {
+          let lastErr;
+          for (let attempt = 0; attempt <= retries; attempt++) {
+            const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : 0;
+            try {
+              const res = await fetch(url, ctrl ? { ...opts, signal: ctrl.signal } : opts);
+              if (res.ok || (res.status >= 400 && res.status < 500)) return res;
+              lastErr = Error("HTTP " + res.status);
+            } catch (e) {
+              lastErr = e;
+            } finally {
+              if (timer) clearTimeout(timer);
+            }
+            if (attempt < retries) {
+              const delay = Math.round(300 * Math.pow(2, attempt) + Math.random() * 180);
+              await new Promise((r) => setTimeout(r, delay));
+            }
+          }
+          throw lastErr || Error("Network request failed");
+        },
         async init() {
           let files = [];
-          const syl = fetch("data/syllabus.json").then((r) => r.json()).catch(() => null), stored = IDB.keys();
+          const syl = this.fetchSafe("data/syllabus.json", {}, 1, 8000).then((r) => (r.ok ? r.json() : null)).catch(() => null), stored = IDB.keys();
           try {
-            const r = await fetch("data/manifest.json", { cache: "no-cache" });
+            const r = await this.fetchSafe("data/manifest.json", { cache: "no-cache" }, 2, 10000);
             if (r.ok) { const j = await r.json(); files = j.files || []; this.version = j.version || String(files.length); }
           } catch (_) {}
           const map = new Map();
@@ -615,7 +637,7 @@
           let text = null;
           if (isEngKey(key) && Cloud.fb && canEngMajor()) { const s = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "premium", key)).catch(() => null); if (s?.exists()) text = s.data().text; }
           if (text === null) {
-            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""));
+            const r = await this.fetchSafe("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""), {}, 2, 12000);
             if (!r.ok) throw Error("HTTP " + r.status + " " + tp.file);
             text = await r.text();
           }
@@ -721,6 +743,7 @@
         async signOut() { await this.push(true).catch(() => {}); if (this.fb) await this.fb.Au.signOut(this.fb.auth); lsSet("let_signed", false); },
         async refreshAccess() {
           if (!this.uid || !this.fb) { this.engMajorUnlocked = false; this.accessReq = null; return false; }
+          const prevUnlocked = !!this.engMajorUnlocked;
           try {
             const { F, db } = this.fb;
             const [accSnap, reqSnap, blkSnap] = await Promise.all([
@@ -737,7 +760,11 @@
             const accData = accSnap && accSnap.exists() ? accSnap.data() : null;
             const reqData = reqSnap && reqSnap.exists() ? reqSnap.data() : null;
             this.engMajorUnlocked = !!(accData?.engMajorUnlocked === true || reqData?.status === "approved");
+            lsSet("let_eng_unlocked_" + this.uid, this.engMajorUnlocked);
             this.accessReq = reqData;
+            if (prevUnlocked && !this.engMajorUnlocked && !this.admin) {
+              toast("Your English Majorship access status changed. Finish your current item, then verify in Account.");
+            }
             if (accData?.nudge?.id && accData.nudge.id !== lsGet("let_nudge_seen", "")) {
               const nd = accData.nudge;
               lsSet("let_nudge_seen", nd.id);
@@ -745,7 +772,9 @@
                 if (!dlgEl()?.open) modal("Message from Sir JC 💛", `<p style="font-size:14.5px;line-height:1.55;white-space:pre-wrap">${esc(nd.msg || "We miss you! Jump back in with a quick 10-item drill today.")}</p><div class="row mt12"><a class="btn primary" href="#/fast-drills" data-act="mclose">Start Fast Drills</a><button type="button" class="btn" data-act="mclose">Close</button></div>`);
               }, 900);
             }
-          } catch (_) { this.engMajorUnlocked = false; }
+          } catch (e) {
+            this.logError("refreshAccess: " + (e?.code || e?.message || "unknown"));
+          }
           return this.engMajorUnlocked;
         },
         async onUser(u) {
@@ -753,11 +782,20 @@
           const createdAt = u.metadata?.creationTime ? Date.parse(u.metadata.creationTime) : (lsGet("let_created_" + u.uid, 0) || Date.now());
           lsSet("let_created_" + u.uid, createdAt);
           this.uid = u.uid; this.user = { name: u.displayName || (u.email || "").split("@")[0] || "Reviewer", email: u.email || "", photo: u.photoURL || "", createdAt, lastLogin: Date.now() };
+          this.engMajorUnlocked = !!lsGet("let_eng_unlocked_" + u.uid, false);
           lsSet("let_signed", true);
           if (dlgEl()?.open && $("#authForm")) closeModal();
           const guest = Store.peek("guest"); Store.load(); this.setStatus("syncing"); refreshChrome();
-          try { await this.pull(guest); await this.checkAdmin(); await this.refreshAccess(); await this.pullConfig(); this.setStatus("ok"); }
-          catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
+          try {
+            const results = await Promise.allSettled([
+              this.pull(guest),
+              this.checkAdmin(),
+              this.refreshAccess(),
+              this.pullConfig(),
+            ]);
+            const failed = results.filter((r) => r.status === "rejected");
+            this.setStatus(failed.length ? (navigator.onLine ? "err" : "off") : "ok");
+          } catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
           refreshChrome();
           if (typeof maybeShowSignedInPopups === "function") setTimeout(() => maybeShowSignedInPopups(), 250);
         },
@@ -1335,27 +1373,33 @@
 
           <section class="home-page2" id="modes">
             ${diagBanner}
-            <header class="card section-head-card">
-              <span class="eyebrow">Review Modes</span>
-              <h2>${t("choose_mode")}</h2>
-              <p>${t("choose_mode_sub")}</p>
-            </header>
-            <div class="hcards-wrap">
-              <div class="hcards-nav" aria-label="Scroll study modes">
-                <button type="button" class="icbtn" data-act="hcardscroll" data-v="-1" aria-label="Scroll modes left">‹</button>
-                <button type="button" class="icbtn" data-act="hcardscroll" data-v="1" aria-label="Scroll modes right">›</button>
+            <div class="home-main-grid">
+              <div class="home-modes-col">
+                <header class="card section-head-card">
+                  <span class="eyebrow">Review Modes</span>
+                  <h2>${t("choose_mode")}</h2>
+                  <p>${t("choose_mode_sub")}</p>
+                </header>
+                <div class="hcards-wrap">
+                  <div class="hcards-nav" aria-label="Scroll study modes">
+                    <button type="button" class="icbtn" data-act="hcardscroll" data-v="-1" aria-label="Scroll modes left">‹</button>
+                    <button type="button" class="icbtn" data-act="hcardscroll" data-v="1" aria-label="Scroll modes right">›</button>
+                  </div>
+                  <div id="homeModesTrack" class="hcards">
+                    ${card("drills", "drills", "fast_drills", t("drills_d", { min: CFG.drill.min, max: CFG.drill.max }))}
+                    ${card("practice", "gear", "custom_sessions", t("practice_d"))}
+                    ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
+                    ${card("tf", "check", "tf_t", t("tf_d"))}
+                    ${card("mnemonics", "bulb", "mnem_t", t("mnem_d"))}
+                    ${card("cards", "cards", "cards_t", t("card_desc"))}
+                  </div>
+                </div>
               </div>
-              <div id="homeModesTrack" class="hcards">
-                ${card("drills", "drills", "fast_drills", t("drills_d", { min: CFG.drill.min, max: CFG.drill.max }))}
-                ${card("practice", "gear", "custom_sessions", t("practice_d"))}
-                ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
-                ${card("tf", "check", "tf_t", t("tf_d"))}
-                ${card("mnemonics", "bulb", "mnem_t", t("mnem_d"))}
-                ${card("cards", "cards", "cards_t", t("card_desc"))}
+              <div class="home-qotd-col">
+                <div class="home-utility-row">
+                  ${qotdHtml}
+                </div>
               </div>
-            </div>
-            <div class="home-utility-row">
-              ${qotdHtml}
             </div>
             <section class="card faq-wrap" aria-label="Frequently asked questions">
               <div class="home-utility-head"><h3 class="m0">Frequently Asked Questions</h3><span class="home-utility-tag">Quick Answers</span></div>
@@ -1792,50 +1836,27 @@
         const th = MNEM_THEMES[themeKey] || MNEM_THEMES.navy;
         const hide = !!(opts.quizMe && !opts.revealed);
         const s = Math.min(w / 1600, h / 960);
-        const pad = 56 * s;
+        const qs = Math.max(0.85, Math.min(1.2, Number(opts.qscale) || 1));
+        const pad = 52 * s;
         ctx.save();
         ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
         ctx.fillStyle = th.bg; ctx.fillRect(x, y, w, h);
         // Inner card frame
         const r = 28 * s, ix = x + pad * 0.55, iy = y + pad * 0.55, iw = w - pad * 1.1, ih = h - pad * 1.1;
+        const midX = ix + iw / 2;
         ctx.fillStyle = th.card; ctx.strokeStyle = th.border; ctx.lineWidth = Math.max(2, 3.5 * s);
         ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, r); ctx.fill(); ctx.stroke();
         // Watermark (locked ON for students)
         if (opts.watermark !== false) {
           ctx.save();
-          ctx.globalAlpha = themeKey === "navy" ? 0.055 : 0.045;
-          ctx.fillStyle = th.ink; ctx.font = `900 ${Math.round(92 * s)}px Inter, system-ui, sans-serif`;
+          ctx.globalAlpha = themeKey === "navy" ? 0.05 : 0.04;
+          ctx.fillStyle = th.ink; ctx.font = `900 ${Math.round(88 * s)}px Inter, system-ui, sans-serif`;
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.22);
+          ctx.translate(midX, iy + ih / 2); ctx.rotate(-0.22);
           ctx.fillText("TARA-LETS!", 0, 0);
           ctx.restore();
         }
-        const cx = ix + 48 * s, cw = iw - 96 * s;
-        let cy = iy + 46 * s;
-        // Top row: SUB pill + CHAPTER badge + Brand tag
-        ctx.textAlign = "left"; ctx.textBaseline = "middle";
-        if (card.sub) {
-          ctx.font = `800 ${Math.round(24 * s)}px Inter, system-ui, sans-serif`;
-          const sw = Math.max(76 * s, ctx.measureText(card.sub).width + 32 * s);
-          ctx.fillStyle = th.accent;
-          ctx.beginPath(); ctx.roundRect(cx, cy, sw, 42 * s, 21 * s); ctx.fill();
-          ctx.fillStyle = th.accentInk; ctx.textAlign = "center";
-          ctx.fillText(card.sub, cx + sw / 2, cy + 22 * s);
-          ctx.textAlign = "left";
-          ctx.fillStyle = th.muted; ctx.font = `800 ${Math.round(22 * s)}px Inter, system-ui, sans-serif`;
-          ctx.fillText(String(card.chapter || "").toUpperCase().slice(0, 62), cx + sw + 18 * s, cy + 22 * s);
-        } else if (card.chapter) {
-          ctx.fillStyle = th.muted; ctx.font = `800 ${Math.round(22 * s)}px Inter, system-ui, sans-serif`;
-          ctx.fillText(String(card.chapter).toUpperCase().slice(0, 68), cx, cy + 20 * s);
-        }
-        // Top-right brand badge
-        ctx.textAlign = "right"; ctx.fillStyle = th.accent;
-        ctx.font = `900 ${Math.round(22 * s)}px Inter, system-ui, sans-serif`;
-        ctx.fillText(opts.brand || "TARA-LETS! by Sir JC", ix + iw - 48 * s, cy + 22 * s);
-        ctx.textAlign = "left";
-        cy += 64 * s;
-        // Title
-        ctx.fillStyle = th.ink; ctx.font = `800 ${Math.round(36 * s)}px Inter, system-ui, sans-serif`;
+        const cx = ix + 56 * s, cw = iw - 112 * s;
         const wrap = (text, maxW, font) => {
           ctx.font = font;
           const words = String(text || "").split(/\s+/).filter(Boolean), lines = [];
@@ -1848,111 +1869,145 @@
           if (line) lines.push(line);
           return lines;
         };
-        for (const ln of wrap(card.title, cw, `800 ${Math.round(36 * s)}px Inter, system-ui, sans-serif`).slice(0, 2)) {
-          ctx.fillText(ln, cx, cy + 18 * s); cy += 44 * s;
+        let cy = iy + 48 * s;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        // Centered top badge (SUB · CHAPTER)
+        const topBadge = [card.sub, card.chapter].filter(Boolean).join(" · ").slice(0, 72);
+        if (topBadge) {
+          ctx.font = `800 ${Math.round(21 * s)}px Inter, system-ui, sans-serif`;
+          const bw = Math.min(cw, ctx.measureText(topBadge).width + 44 * s);
+          ctx.fillStyle = th.cueBg;
+          ctx.beginPath(); ctx.roundRect(midX - bw / 2, cy - 20 * s, bw, 40 * s, 20 * s); ctx.fill();
+          ctx.fillStyle = themeKey === "navy" ? th.accent : th.muted;
+          ctx.fillText(topBadge, midX, cy + 1 * s);
+          cy += 48 * s;
         }
-        cy += 14 * s;
-        // Main Mnemonic Hero Box
-        const heroH = Math.round(150 * s);
+        // Centered Title
+        let titlePx = Math.round(36 * s * Math.min(1.1, qs));
+        let titleLines = wrap(card.title, cw, `800 ${titlePx}px Inter, system-ui, sans-serif`);
+        while (titlePx > Math.round(24 * s) && titleLines.length > 2) {
+          titlePx -= Math.max(2, Math.round(2 * s));
+          titleLines = wrap(card.title, cw, `800 ${titlePx}px Inter, system-ui, sans-serif`);
+        }
+        ctx.fillStyle = th.ink; ctx.font = `800 ${titlePx}px Inter, system-ui, sans-serif`;
+        for (const ln of titleLines.slice(0, 2)) {
+          ctx.fillText(ln, midX, cy + titlePx * 0.5);
+          cy += Math.round(titlePx * 1.24);
+        }
+        cy += 18 * s;
+        // Centered Mnemonic Hero Box
+        const heroH = Math.round(142 * s);
         ctx.fillStyle = themeKey === "navy" ? "rgba(250,204,21,0.12)" : th.cueBg;
         ctx.strokeStyle = th.accent; ctx.lineWidth = Math.max(2, 3 * s);
         ctx.beginPath(); ctx.roundRect(cx, cy, cw, heroH, 20 * s); ctx.fill(); ctx.stroke();
-        let mSize = Math.round(82 * s);
+        let mSize = Math.round(78 * s);
         ctx.font = `900 ${mSize}px Inter, system-ui, sans-serif`;
-        while (mSize > Math.round(34 * s) && ctx.measureText(card.mnemonic || "").width > cw - 48 * s) {
+        while (mSize > Math.round(30 * s) && ctx.measureText(card.mnemonic || "").width > cw - 56 * s) {
           mSize -= Math.max(2, Math.round(4 * s));
           ctx.font = `900 ${mSize}px Inter, system-ui, sans-serif`;
         }
         ctx.fillStyle = themeKey === "navy" ? th.accent : th.ink;
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(card.mnemonic || card.title || "", cx + cw / 2, cy + heroH / 2 + 2 * s);
-        ctx.textAlign = "left";
-        cy += heroH + 34 * s;
-        // Expansion + Description + Cue (or Quiz Me Hidden Curtain)
+        ctx.fillText(card.mnemonic || card.title || "", midX, cy + heroH / 2 + 2 * s);
+        cy += heroH + 30 * s;
+        // Expansion + Description + Cue (all cleanly centered)
+        const footerY = iy + ih - 28 * s;
+        const availBottom = footerY - 34 * s;
         if (hide) {
+          const boxH = Math.min(200 * s, availBottom - cy);
           ctx.fillStyle = th.cueBg;
-          ctx.beginPath(); ctx.roundRect(cx, cy, cw, 220 * s, 18 * s); ctx.fill();
-          ctx.fillStyle = th.muted; ctx.textAlign = "center";
-          ctx.font = `800 ${Math.round(34 * s)}px Inter, system-ui, sans-serif`;
-          ctx.fillText("QUIZ ME MODE — MEANING HIDDEN", cx + cw / 2, cy + 92 * s);
-          ctx.font = `600 ${Math.round(24 * s)}px Inter, system-ui, sans-serif`;
-          ctx.fillText("Press Space / Enter or tap Reveal to show expansion & exam cue", cx + cw / 2, cy + 142 * s);
-          ctx.textAlign = "left";
+          ctx.beginPath(); ctx.roundRect(cx, cy, cw, boxH, 18 * s); ctx.fill();
+          ctx.fillStyle = th.muted;
+          ctx.font = `800 ${Math.round(32 * s)}px Inter, system-ui, sans-serif`;
+          ctx.fillText("QUIZ ME MODE — MEANING HIDDEN", midX, cy + boxH * 0.42);
+          ctx.font = `600 ${Math.round(22 * s)}px Inter, system-ui, sans-serif`;
+          ctx.fillText("Press Space / Enter or tap Reveal to show expansion", midX, cy + boxH * 0.68);
         } else {
-          // Draw Expansion with **highlighted** tokens + auto-fit typography
-          const qs = Math.max(0.85, Math.min(1.25, Number(opts.qscale) || 1));
-          const tokens = String(card.expansion || "").split(/(\*\*[^*]+\*\*)/g).filter(Boolean).flatMap((part) => {
+          // Pre-wrap expansion tokens into centered lines
+          const rawTokens = String(card.expansion || "").split(/(\*\*[^*]+\*\*)/g).filter(Boolean).flatMap((part) => {
             const hi = part.startsWith("**") && part.endsWith("**");
             const clean = hi ? part.slice(2, -2) : part;
             return clean.split(/(\s+)/).filter(Boolean).map((t) => ({ t, hi }));
           });
-          let expPx = Math.round(32 * s * qs);
-          const minExpPx = Math.round(20 * s);
-          const measureExpLines = (px) => {
-            let lx = cx, lines = 1;
-            for (const tk of tokens) {
+          const buildExpLines = (px) => {
+            const lines = [];
+            let cur = [], curW = 0;
+            for (const tk of rawTokens) {
               ctx.font = `${tk.hi ? 900 : 700} ${px}px Inter, system-ui, sans-serif`;
               const tw = ctx.measureText(tk.t).width;
-              if (lx + tw > cx + cw && tk.t.trim()) { lx = cx; lines++; }
-              lx += tw;
+              if (curW + tw > cw && cur.length && tk.t.trim()) {
+                lines.push({ tks: cur, w: curW });
+                cur = []; curW = 0;
+                if (!tk.t.trim()) continue;
+              }
+              cur.push({ ...tk, w: tw });
+              curW += tw;
             }
+            if (cur.length) lines.push({ tks: cur, w: curW });
             return lines;
           };
-          while (expPx > minExpPx && measureExpLines(expPx) > 4) expPx -= Math.max(2, Math.round(2 * s));
-          const expLh = Math.round(expPx * 1.42);
-          const expFont = `700 ${expPx}px Inter, system-ui, sans-serif`;
-          const expBold = `900 ${expPx}px Inter, system-ui, sans-serif`;
-          let lx = cx, ly = cy + expPx * 0.55, lineCnt = 0;
-          for (const tk of tokens) {
-            ctx.font = tk.hi ? expBold : expFont;
-            const tw = ctx.measureText(tk.t).width;
-            if (lx + tw > cx + cw && tk.t.trim()) { lx = cx; ly += expLh; lineCnt++; if (lineCnt >= 5) break; }
-            if (tk.hi && tk.t.trim()) {
-              ctx.fillStyle = th.hiBg;
-              ctx.beginPath(); ctx.roundRect(lx - 3 * s, ly - expPx * 0.62, tw + 6 * s, expPx * 1.18, 7 * s); ctx.fill();
-              ctx.fillStyle = th.hiInk;
-            } else {
-              ctx.fillStyle = th.ink;
-            }
-            ctx.fillText(tk.t, lx, ly);
-            lx += tw;
+          let expPx = Math.round(31 * s * qs);
+          let expLines = buildExpLines(expPx);
+          while (expPx > Math.round(19 * s) && expLines.length > 4) {
+            expPx -= Math.max(2, Math.round(2 * s));
+            expLines = buildExpLines(expPx);
           }
-          cy = ly + expLh * 0.85;
-          const availBottom = iy + ih - 58 * s;
+          const expLh = Math.round(expPx * 1.46);
+          ctx.textAlign = "left";
+          for (const ln of expLines.slice(0, 4)) {
+            let lx = midX - ln.w / 2;
+            const ly = cy + expPx * 0.55;
+            for (const tk of ln.tks) {
+              ctx.font = `${tk.hi ? 900 : 700} ${expPx}px Inter, system-ui, sans-serif`;
+              if (tk.hi && tk.t.trim()) {
+                ctx.fillStyle = th.hiBg;
+                ctx.beginPath(); ctx.roundRect(lx - 3 * s, ly - expPx * 0.6, tk.w + 6 * s, expPx * 1.18, 7 * s); ctx.fill();
+                ctx.fillStyle = th.hiInk;
+              } else {
+                ctx.fillStyle = th.ink;
+              }
+              ctx.fillText(tk.t, lx, ly);
+              lx += tk.w;
+            }
+            cy += expLh;
+          }
+          ctx.textAlign = "center";
+          cy += 12 * s;
           if (card.description) {
-            ctx.fillStyle = th.muted;
-            let descPx = Math.round(25 * s * qs);
+            let descPx = Math.round(24 * s * qs);
             let descLines = wrap(card.description, cw, `500 ${descPx}px Inter, system-ui, sans-serif`);
-            while (descPx > Math.round(17 * s) && descLines.length > 2) {
+            while (descPx > Math.round(16 * s) && descLines.length > 2) {
               descPx -= Math.max(2, Math.round(2 * s));
               descLines = wrap(card.description, cw, `500 ${descPx}px Inter, system-ui, sans-serif`);
             }
+            ctx.fillStyle = th.muted; ctx.font = `500 ${descPx}px Inter, system-ui, sans-serif`;
             for (const ln of descLines.slice(0, 2)) {
-              if (cy > availBottom - 56 * s) break;
-              ctx.fillText(ln, cx, cy); cy += Math.round(descPx * 1.32);
+              if (cy + descPx > availBottom - 70 * s) break;
+              ctx.fillText(ln, midX, cy + descPx * 0.5);
+              cy += Math.round(descPx * 1.32);
             }
-            cy += 8 * s;
+            cy += 10 * s;
           }
           if (card.cue) {
-            let cuePx = Math.round(23 * s * qs);
-            let cueLines = wrap("Sir JC Exam Cue: " + card.cue, cw - 36 * s, `700 ${cuePx}px Inter, system-ui, sans-serif`);
-            while (cuePx > Math.round(16 * s) && cueLines.length > 2) {
+            let cuePx = Math.round(22 * s * qs);
+            let cueLines = wrap("Sir JC Exam Cue: " + card.cue, cw - 40 * s, `700 ${cuePx}px Inter, system-ui, sans-serif`);
+            while (cuePx > Math.round(15 * s) && cueLines.length > 2) {
               cuePx -= Math.max(2, Math.round(2 * s));
-              cueLines = wrap("Sir JC Exam Cue: " + card.cue, cw - 36 * s, `700 ${cuePx}px Inter, system-ui, sans-serif`);
+              cueLines = wrap("Sir JC Exam Cue: " + card.cue, cw - 40 * s, `700 ${cuePx}px Inter, system-ui, sans-serif`);
             }
             cueLines = cueLines.slice(0, 2);
             const ch = cueLines.length * Math.round(cuePx * 1.32) + 24 * s;
-            const cueY = Math.min(cy, availBottom - ch);
+            const cueY = Math.max(cy, availBottom - ch);
             ctx.fillStyle = th.cueBg;
             ctx.beginPath(); ctx.roundRect(cx, cueY, cw, ch, 14 * s); ctx.fill();
             ctx.fillStyle = themeKey === "navy" ? "#FDE047" : th.accent;
-            cueLines.forEach((ln, idx) => ctx.fillText(ln, cx + 18 * s, cueY + 22 * s + idx * Math.round(cuePx * 1.32)));
+            ctx.font = `700 ${cuePx}px Inter, system-ui, sans-serif`;
+            cueLines.forEach((ln, idx) => ctx.fillText(ln, midX, cueY + 22 * s + idx * Math.round(cuePx * 1.32)));
           }
         }
-        // Footer (locked ON for students)
-        ctx.fillStyle = th.muted; ctx.font = `700 ${Math.round(20 * s)}px Inter, system-ui, sans-serif`;
+        // Centered Footer (locked ON for students)
+        ctx.fillStyle = th.muted; ctx.font = `700 ${Math.round(19 * s)}px Inter, system-ui, sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText(opts.footer || "tara-lets.online • Free LET Reviewer", x + w / 2, iy + ih - 24 * s);
+        ctx.fillText(`${opts.brand || "TARA-LETS! by Sir JC"} · ${opts.footer || "tara-lets.online"}`, midX, footerY);
         ctx.restore();
       }
 
@@ -1985,12 +2040,23 @@
           const page = Math.floor(idx / perPage);
           const slice = cards.slice(page * perPage, (page + 1) * perPage);
           const m = 36, g = 18;
+          if (slice.length === 1) {
+            const cw = pw - m * 2, ch = Math.min(ph - m * 2, cw * 0.62);
+            drawMnemCard(ctx, slice[0], m, (ph - ch) / 2, cw, ch, theme, brandOpts);
+            return;
+          }
           const cw = (pw - m * 2 - g * (cols - 1)) / cols;
           const ch = (ph - m * 2 - g * (rows - 1)) / rows;
-          slice.forEach((c, k) => {
-            const cc = k % cols, rr = Math.floor(k / cols);
-            drawMnemCard(ctx, c, m + cc * (cw + g), m + rr * (ch + g), cw, ch, theme, brandOpts);
-          });
+          const totalRows = Math.ceil(slice.length / cols);
+          for (let r = 0; r < totalRows; r++) {
+            const rowItems = slice.slice(r * cols, (r + 1) * cols);
+            const rowW = rowItems.length * cw + (rowItems.length - 1) * g;
+            const startX = (pw - rowW) / 2;
+            const ry = m + r * (ch + g);
+            rowItems.forEach((c, cc) => {
+              drawMnemCard(ctx, c, startX + cc * (cw + g), ry, cw, ch, theme, brandOpts);
+            });
+          }
         }
       };
 
@@ -2090,25 +2156,32 @@
             </div>
           </div>`;
         }
+        const metaLine = [catChip, topicChip].filter(Boolean).join(" · ");
         return `<div class="topbar">
             <button class="link" data-act="mnquit">${ico("x", "sm")} ${t("quit")}</button>
-            <span class="chip sm lv">${esc(cur.title || M.scope)}</span>
-            <div class="row m0"><span class="tcount">${countLbl}</span><button type="button" class="btn sm${saved ? " on" : ""}" aria-pressed="${saved}" data-act="mnsave">${ico("bookmark", "sm")} ${saved ? "Saved" : "Save"}</button></div>
+            <span class="tcount">${countLbl}</span>
+            <button type="button" class="btn sm${saved ? " on" : ""}" aria-pressed="${saved}" data-act="mnsave">${ico("bookmark", "sm")} ${saved ? "Saved" : "Save"}</button>
           </div>
           <div class="progressbar"><i style="width:${((M.i + 1) / n) * 100}%"></i></div>
           <section class="card mnem-stage-card">
-            <div class="chips m0">${catChip ? `<span class="chip sm">${esc(catChip)}</span>` : ""}${topicChip ? `<span class="chip sm">${esc(topicChip)}</span>` : ""}${cur.sub ? `<span class="chip sm lv">${esc(cur.sub)}</span>` : ""}</div>
+            <div class="mnem-head-meta">
+              <h2 class="mnem-head-title">${esc(cur.title || M.scope)}</h2>
+              ${metaLine ? `<p class="mnem-head-sub">${esc(metaLine)}</p>` : ""}
+            </div>
             <div class="mnem-toolbar">
-              <div class="pills m0">${[["single", "Single Card"], ["grid", "Print Grid"]].map(([k, l]) => `<button type="button" class="pill${M.view === k ? " on" : ""}" data-act="mnview" data-v="${k}">${l}</button>`).join("")}</div>
-              <div class="pills m0">${themes.map(([k, l]) => `<button type="button" class="pill${M.theme === k ? " on" : ""}" data-act="mntheme" data-v="${k}">${l}</button>`).join("")}</div>
-              <div class="row m0 mnem-tools-row">
-                <button type="button" class="btn sm" data-act="mnjump">Cards (${n})</button>
+              <div class="row m0 mnem-primary-acts">
                 <button type="button" class="btn sm primary" data-act="mnfs">Present</button>
-                <button type="button" class="btn sm" data-act="qsize" data-v="-0.1" aria-label="Decrease text size">A−</button>
-                <button type="button" class="btn sm" data-act="qsize" data-v="0.1" aria-label="Increase text size">A+</button>
-                <button type="button" id="quizSpeakBtn" class="btn sm" aria-pressed="${TTS.speaking}" data-act="speak">${ico(TTS.speaking ? "stop" : "volume", "sm")} ${TTS.speaking ? "Stop audio" : "Read aloud"}</button>
-                <button type="button" class="btn sm" data-act="ttsopts">${ico("sliders", "sm")} Voice (${TTS.rate()}×)</button>
+                <button type="button" class="btn sm" data-act="mnjump">Cards (${n})</button>
+                <button type="button" id="quizSpeakBtn" class="btn sm" aria-pressed="${TTS.speaking}" data-act="speak">${ico(TTS.speaking ? "stop" : "volume", "sm")} ${TTS.speaking ? "Stop" : "Read aloud"}</button>
               </div>
+              <details class="mnem-more">
+                <summary class="btn sm">${ico("sliders", "sm")} Display &amp; Tools</summary>
+                <div class="mnem-more-panel">
+                  <div class="mnem-more-row"><span>Layout</span><div class="pills m0">${[["single", "Single Card"], ["grid", "Print Grid"]].map(([k, l]) => `<button type="button" class="pill${M.view === k ? " on" : ""}" data-act="mnview" data-v="${k}">${l}</button>`).join("")}</div></div>
+                  <div class="mnem-more-row"><span>Theme</span><div class="pills m0">${themes.map(([k, l]) => `<button type="button" class="pill${M.theme === k ? " on" : ""}" data-act="mntheme" data-v="${k}">${l}</button>`).join("")}</div></div>
+                  <div class="mnem-more-row"><span>Text &amp; Voice</span><div class="row m0"><button type="button" class="btn sm" data-act="qsize" data-v="-0.1" aria-label="Decrease text size">A−</button><button type="button" class="btn sm" data-act="qsize" data-v="0.1" aria-label="Increase text size">A+</button><button type="button" class="btn sm" data-act="ttsopts">${ico("sliders", "sm")} Voice (${TTS.rate()}×)</button></div></div>
+                </div>
+              </details>
             </div>
             ${M.view === "grid" ? `<div class="mnem-grid-bar">
               <label>Grid<select data-chg="mngrid" data-f="grid">${["1x2", "2x2", "2x3", "2x4", "3x3", "4x4"].map((g) => `<option value="${g}"${sel(M.grid, g)}>${g.replace("x", "×")}</option>`).join("")}</select></label>
@@ -3282,7 +3355,22 @@
       };
 
       A.ics = () => { const exam = daysUntilExam().iso.replaceAll("-", ""); const today = dayKey().replaceAll("-", ""); dloadText("let-study.ics", ["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", `DTSTART:${today}T190000`, "DURATION:PT30M", `RRULE:FREQ=DAILY;UNTIL=${exam}T235959`, "SUMMARY:TARA-LETS review", "END:VEVENT", "END:VCALENDAR"].join("\r\n"), "text/calendar"); };
-      A.imp = async (el) => { try { const d = JSON.parse(await el.files[0].text()); if (!Array.isArray(d.tot)) throw 0; if (!confirm("Replace progress with backup?")) return; Store.d = Object.assign(Store.blank(), d); Store.save(true); view(); toast("Backup imported."); } catch (_) { toast("Invalid backup file."); } };
+      A.imp = async (el) => {
+        const file = el.files?.[0];
+        if (!file) return;
+        if (file.size === 0) return toast("The selected backup file is empty.");
+        if (file.size > 2 * 1024 * 1024) return toast("Backup file is too large (max 2 MB).");
+        if (!/\.json$/i.test(file.name) && file.type && !/json/i.test(file.type)) return toast("Please choose a valid .json backup file.");
+        try {
+          const d = JSON.parse(await file.text());
+          if (!d || !Array.isArray(d.tot)) throw 0;
+          if (!confirm("Replace progress with backup?")) return;
+          Store.d = Object.assign(Store.blank(), d);
+          Store.save(true);
+          view();
+          toast("Backup imported.");
+        } catch (_) { toast("Invalid backup file. Please export a fresh backup from My Journey."); }
+      };
       A.export = () => dloadText("let-progress-" + dayKey() + ".json", JSON.stringify(Store.d, null, 1), "application/json");
       A.reset = () => { if (!confirm(t("confirm_reset"))) return; Store.d = Store.blank(); Store.save(true); rerender(); };
       A.misdrill = async () => { loading(); const qs = shuffle(await Bank.byIds(Object.keys(Store.d.mis)).catch(() => [])).slice(0, CFG.drill.max); if (!qs.length) { toast(t("none_yet")); return route(); } beginRun("mistakes", qs, 0); };
@@ -3927,11 +4015,13 @@
       A.commtab = (el) => { CHAT.tab = el.dataset.v; view(); };
       A.chatch = (el) => { CHAT.ch = el.dataset.v; CHAT.msgs = []; startChat(); $$('[data-act="chatch"]').forEach((b) => b.classList.toggle("on", b.dataset.v === CHAT.ch)); const box = $("#chatList"); if (box) box.innerHTML = `<div class="center muted"><div class="spin"></div></div>`; };
       A.chatsend = async () => {
-        const inp = $("#chatInp"), text = (inp?.value || "").trim();
+        if (CHAT._sending) return;
+        const inp = $("#chatInp"), btn = $("#chatSendBtn"), text = (inp?.value || "").trim().slice(0, 280);
         if (!text || !Cloud.uid || !Cloud.fb) return;
         if (chatLeftToday() <= 0) return toast(`Daily limit of ${CFG.chatDailyLimit} messages reached.`);
         if (Date.now() - CHAT.lastSend < 3000) return toast("Please wait a moment before sending again.");
-        CHAT.lastSend = Date.now(); inp.value = "";
+        CHAT._sending = true; CHAT.lastSend = Date.now(); inp.value = "";
+        if (btn) btn.disabled = true;
         try {
           const { F, db } = Cloud.fb;
           const now = Date.now();
@@ -3950,7 +4040,10 @@
         } catch (_) {
           inp.value = text;
           const m = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "muted", Cloud.uid)).catch(() => null);
-          toast(m?.exists() ? "An admin has muted you in chat." : "Could not send message.");
+          toast(m?.exists() ? "An admin has muted you in chat." : "Could not send message. Check your connection and try again.");
+        } finally {
+          CHAT._sending = false;
+          if (btn) btn.disabled = chatLeftToday() <= 0;
         }
       };
       A.chatdel = async (el) => { if (!confirm("Delete message?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "chat", el.dataset.id)); } catch (_) {} };
@@ -4422,7 +4515,16 @@
         app.style.setProperty("--qs", lsGet("let_qs", 1));
         document.documentElement.classList.toggle("hc", !!lsGet("let_hc", false));
         document.documentElement.classList.toggle("dys", !!lsGet("let_dys", false));
-        app.innerHTML = (VIEWS[r] || VIEWS.home)();
+        VIEWS.notfound = VIEWS.notfound || (() => `<section class="card center" style="padding:36px 20px;max-width:520px;margin:24px auto">
+          <span class="chip sm lv">404</span>
+          <h1 style="margin:10px 0 6px">Page not found</h1>
+          <p class="muted" style="margin:0 0 18px">The link you opened does not exist in TARA-LETS!.</p>
+          <div class="row m0" style="justify-content:center">
+            <a class="btn primary" href="#/home">Back to Home</a>
+            <a class="btn" href="#/fast-drills">Start Fast Drills</a>
+          </div>
+        </section>`);
+        app.innerHTML = (VIEWS[r] || (r && r !== "home" ? VIEWS.notfound : VIEWS.home))();
         app.querySelector(".modetabs .pill.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
         document.body.classList.toggle("focus", r === "exam" || (r === "mnemrun" && !!S.mnemRun?.fs));
         document.body.classList.toggle("study-focus", S.focusMode && (r === "run" || r === "tfrun" || r === "cardrun"));
