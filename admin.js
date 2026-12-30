@@ -598,8 +598,9 @@ window.__TARA_ADMIN_LOADED = true;
       };
       const adPpt = () => `<div class="ad-studio-grid">
         <section class="card ad-ppt"><h3>PPT &amp; Video Drills</h3><p class="muted">Build clean drill slides and timed videos directly from the TARA-LETS question bank. Export as PPTX, PDF, PNG ZIP, or video.</p><button class="btn primary" data-act="pptopen" data-tool="ppt">Open PPT Drills</button></section>
-        <section class="card ad-ppt"><h3>Live Class Presentation</h3><p class="muted">Run interactive full-screen questions with answer reveal, cross-out, timers, flip flashcards, and mode parity.</p><button class="btn primary" data-act="present">Setup Presentation</button></section>
-        <section class="card ad-ppt"><h3>Question of the Day</h3><p class="muted">Generate today’s QOTD poster PNG with a ready-to-post Facebook caption in Light or Dark theme.</p><button class="btn primary" data-act="qotdposter">${ico("share", "sm")} Open QOTD Maker</button></section>
+        <section class="card ad-ppt"><h3>Live Class Presentation</h3><p class="muted">Run interactive full-screen questions, True or False, Mnemonics, and flashcards with answer reveal, cross-out, and timers.</p><button class="btn primary" data-act="present">Setup Presentation</button></section>
+        <section class="card ad-ppt"><h3>Mnemonics Builder</h3><p class="muted">Paste 7-col or 27-col TSVs, set brand &amp; watermark options, or open the unified Mnemonic Studio.</p><div class="row m0"><button class="btn primary sm" data-act="mntsv">+ Paste TSV</button><button class="btn sm" data-act="mnopts">Brand &amp; Print</button><a class="btn sm" href="tools/mnemonic-maker.html" target="_blank" rel="noopener">Studio ↗</a></div></section>
+        <section class="card ad-ppt"><h3>Question of the Day</h3><p class="muted">Generate today’s LOTS QOTD poster PNG with an editable Facebook caption and anti-repeat tracker.</p><button class="btn primary" data-act="qotdposter">${ico("share", "sm")} Open QOTD Maker</button></section>
         <section class="card ad-ppt"><h3>FB Logo &amp; Cover Photo</h3><p class="muted">Create and download the official TARA-LETS! Facebook profile logo and 1640×624 cover photo.</p><button class="btn primary" data-act="fbkit">${ico("download", "sm")} Open Logo &amp; Cover Maker</button></section>
       </div>`;
       window.TARA_ADMIN = () => !!Cloud.admin;
@@ -1564,7 +1565,7 @@ window.__TARA_ADMIN_LOADED = true;
         document.body.appendChild(el); document.body.style.overflow = "hidden"; document.addEventListener("keydown", prKey);
         PR.items = []; prDraw();
       };
-      A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); };
+      A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); if (AD.tab === "access" && AD.rows && !AD.accBusy) A.adcheckreq(); };
       /* Reads a whole collection in pages, so nothing is cut off */
       async function fetchAll(name, ...filters) {
         const { F, db } = Cloud.fb, out = [];
@@ -1809,27 +1810,49 @@ window.__TARA_ADMIN_LOADED = true;
         } catch (e) { toast("Could not save badge: " + (e.code || e.message)); }
       };
 
-      /* #16 Faster Access Requests: Status Filters + Instant Ref/Name/Email Search + Duplicate Ref Warning + Reject */
+      /* #16 Faster Access Requests: Live Checker + Status Filters + Instant Search + Duplicate Ref Warning + Reject */
+      A.adcheckreq = async () => {
+        if (!Cloud.fb) return toast("Firebase not initialized.");
+        AD.accBusy = true; AD.accErr = ""; rerender();
+        try {
+          const [acc, reqs, pays] = await Promise.all([
+            fetchAll("userAccess"),
+            fetchAll("accessRequests"),
+            fetchAll("payments").catch(() => AD.payments || []),
+          ]);
+          AD.access = {}; acc.forEach((d) => { AD.access[d.id] = !!d.engMajorUnlocked; });
+          AD.requests = reqs.sort((a, b) => (b.at || 0) - (a.at || 0));
+          AD.payments = pays;
+          toast(`Checked: ${AD.requests.length} total request(s).`);
+        } catch (e) {
+          AD.accErr = `Could not load access requests (${e.code || e.message}). Ensure firestore.rules is published and your UID is in the admins collection.`;
+          toast(AD.accErr);
+        } finally {
+          AD.accBusy = false; rerender();
+        }
+      };
       const adAccessListHTML = () => {
         const f = AD.af || "pending", q = (AD.aq || "").trim().toLowerCase();
-        const statusOf = (r) => AD.access[r.id] ? "approved" : (r.status || "pending");
+        const uidOf = (r) => r.uid || r.id;
+        const statusOf = (r) => AD.access[uidOf(r)] ? "approved" : (r.status || "pending");
         const list = [...AD.requests].filter((r) => {
           if (f !== "all" && statusOf(r) !== f) return false;
           if (!q) return true;
-          return [r.name, r.email, r.id, r.ref, r.method].join(" ").toLowerCase().includes(q);
+          return [r.name, r.email, uidOf(r), r.id, r.ref, r.method].join(" ").toLowerCase().includes(q);
         }).sort((x, y) => (y.at || 0) - (x.at || 0));
         return list.length ? `<div class="ad-stu-grid">${list.slice(0, 100).map((r) => {
-          const unlocked = !!AD.access[r.id], recorded = AD.payments.some((p) => p.id === r.id), st = statusOf(r);
+          const uid = uidOf(r);
+          const unlocked = !!AD.access[uid], recorded = AD.payments.some((p) => p.id === uid), st = statusOf(r);
           return `<article class="ad-stu-card">
             <div class="ad-stu-top">
-              <div class="ad-stu-id"><b>${esc(r.name || "Unnamed")}</b><small>${esc(r.email || "")}</small><small><code>${esc(r.id)}</code></small></div>
+              <div class="ad-stu-id"><b>${esc(r.name || "Unnamed")}</b><small>${esc(r.email || "")}</small><small><code>${esc(uid)}</code></small></div>
               <span class="chip sm ${unlocked ? "ok" : st === "rejected" ? "bad" : ""}">${unlocked ? "Unlocked" : esc(st)}</span>
             </div>
-            <div class="muted" style="font-size:12.5px"><b>${esc(r.method || "GCash")}</b> · Ref: <code>${esc(r.ref || "—")}</code> ${reused(r.ref) ? `<span class="chip sm bad">Duplicate ref!</span>` : ""}</div>
+            <div class="muted" style="font-size:12.5px"><b>${esc(r.method || "GCash")}</b> · Ref: <code>${esc(r.ref || "—")}</code> ${r.at ? `· ${new Date(r.at).toLocaleDateString()}` : ""} ${reused(r.ref) ? `<span class="chip sm bad">Duplicate ref!</span>` : ""}</div>
             <div class="row m0">
-              ${!unlocked || !recorded ? `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(r.id)}">${unlocked ? "Record Payment" : "Approve & Unlock"}</button>` : `<span class="chip sm ok">Approved &amp; Recorded</span>`}
-              <button class="btn sm${unlocked ? " bad" : ""}" data-act="adtoggle" data-uid="${esc(r.id)}">${unlocked ? "Revoke" : "Quick Unlock"}</button>
-              ${!unlocked && st !== "rejected" ? `<button class="btn sm bad" data-act="adreject" data-uid="${esc(r.id)}">Reject</button>` : ""}
+              ${!unlocked || !recorded ? `<button class="btn sm primary" data-act="adapprove" data-uid="${esc(uid)}">${unlocked ? "Record Payment" : "Approve & Unlock"}</button>` : `<span class="chip sm ok">Approved &amp; Recorded</span>`}
+              <button class="btn sm${unlocked ? " bad" : ""}" data-act="adtoggle" data-uid="${esc(uid)}">${unlocked ? "Revoke" : "Quick Unlock"}</button>
+              ${!unlocked && st !== "rejected" ? `<button class="btn sm bad" data-act="adreject" data-uid="${esc(uid)}">Reject</button>` : ""}
             </div>
           </article>`;
         }).join("")}</div>` : `<p class="muted center">No matching ${f === "all" ? "" : f + " "}requests.</p>`;
@@ -1844,14 +1867,14 @@ window.__TARA_ADMIN_LOADED = true;
         if (!confirm("Mark this access request as rejected?")) return;
         try {
           await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "accessRequests", uid), { status: "rejected", rejectedAt: Date.now(), rejectedBy: Cloud.uid }, { merge: true });
-          AD.requests = AD.requests.map((r) => (r.id === uid ? { ...r, status: "rejected" } : r));
+          AD.requests = AD.requests.map((r) => ((r.uid || r.id) === uid ? { ...r, status: "rejected" } : r));
           toast("Request marked as rejected."); rerender();
         } catch (e) { toast("Could not update: " + (e.code || e.message)); }
       };
       const adAccess = () => {
         if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
         const f = AD.af || "pending";
-        const statusOf = (r) => AD.access[r.id] ? "approved" : (r.status || "pending");
+        const statusOf = (r) => AD.access[r.uid || r.id] ? "approved" : (r.status || "pending");
         const cnt = {
           pending: AD.requests.filter((r) => statusOf(r) === "pending").length,
           approved: AD.requests.filter((r) => statusOf(r) === "approved").length,
@@ -1860,7 +1883,14 @@ window.__TARA_ADMIN_LOADED = true;
         };
         return `<section class="card"><h3>Manual Unlock by UID</h3><form class="row m0" data-submit="adunlockuid"><input id="adUidInp" type="text" style="flex:1;margin:0" placeholder="Paste student UID…"><button class="btn primary sm" type="submit">Unlock EngMajor</button></form></section>
           <section class="card">
-            <div class="ad-panel-h"><h3>Payment / Access Requests (${AD.requests.length})</h3><span class="chip sm ${cnt.pending ? "bad" : "ok"}">${cnt.pending} pending</span></div>
+            <div class="ad-panel-h">
+              <h3>Payment / Access Requests (${AD.requests.length})</h3>
+              <div class="row m0">
+                <span class="chip sm ${cnt.pending ? "bad" : "ok"}">${cnt.pending} pending</span>
+                <button type="button" class="btn sm tonal" data-act="adcheckreq"${AD.accBusy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.accBusy ? "Checking…" : "Check New Requests"}</button>
+              </div>
+            </div>
+            ${AD.accErr ? `<div class="rat bad mb8">${esc(AD.accErr)}</div>` : ""}
             <div class="ad-toolbar" style="margin-bottom:10px">
               <div class="pills m0">${[["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["all", "All"]].map(([v, l]) => `<button type="button" class="pill${f === v ? " on" : ""}" data-act="adaccf" data-v="${v}">${l} <span class="ad-count">${cnt[v]}</span></button>`).join("")}</div>
               <input type="search" style="flex:1;min-width:190px;margin:0" oninput="adAccSearch(this)" value="${esc(AD.aq || "")}" placeholder="Search ref no., name, email, or UID…" autocomplete="off">
@@ -1930,7 +1960,7 @@ window.__TARA_ADMIN_LOADED = true;
       const adErrors = () => {
         const list = AD.errors || [];
         return `<section class="card">
-          <div class="row-h"><h3 class="m0">Client Error Log (${list.length})</h3><small class="muted">Every JS error &amp; who hit it</small></div>
+          <div class="row-h"><h3 class="m0">Client Error Log (${list.length})</h3><div class="row m0"><small class="muted">Live browser JS errors</small>${list.length ? `<button type="button" class="btn sm bad" data-act="aderrclearall">Clear All</button>` : ""}</div></div>
           ${list.length ? `<div class="scroll-box snap-y mt8">${list.map((e) => `<div class="rowl">
             <div style="min-width:0;flex:1">
               <b style="color:var(--bad,#dc2626);word-break:break-word">${esc(e.msg || "Unknown error")}</b>
@@ -1939,6 +1969,15 @@ window.__TARA_ADMIN_LOADED = true;
             <button type="button" class="btn sm" data-act="aderrdel" data-id="${esc(e.id)}">Clear</button>
           </div>`).join("")}</div>` : `<div class="empty-state"><p>No client errors recorded. Everything is running smoothly!</p></div>`}
         </section>`;
+      };
+      A.aderrclearall = async () => {
+        const list = [...(AD.errors || [])];
+        if (!list.length || !confirm(`Clear all ${list.length} error log entries?`)) return;
+        AD.errors = []; rerender();
+        try {
+          await Promise.all(list.map((e) => Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "errors", e.id))));
+          toast("All error logs cleared.");
+        } catch (_) { AD.errors = list; rerender(); toast("Could not clear all error logs."); }
       };
 
       const adLogs = () => {

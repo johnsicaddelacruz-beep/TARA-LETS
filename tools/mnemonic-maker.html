@@ -2,142 +2,376 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>TARA-LETS! Mnemonic Maker Studio (Admin)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Mnemonic Maker Studio (Admin) | TARA-LETS! by Sir JC</title>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("let_theme");
+        var stored = raw ? JSON.parse(raw) : null;
+        document.documentElement.setAttribute("data-theme", stored === "dark" ? "dark" : "light");
+      } catch (_) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="../styles.css" />
   <style>
-    :root { --bg:#0D1631; --surf:#16244A; --bdr:rgba(250,204,21,.28); --gold:#FACC15; --ink:#F8FAFC; --muted:#94A3B8; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--ink); min-height:100svh; padding:18px; }
-    .wrap { max-width:1180px; margin:0 auto; display:grid; gap:16px; }
-    .top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
-    h1 { margin:0; font-size:22px; }
-    .grid { display:grid; grid-template-columns:360px 1fr; gap:16px; align-items:start; }
-    @media (max-width:900px){ .grid { grid-template-columns:1fr; } }
-    .card { background:var(--surf); border:1px solid var(--bdr); border-radius:16px; padding:16px; display:grid; gap:10px; }
-    label { display:grid; gap:4px; font-size:12.5px; color:var(--muted); font-weight:700; }
-    textarea, select, input { width:100%; border-radius:10px; border:1px solid var(--bdr); background:#0A1128; color:var(--ink); padding:9px 11px; font:inherit; }
-    textarea { font-family:ui-monospace,monospace; font-size:12px; min-height:210px; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-    .btn { border:1px solid var(--bdr); background:#1D2E5C; color:var(--ink); border-radius:10px; padding:9px 13px; font:inherit; font-weight:700; cursor:pointer; }
-    .btn.primary { background:var(--gold); color:#0F1B3D; border-color:var(--gold); }
-    canvas { width:100%; height:auto; border-radius:14px; border:1px solid var(--bdr); display:block; background:#0A1128; }
+    .mm-shell{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:14px}
+    .mm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .mm-layout{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:14px;align-items:start}
+    @media (max-width:920px){.mm-layout{grid-template-columns:minmax(0,1fr)}}
+    .mm-form{display:grid;gap:10px}
+    .mm-form label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:var(--flat-muted);margin:0}
+    .mm-form textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;min-height:175px;resize:vertical}
+    .mm-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .mm-stage{display:grid;gap:12px}
+    .mm-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .mm-cv-wrap{width:100%;display:grid;place-items:center;background:var(--flat-surface-2);border:1px solid var(--flat-border);border-radius:14px;padding:10px}
+    .mm-cv{width:100%;max-width:100%;height:auto;border-radius:10px;display:block}
+    .mm-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--flat-accent);color:var(--flat-accent-ink);padding:9px 16px;border-radius:999px;font-weight:700;font-size:13px;z-index:200}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top">
-      <div><h1>TARA-LETS! Mnemonic Maker Studio</h1><small style="color:var(--muted)">7-Column TSV → 1600×960 Slides &amp; Print Grid PDF (Admin)</small></div>
-      <div class="row">
-        <button class="btn" id="btnPrompt" type="button">Copy AI Prompt</button>
-        <a class="btn" href="../#/mnemonics">← Back to App</a>
+  <header class="top">
+    <div class="top-in">
+      <a class="brand" href="../#/admin-studio"><span class="logo">TARA-LETS!</span></a>
+      <div class="row m0">
+        <button id="btnTheme" class="btn sm" type="button">Toggle Theme</button>
+        <button id="btnPrompt" class="btn sm tonal" type="button">Copy AI Prompt</button>
+        <a class="btn sm primary" href="../#/admin-studio">← Admin Studio</a>
       </div>
     </div>
-    <div class="grid">
-      <div class="card">
-        <label>Paste 7-Column TSV (SUB · CHAPTER · TITLE · MNEMONIC · EXPANSION · DESCRIPTION · CUE)
-          <textarea id="tsvIn">SUB	CHAPTER	TITLE	MNEMONIC	EXPANSION	DESCRIPTION	CUE
-1.1	KABANATA 1 • KASAYSAYAN NG WIKA	Ebolusyon ng Wikang Pambansa	Ta-Pi-Fi	**Ta**galog (1937) • **Pi**lipino (1959) • **Fi**lipino (1987)	Tatlong yugto ng opisyal na pangalan ng wikang pambansa ng Pilipinas.	Madalas itanong ang taon: 1937 (EO 134), 1959 (DO 7), at 1987 Constitution.</textarea>
-        </label>
-        <div class="row">
-          <label style="flex:1">Theme<select id="themeSel"><option value="navy">Navy Gold</option><option value="minimal">Minimal</option><option value="bw">B&amp;W</option></select></label>
-          <label style="flex:1">Aspect<select id="ratioSel"><option value="card">Card (1600×960)</option><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="4:5">4:5</option><option value="1:1">1:1</option></select></label>
-        </div>
-        <div class="row">
-          <button class="btn primary" id="btnParse" type="button" style="flex:1">Render Preview</button>
-          <button class="btn" id="btnPng" type="button">Download PNG</button>
-          <button class="btn" id="btnPrint" type="button">Print Grid (2×2)</button>
-        </div>
+  </header>
+
+  <main class="mm-shell">
+    <section class="card mm-head">
+      <div>
+        <span class="eyebrow">Admin Only · Unified Studio</span>
+        <h1 class="m0" style="margin-top:2px">Mnemonics Builder &amp; Print Studio</h1>
+        <p class="muted m0" style="font-size:13.5px">Paste any 7-column Mnemonics TSV or 27-column Question Bank TSV — renders 1600×960 slides &amp; Print Grid PDFs.</p>
       </div>
-      <div class="card">
-        <div class="row" style="justify-content:space-between">
-          <b id="cntLbl">01 / 01</b>
-          <div class="row">
-            <button class="btn" id="btnPrev" type="button">← Back</button>
-            <button class="btn primary" id="btnNext" type="button">Next →</button>
+      <div class="row m0">
+        <button id="btnLoadFile" class="btn sm" type="button">Upload .TSV</button>
+        <input id="fileIn" type="file" accept=".tsv,.txt" hidden />
+        <button id="btnSyncApp" class="btn sm primary" type="button">Save to App Deck</button>
+      </div>
+    </section>
+
+    <div class="mm-layout">
+      <section class="card mm-form">
+        <label>TSV Input (7-col SUB..CUE or 27-col Bank)
+          <textarea id="tsvIn" spellcheck="false">SUB	CHAPTER	TITLE	MNEMONIC	EXPANSION	DESCRIPTION	CUE
+1.1	KABANATA 1 • KASAYSAYAN NG WIKA	Ebolusyon ng Wikang Pambansa	Ta-Pi-Fi	**Ta**galog (1937) • **Pi**lipino (1959) • **Fi**lipino (1987)	Tatlong yugto ng opisyal na pangalan ng wikang pambansa ng Pilipinas.	Madalas itanong ang taon: 1937 (EO 134), 1959 (DO 7), at 1987 Constitution.
+1.2	KABANATA 1 • KASAYSAYAN NG WIKA	Mga Katangian ng Wika	KaKa-AH	**Ka**buhol ng kultura • **Ka**sangkapan sa komunikasyon • **A**rbitraryo • **H**ayag at dinamiko	Apat na pangunahing katangian ng wika ayon sa mga linggwista.	Kapag binanggit ang "pinagkasunduan ng lipunan," ang sagot ay Arbitraryo.</textarea>
+        </label>
+
+        <div class="mm-grid2">
+          <label>Theme
+            <select id="themeSel">
+              <option value="navy">Navy Gold</option>
+              <option value="minimal">Minimal</option>
+              <option value="bw">B&amp;W</option>
+            </select>
+          </label>
+          <label>Slide Aspect
+            <select id="ratioSel">
+              <option value="card">Card (1600×960)</option>
+              <option value="16:9">16:9 Widescreen</option>
+              <option value="4:3">4:3 Projector</option>
+              <option value="4:5">4:5 Social</option>
+              <option value="1:1">1:1 Square</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="mm-grid2">
+          <label>Print Grid
+            <select id="gridSel">
+              <option value="1x2">1×2</option>
+              <option value="2x2" selected>2×2</option>
+              <option value="2x3">2×3</option>
+              <option value="2x4">2×4</option>
+              <option value="3x3">3×3</option>
+              <option value="4x4">4×4</option>
+            </select>
+          </label>
+          <label>Paper &amp; Orient
+            <select id="paperSel">
+              <option value="a4:portrait" selected>A4 Portrait</option>
+              <option value="a4:landscape">A4 Landscape</option>
+              <option value="short:portrait">Short Portrait</option>
+              <option value="long:portrait">Long Portrait</option>
+            </select>
+          </label>
+        </div>
+
+        <details style="border:1px solid var(--flat-border);border-radius:10px;padding:8px 10px">
+          <summary style="cursor:pointer;font-size:13px;font-weight:700">Brand &amp; Watermark Options</summary>
+          <div class="mm-form" style="margin-top:8px">
+            <label>Header Brand<input id="brandIn" type="text" value="TARA-LETS! by Sir JC" /></label>
+            <label>Footer Text<input id="footerIn" type="text" value="tara-lets.online • Free LET Reviewer" /></label>
+            <label class="check"><input id="wmIn" type="checkbox" checked /><span>Show TARA-LETS! watermark</span></label>
+          </div>
+        </details>
+
+        <div class="row m0">
+          <button id="btnParse" class="btn primary sm" type="button" style="flex:1">Render Preview</button>
+          <button id="btnQuiz" class="btn sm" type="button">Quiz Me: Off</button>
+          <button id="btnReveal" class="btn sm tonal" type="button" hidden>Reveal</button>
+        </div>
+      </section>
+
+      <section class="card mm-stage">
+        <div class="mm-bar">
+          <div class="row m0">
+            <b id="cntLbl">01 / 02</b>
+            <span id="statusChip" class="chip sm">Ready</span>
+          </div>
+          <div class="row m0">
+            <button id="btnPrev" class="btn sm" type="button">← Back</button>
+            <button id="btnNext" class="btn sm primary" type="button">Next →</button>
           </div>
         </div>
-        <canvas id="cv" width="1600" height="960"></canvas>
-      </div>
+        <div class="mm-cv-wrap"><canvas id="cv" class="mm-cv" width="1600" height="960"></canvas></div>
+        <div class="mm-bar">
+          <div class="row m0">
+            <button id="btnPng" class="btn primary sm" type="button">Download PNG</button>
+            <button id="btnPrint" class="btn sm tonal" type="button">Print Grid to PDF</button>
+            <button id="btnTsv" class="btn sm" type="button">Export 7-Col TSV</button>
+          </div>
+          <small class="muted">Shortcuts: ← / → navigate · Space reveal</small>
+        </div>
+      </section>
     </div>
-  </div>
+  </main>
+
   <script>
     const THEMES = {
-      navy: { bg: "#0D1631", card: "#16244A", border: "rgba(250,204,21,0.45)", accent: "#FACC15", accentInk: "#0F1B3D", ink: "#F8FAFC", muted: "#CBD5E1", hiBg: "rgba(250,204,21,0.22)", hiInk: "#FDE047", cueBg: "rgba(250,204,21,0.12)" },
+      navy: { bg: "#0D1631", card: "#16244A", border: "rgba(250,204,21,0.45)", accent: "#FACC15", accentInk: "#0F1B3D", ink: "#F8FAFC", muted: "#CBD5E1", hiBg: "rgba(250,204,21,0.24)", hiInk: "#FDE047", cueBg: "rgba(250,204,21,0.12)" },
       minimal: { bg: "#F4F6FA", card: "#FFFFFF", border: "#CBD5E1", accent: "#0F1B3D", accentInk: "#FFFFFF", ink: "#0F172A", muted: "#475569", hiBg: "#FEF08A", hiInk: "#0F1B3D", cueBg: "#EDF2FA" },
       bw: { bg: "#FFFFFF", card: "#FFFFFF", border: "#111827", accent: "#111827", accentInk: "#FFFFFF", ink: "#111827", muted: "#374151", hiBg: "#E5E7EB", hiInk: "#000000", cueBg: "#F3F4F6" },
     };
     const RATIOS = { card: [1600, 960], "4:3": [1600, 1200], "4:5": [1280, 1600], "16:9": [1600, 900], "1:1": [1200, 1200] };
-    let cards = [], idx = 0;
-    const parse = () => {
-      const lines = document.getElementById("tsvIn").value.trim().split(/\r?\n/).filter(Boolean);
-      cards = lines.slice(1).map((l) => {
-        const c = l.split("\t");
-        return { sub: c[0]||"", chapter: c[1]||"", title: c[2]||"", mnemonic: c[3]||"", expansion: c[4]||"", description: c[5]||"", cue: c[6]||"" };
-      }).filter((c) => c.mnemonic || c.title);
-      idx = 0; draw();
+    const $ = (id) => document.getElementById(id);
+    let cards = [], idx = 0, quizMe = false, revealed = false;
+
+    const note = (m) => {
+      const el = document.createElement("div"); el.className = "mm-toast"; el.textContent = m;
+      document.body.appendChild(el); setTimeout(() => el.remove(), 2400);
     };
-    const drawCard = (ctx, card, x, y, w, h, tk) => {
-      const th = THEMES[tk] || THEMES.navy, s = Math.min(w / 1600, h / 960), pad = 56 * s;
+    const clean = (s) => String(s || "").replace(/\\"/g, '"').trim();
+
+    function parseAnyTsv(txt) {
+      const lines = String(txt || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+      if (!lines.length) return [];
+      const rows = lines.map((l) => l.split("\t"));
+      const hs = rows[0].map((h) => h.toLowerCase().replace(/\s+/g, " ").trim());
+      const col = (name, fb) => { const i = hs.indexOf(name); return i >= 0 ? i : fb; };
+      const is27 = hs.length >= 20 && hs.includes("mnemonic");
+      const ix = {
+        sub: col("sub", is27 ? 17 : 0),
+        chapter: col("chapter", is27 ? 18 : 1),
+        title: col("title", is27 ? 19 : 2),
+        mnemonic: col("mnemonic", is27 ? 20 : 3),
+        expansion: col("expansion", is27 ? 21 : 4),
+        description: col("description", is27 ? 22 : 5),
+        cue: col("cue", is27 ? 23 : 6),
+      };
+      const out = [];
+      for (let r = 1; r < rows.length; r++) {
+        const row = rows[r], g = (i) => (i >= 0 && row[i] != null ? clean(row[i]) : "");
+        const mnemonic = g(ix.mnemonic), title = g(ix.title);
+        if (!mnemonic && !title) continue;
+        out.push({ sub: g(ix.sub), chapter: g(ix.chapter), title, mnemonic, expansion: g(ix.expansion), description: g(ix.description), cue: g(ix.cue) });
+      }
+      return out;
+    }
+
+    function drawCard(ctx, card, x, y, w, h, tk, opts = {}) {
+      const th = THEMES[tk] || THEMES.navy, s = Math.min(w / 1600, h / 960), pad = 54 * s;
+      const hide = !!(opts.quizMe && !opts.revealed);
       ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
       ctx.fillStyle = th.bg; ctx.fillRect(x, y, w, h);
       const ix = x + pad * 0.55, iy = y + pad * 0.55, iw = w - pad * 1.1, ih = h - pad * 1.1;
       ctx.fillStyle = th.card; ctx.strokeStyle = th.border; ctx.lineWidth = Math.max(2, 3.5 * s);
-      ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 28 * s); ctx.fill(); ctx.stroke();
-      const cx = ix + 48 * s, cw = iw - 96 * s; let cy = iy + 54 * s;
+      ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 26 * s); ctx.fill(); ctx.stroke();
+      if (opts.watermark !== false) {
+        ctx.save(); ctx.globalAlpha = tk === "navy" ? 0.05 : 0.045;
+        ctx.fillStyle = th.ink; ctx.font = `900 ${Math.round(92 * s)}px Inter,system-ui,sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.22); ctx.fillText("TARA-LETS!", 0, 0); ctx.restore();
+      }
+      const cx = ix + 48 * s, cw = iw - 96 * s; let cy = iy + 46 * s;
       ctx.textBaseline = "middle"; ctx.textAlign = "left";
-      ctx.fillStyle = th.muted; ctx.font = `800 ${Math.round(22 * s)}px Inter,system-ui,sans-serif`;
-      ctx.fillText(((card.sub ? card.sub + "  •  " : "") + (card.chapter || "")).toUpperCase(), cx, cy);
-      ctx.textAlign = "right"; ctx.fillStyle = th.accent;
-      ctx.fillText("TARA-LETS! by Sir JC", ix + iw - 48 * s, cy);
-      ctx.textAlign = "left"; cy += 52 * s;
-      ctx.fillStyle = th.ink; ctx.font = `800 ${Math.round(36 * s)}px Inter,system-ui,sans-serif`;
-      ctx.fillText(card.title, cx, cy); cy += 46 * s;
-      const heroH = Math.round(150 * s);
+      if (card.sub) {
+        ctx.font = `800 ${Math.round(24 * s)}px Inter,system-ui,sans-serif`;
+        const sw = Math.max(76 * s, ctx.measureText(card.sub).width + 30 * s);
+        ctx.fillStyle = th.accent; ctx.beginPath(); ctx.roundRect(cx, cy, sw, 40 * s, 20 * s); ctx.fill();
+        ctx.fillStyle = th.accentInk; ctx.textAlign = "center"; ctx.fillText(card.sub, cx + sw / 2, cy + 20 * s);
+        ctx.textAlign = "left"; ctx.fillStyle = th.muted; ctx.font = `800 ${Math.round(21 * s)}px Inter,system-ui,sans-serif`;
+        ctx.fillText(String(card.chapter || "").toUpperCase().slice(0, 56), cx + sw + 16 * s, cy + 20 * s);
+      } else if (card.chapter) {
+        ctx.fillStyle = th.muted; ctx.font = `800 ${Math.round(21 * s)}px Inter,system-ui,sans-serif`;
+        ctx.fillText(String(card.chapter).toUpperCase().slice(0, 64), cx, cy + 20 * s);
+      }
+      ctx.textAlign = "right"; ctx.fillStyle = th.accent; ctx.font = `900 ${Math.round(22 * s)}px Inter,system-ui,sans-serif`;
+      ctx.fillText(opts.brand || "TARA-LETS! by Sir JC", ix + iw - 48 * s, cy + 20 * s);
+      ctx.textAlign = "left"; cy += 62 * s;
+      const wrap = (text, maxW, font) => {
+        ctx.font = font; const words = String(text || "").split(/\s+/).filter(Boolean), lines = []; let line = "";
+        for (const wd of words) { const t = line ? line + " " + wd : wd; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = wd; } else line = t; }
+        if (line) lines.push(line); return lines;
+      };
+      ctx.fillStyle = th.ink;
+      for (const ln of wrap(card.title, cw, `800 ${Math.round(38 * s)}px Inter,system-ui,sans-serif`).slice(0, 2)) {
+        ctx.fillText(ln, cx, cy + 18 * s); cy += 46 * s;
+      }
+      cy += 12 * s;
+      const heroH = Math.round(156 * s);
       ctx.fillStyle = tk === "navy" ? "rgba(250,204,21,0.12)" : th.cueBg;
-      ctx.strokeStyle = th.accent; ctx.beginPath(); ctx.roundRect(cx, cy, cw, heroH, 20 * s); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = th.accent; ctx.lineWidth = Math.max(2, 3 * s);
+      ctx.beginPath(); ctx.roundRect(cx, cy, cw, heroH, 20 * s); ctx.fill(); ctx.stroke();
+      let mSize = Math.round(86 * s);
+      ctx.font = `900 ${mSize}px Inter,system-ui,sans-serif`;
+      while (mSize > Math.round(34 * s) && ctx.measureText(card.mnemonic || "").width > cw - 48 * s) {
+        mSize -= Math.max(2, Math.round(4 * s)); ctx.font = `900 ${mSize}px Inter,system-ui,sans-serif`;
+      }
       ctx.fillStyle = tk === "navy" ? th.accent : th.ink; ctx.textAlign = "center";
-      ctx.font = `900 ${Math.round(78 * s)}px Inter,system-ui,sans-serif`;
-      ctx.fillText(card.mnemonic, cx + cw / 2, cy + heroH / 2);
-      ctx.textAlign = "left"; cy += heroH + 46 * s;
-      ctx.fillStyle = th.ink; ctx.font = `700 ${Math.round(30 * s)}px Inter,system-ui,sans-serif`;
-      ctx.fillText(card.expansion.replace(/\*\*/g, ""), cx, cy); cy += 52 * s;
-      ctx.fillStyle = th.muted; ctx.font = `500 ${Math.round(25 * s)}px Inter,system-ui,sans-serif`;
-      ctx.fillText(card.description, cx, cy); cy += 56 * s;
-      if (card.cue) {
-        ctx.fillStyle = th.cueBg; ctx.beginPath(); ctx.roundRect(cx, cy - 22 * s, cw, 56 * s, 12 * s); ctx.fill();
-        ctx.fillStyle = tk === "navy" ? "#FDE047" : th.accent; ctx.font = `700 ${Math.round(23 * s)}px Inter,system-ui,sans-serif`;
-        ctx.fillText("Sir JC Exam Cue: " + card.cue, cx + 16 * s, cy + 6 * s);
+      ctx.fillText(card.mnemonic || card.title || "", cx + cw / 2, cy + heroH / 2 + 2 * s);
+      ctx.textAlign = "left"; cy += heroH + 38 * s;
+      if (hide) {
+        ctx.fillStyle = th.cueBg; ctx.beginPath(); ctx.roundRect(cx, cy, cw, 220 * s, 18 * s); ctx.fill();
+        ctx.fillStyle = th.muted; ctx.textAlign = "center";
+        ctx.font = `800 ${Math.round(34 * s)}px Inter,system-ui,sans-serif`;
+        ctx.fillText("QUIZ ME MODE — MEANING HIDDEN", cx + cw / 2, cy + 92 * s);
+        ctx.font = `600 ${Math.round(24 * s)}px Inter,system-ui,sans-serif`;
+        ctx.fillText("Press Space or tap Reveal to show expansion & exam cue", cx + cw / 2, cy + 144 * s);
+      } else {
+        const expFont = `700 ${Math.round(34 * s)}px Inter,system-ui,sans-serif`;
+        const expBold = `900 ${Math.round(34 * s)}px Inter,system-ui,sans-serif`;
+        const tokens = String(card.expansion || "").split(/(\*\*[^*]+\*\*)/g).filter(Boolean).flatMap((part) => {
+          const hi = part.startsWith("**") && part.endsWith("**");
+          return (hi ? part.slice(2, -2) : part).split(/(\s+)/).filter(Boolean).map((t) => ({ t, hi }));
+        });
+        let lx = cx, ly = cy + 16 * s, lc = 0;
+        for (const tk2 of tokens) {
+          ctx.font = tk2.hi ? expBold : expFont;
+          const tw = ctx.measureText(tk2.t).width;
+          if (lx + tw > cx + cw && tk2.t.trim()) { lx = cx; ly += 48 * s; lc++; if (lc >= 4) break; }
+          if (tk2.hi && tk2.t.trim()) {
+            ctx.fillStyle = th.hiBg; ctx.beginPath(); ctx.roundRect(lx - 3 * s, ly - 21 * s, tw + 6 * s, 40 * s, 7 * s); ctx.fill();
+            ctx.fillStyle = th.hiInk;
+          } else ctx.fillStyle = th.ink;
+          ctx.fillText(tk2.t, lx, ly); lx += tw;
+        }
+        cy = ly + 46 * s;
+        if (card.description) {
+          ctx.fillStyle = th.muted;
+          for (const ln of wrap(card.description, cw, `500 ${Math.round(27 * s)}px Inter,system-ui,sans-serif`).slice(0, 2)) {
+            ctx.fillText(ln, cx, cy); cy += 36 * s;
+          }
+          cy += 12 * s;
+        }
+        if (card.cue) {
+          const cueLines = wrap("Sir JC Exam Cue: " + card.cue, cw - 36 * s, `700 ${Math.round(25 * s)}px Inter,system-ui,sans-serif`).slice(0, 2);
+          const ch = (cueLines.length * 34 + 28) * s;
+          const cueY = Math.min(cy, iy + ih - ch - 56 * s);
+          ctx.fillStyle = th.cueBg; ctx.beginPath(); ctx.roundRect(cx, cueY, cw, ch, 14 * s); ctx.fill();
+          ctx.fillStyle = tk === "navy" ? "#FDE047" : th.accent;
+          cueLines.forEach((ln, k) => ctx.fillText(ln, cx + 18 * s, cueY + (28 + k * 34) * s));
+        }
       }
       ctx.fillStyle = th.muted; ctx.textAlign = "center"; ctx.font = `700 ${Math.round(20 * s)}px Inter,system-ui,sans-serif`;
-      ctx.fillText("tara-lets.online • Free LET Reviewer", x + w / 2, iy + ih - 24 * s);
+      ctx.fillText(opts.footer || "tara-lets.online • Free LET Reviewer", x + w / 2, iy + ih - 24 * s);
       ctx.restore();
-    };
-    const draw = () => {
-      if (!cards.length) return;
-      const cv = document.getElementById("cv"), [w, h] = RATIOS[document.getElementById("ratioSel").value] || RATIOS.card;
+    }
+
+    function getOpts() {
+      return { brand: $("brandIn").value.trim() || "TARA-LETS! by Sir JC", footer: $("footerIn").value.trim() || "tara-lets.online • Free LET Reviewer", watermark: $("wmIn").checked, quizMe, revealed };
+    }
+    function draw() {
+      if (!cards.length) { $("cntLbl").textContent = "00 / 00"; $("statusChip").textContent = "0 cards"; return; }
+      const cv = $("cv"), [w, h] = RATIOS[$("ratioSel").value] || RATIOS.card;
       cv.width = w; cv.height = h;
-      drawCard(cv.getContext("2d"), cards[idx], 0, 0, w, h, document.getElementById("themeSel").value);
-      document.getElementById("cntLbl").textContent = `${String(idx + 1).padStart(2, "0")} / ${String(cards.length).padStart(2, "0")}`;
+      drawCard(cv.getContext("2d"), cards[idx], 0, 0, w, h, $("themeSel").value, getOpts());
+      $("cntLbl").textContent = `${String(idx + 1).padStart(2, "0")} / ${String(cards.length).padStart(2, "0")}`;
+      $("statusChip").textContent = `${cards.length} cards parsed`;
+      $("btnPrev").disabled = idx <= 0;
+      $("btnNext").disabled = idx >= cards.length - 1;
+    }
+    function parseAndDraw() {
+      cards = parseAnyTsv($("tsvIn").value);
+      idx = 0; revealed = false; draw();
+      if (!cards.length) note("No mnemonic rows found. Check tab-separated columns.");
+    }
+
+    $("btnTheme").onclick = () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("let_theme", JSON.stringify(next)); } catch (_) {}
     };
-    document.getElementById("btnParse").onclick = parse;
-    document.getElementById("themeSel").onchange = draw;
-    document.getElementById("ratioSel").onchange = draw;
-    document.getElementById("btnPrev").onclick = () => { if (idx > 0) { idx--; draw(); } };
-    document.getElementById("btnNext").onclick = () => { if (idx < cards.length - 1) { idx++; draw(); } };
-    document.getElementById("btnPng").onclick = () => { const a = document.createElement("a"); a.href = document.getElementById("cv").toDataURL("image/png"); a.download = `mnemonic-${idx + 1}.png`; a.click(); };
-    document.getElementById("btnPrompt").onclick = () => navigator.clipboard?.writeText("Generate 10 LET mnemonics as a 7-column TSV with header: SUB\tCHAPTER\tTITLE\tMNEMONIC\tEXPANSION\tDESCRIPTION\tCUE. Wrap key acronym letters in EXPANSION with **double asterisks**.").then(() => alert("AI Prompt copied!"));
-    document.getElementById("btnPrint").onclick = () => {
-      const w = window.open("", "_blank"); if (!w) return alert("Allow pop-ups to print.");
-      const tmp = document.createElement("canvas"); tmp.width = 1240; tmp.height = 1754;
-      const ctx = tmp.getContext("2d"), imgs = [], tk = document.getElementById("themeSel").value;
-      for (let p = 0; p < Math.ceil(cards.length / 4); p++) {
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1240, 1754);
-        cards.slice(p * 4, p * 4 + 4).forEach((c, k) => drawCard(ctx, c, 36 + (k % 2) * 593, 36 + Math.floor(k / 2) * 850, 575, 832, tk));
-        imgs.push(`<img src="${tmp.toDataURL("image/png")}" style="width:100%;page-break-after:always;display:block">`);
+    $("btnParse").onclick = () => { parseAndDraw(); if (cards.length) note(`Loaded ${cards.length} mnemonic cards.`); };
+    $("themeSel").onchange = draw;
+    $("ratioSel").onchange = draw;
+    $("brandIn").oninput = draw;
+    $("footerIn").oninput = draw;
+    $("wmIn").onchange = draw;
+    $("btnPrev").onclick = () => { if (idx > 0) { idx--; revealed = false; draw(); } };
+    $("btnNext").onclick = () => { if (idx < cards.length - 1) { idx++; revealed = false; draw(); } };
+    $("btnQuiz").onclick = () => { quizMe = !quizMe; revealed = false; $("btnQuiz").textContent = quizMe ? "Quiz Me: On" : "Quiz Me: Off"; $("btnReveal").hidden = !quizMe; draw(); };
+    $("btnReveal").onclick = () => { revealed = !revealed; $("btnReveal").textContent = revealed ? "Hide" : "Reveal"; draw(); };
+    $("btnPng").onclick = () => { if (!cards.length) return; const a = document.createElement("a"); a.href = $("cv").toDataURL("image/png"); a.download = `tara-lets-mnemonic-${String(idx + 1).padStart(2, "0")}.png`; a.click(); note("PNG downloaded!"); };
+    $("btnTsv").onclick = () => {
+      if (!cards.length) return;
+      const tsv = ["SUB\tCHAPTER\tTITLE\tMNEMONIC\tEXPANSION\tDESCRIPTION\tCUE", ...cards.map((c) => [c.sub, c.chapter, c.title, c.mnemonic, c.expansion, c.description, c.cue].join("\t"))].join("\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([tsv], { type: "text/tab-separated-values" })); a.download = "tara-lets-mnemonics-7col.tsv"; a.click();
+      note("7-column TSV exported!");
+    };
+    $("btnSyncApp").onclick = () => {
+      if (!cards.length) return note("Parse at least 1 card first.");
+      try {
+        const mapped = cards.map((c, i) => ({ id: "custom." + (i + 1), deckId: "custom", deckLabel: "Custom Studio Deck", cat: "GenEd", ...c }));
+        localStorage.setItem("let_mnem_custom", JSON.stringify(mapped));
+        localStorage.setItem("let_mnem_opts", JSON.stringify({ brand: $("brandIn").value.trim(), footer: $("footerIn").value.trim(), watermark: $("wmIn").checked, ratio: $("ratioSel").value }));
+        note(`Saved ${mapped.length} cards to TARA-LETS! App!`);
+      } catch (_) { note("Could not save to browser storage."); }
+    };
+    $("btnLoadFile").onclick = () => $("fileIn").click();
+    $("fileIn").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      $("tsvIn").value = await f.text(); parseAndDraw(); note(`Loaded ${f.name} (${cards.length} cards).`);
+    };
+    $("btnPrompt").onclick = () => {
+      const p = "Generate 10 LET mnemonics as a 7-column TSV with exact header: SUB\tCHAPTER\tTITLE\tMNEMONIC\tEXPANSION\tDESCRIPTION\tCUE. Wrap key acronym letters in EXPANSION with **double asterisks**.";
+      navigator.clipboard?.writeText(p).then(() => note("AI Prompt copied to clipboard!"));
+    };
+    $("btnPrint").onclick = () => {
+      if (!cards.length) return;
+      const [cols, rows] = $("gridSel").value.split("x").map(Number);
+      const [paper, orient] = $("paperSel").value.split(":");
+      const papers = { short: [1275, 1650], a4: [1240, 1754], long: [1275, 1950] };
+      let [pw, ph] = papers[paper] || papers.a4;
+      if (orient === "landscape") [pw, ph] = [ph, pw];
+      const w = window.open("", "_blank"); if (!w) return note("Allow pop-ups to print to PDF.");
+      const tmp = document.createElement("canvas"); tmp.width = pw; tmp.height = ph;
+      const ctx = tmp.getContext("2d"), per = cols * rows, imgs = [], tk = $("themeSel").value, opts = getOpts();
+      for (let p = 0; p < Math.ceil(cards.length / per); p++) {
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, pw, ph);
+        const m = 36, g = 18, cw = (pw - m * 2 - g * (cols - 1)) / cols, ch = (ph - m * 2 - g * (rows - 1)) / rows;
+        cards.slice(p * per, (p + 1) * per).forEach((c, k) => drawCard(ctx, c, m + (k % cols) * (cw + g), m + Math.floor(k / cols) * (ch + g), cw, ch, tk, opts));
+        imgs.push(`<img src="${tmp.toDataURL("image/png")}" style="width:100%;height:auto;page-break-after:always;display:block">`);
       }
-      w.document.write(`<!doctype html><html><body style="margin:0">${imgs.join("")}<script>window.onload=()=>setTimeout(()=>window.print(),150)<\/script></body></html>`); w.document.close();
+      w.document.write(`<!doctype html><html><head><title>TARA-LETS! Print Grid</title><style>@page{margin:0;size:${paper === "short" ? "letter" : paper === "long" ? "8.5in 13in" : "A4"} ${orient};}body{margin:0;background:#fff;}</style></head><body>${imgs.join("")}<script>window.onload=()=>setTimeout(()=>window.print(),150)<\/script></body></html>`);
+      w.document.close();
     };
-    parse();
+    document.addEventListener("keydown", (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.key === "ArrowLeft") $("btnPrev").click();
+      else if (e.key === "ArrowRight") $("btnNext").click();
+      else if (e.key === " " && quizMe) { e.preventDefault(); $("btnReveal").click(); }
+    });
+    parseAndDraw();
   </script>
 </body>
 </html>

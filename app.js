@@ -816,8 +816,9 @@
         _errCount: 0,
         logError(msg) {
           if (this._errCount >= 3 || !this.uid || !this.fb) return;
-          this._errCount++;
           const text = String(msg || "Unknown error").slice(0, 300);
+          if (/ResizeObserver loop|^Script error\.?$|chrome-extension:|moz-extension:/i.test(text)) return;
+          this._errCount++;
           this.fb.F.addDoc(this.fb.F.collection(this.fb.db, "errors"), {
             uid: this.uid,
             name: (this.user?.name || "").slice(0, 40),
@@ -1328,13 +1329,19 @@
               <h2>${t("choose_mode")}</h2>
               <p>${t("choose_mode_sub")}</p>
             </header>
-            <div class="hcards">
-              ${card("drills", "drills", "fast_drills", t("drills_d", { min: CFG.drill.min, max: CFG.drill.max }))}
-              ${card("practice", "gear", "custom_sessions", t("practice_d"))}
-              ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
-              ${card("tf", "check", "tf_t", t("tf_d"))}
-              ${card("mnemonics", "bulb", "mnem_t", t("mnem_d"))}
-              ${card("cards", "cards", "cards_t", t("card_desc"))}
+            <div class="hcards-wrap">
+              <div class="hcards-nav" aria-label="Scroll study modes">
+                <button type="button" class="icbtn" data-act="hcardscroll" data-v="-1" aria-label="Scroll modes left">‹</button>
+                <button type="button" class="icbtn" data-act="hcardscroll" data-v="1" aria-label="Scroll modes right">›</button>
+              </div>
+              <div id="homeModesTrack" class="hcards">
+                ${card("drills", "drills", "fast_drills", t("drills_d", { min: CFG.drill.min, max: CFG.drill.max }))}
+                ${card("practice", "gear", "custom_sessions", t("practice_d"))}
+                ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
+                ${card("tf", "check", "tf_t", t("tf_d"))}
+                ${card("mnemonics", "bulb", "mnem_t", t("mnem_d"))}
+                ${card("cards", "cards", "cards_t", t("card_desc"))}
+              </div>
             </div>
             <div class="home-utility-row">
               ${qotdHtml}
@@ -1351,6 +1358,7 @@
           </section>`;
       };
       A.getstarted = () => { const m = $("#modes"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); };
+      A.hcardscroll = (el) => { const tr = $("#homeModesTrack"); if (tr) tr.scrollBy({ left: (Number(el.dataset.v) || 1) * 280, behavior: "smooth" }); };
 
       /* Modes with Clear Process Instructions & Progressive Reveal */
       const proceedBtn = (mode) => {
@@ -1654,14 +1662,24 @@
         custom: lsGet("let_mnem_custom", []),
         opts: Object.assign({ brand: "TARA-LETS! by Sir JC", footer: "tara-lets.online • Free LET Reviewer", watermark: true, ratio: "card" }, lsGet("let_mnem_opts", {})),
         parseTsv(txt, deckMeta = {}) {
-          const rows = parseTSV(txt);
+          const rows = parseTsv(txt);
           if (!rows.length) return [];
-          const hs = rows[0].map((h) => h.toLowerCase().trim());
+          const hs = rows[0].map((h) => h.toLowerCase().replace(/\s+/g, " ").trim());
           const col = (name, fb) => { const i = hs.indexOf(name); return i >= 0 ? i : fb; };
-          const ix = { sub: col("sub", 0), chapter: col("chapter", 1), title: col("title", 2), mnemonic: col("mnemonic", 3), expansion: col("expansion", 4), description: col("description", 5), cue: col("cue", 6) };
+          const is27 = hs.length >= 20 && hs.includes("mnemonic");
+          const ix = {
+            sub: col("sub", is27 ? 17 : 0),
+            chapter: col("chapter", is27 ? 18 : 1),
+            title: col("title", is27 ? 19 : 2),
+            mnemonic: col("mnemonic", is27 ? 20 : 3),
+            expansion: col("expansion", is27 ? 21 : 4),
+            description: col("description", is27 ? 22 : 5),
+            cue: col("cue", is27 ? 23 : 6),
+          };
+          const clean = (v) => String(v || "").replace(/\\"/g, '"').trim();
           const out = [];
           for (let r = 1; r < rows.length; r++) {
-            const row = rows[r], g = (i) => (row[i] != null ? String(row[i]).trim() : "");
+            const row = rows[r], g = (i) => (i >= 0 && row[i] != null ? clean(row[i]) : "");
             const mnem = g(ix.mnemonic), title = g(ix.title);
             if (!mnem && !title) continue;
             out.push({
@@ -1691,6 +1709,10 @@
         async loadDeck(deck) {
           if (!deck) return [];
           if (deck.id === "custom") return this.custom;
+          if (deck.topicKey) {
+            const qs = await Bank.load(deck.topicKey).catch(() => []);
+            return (qs || []).filter((q) => q.mnemonic).map((q) => ({ id: q.id + ".mn", deckId: deck.id, deckLabel: deck.label, cat: deck.cat, ...q.mnemonic }));
+          }
           if (this.cache[deck.id]) return this.cache[deck.id];
           try {
             const r = await fetch(deck.file, { cache: "no-cache" });
@@ -1702,8 +1724,14 @@
         },
         async loadFiltered(cat = "*", deckId = "*", sub = "*", query = "") {
           await this.init();
-          const allDecks = [...this.decks, ...(this.custom.length ? [{ id: "custom", cat: "GenEd", label: "Custom Pasted Deck", count: this.custom.length }] : [])]
-            .filter((d) => (cat === "*" || d.cat === cat) && (canEngMajor() || d.cat !== "EngMajor") && (deckId === "*" || d.id === deckId));
+          const topicDecks = Bank.topics
+            .filter((tp) => (cat === "*" || tp.cat === cat) && (canEngMajor() || !isEngKey(tp.key)))
+            .map((tp) => ({ id: "bank:" + tp.key, topicKey: tp.key, cat: tp.cat, label: `${tp.group ? tp.group + " — " : ""}${tp.label} (27-Col Bank)` }));
+          const allDecks = [
+            ...this.decks,
+            ...(this.custom.length ? [{ id: "custom", cat: "GenEd", label: "Custom Pasted Deck", count: this.custom.length }] : []),
+            ...(deckId.startsWith("bank:") ? topicDecks : []),
+          ].filter((d) => (cat === "*" || d.cat === cat) && (canEngMajor() || d.cat !== "EngMajor") && (deckId === "*" || d.id === deckId));
           const loaded = await Promise.all(allDecks.map((d) => this.loadDeck(d)));
           let cards = loaded.flat();
           if (deckId === "*") {
@@ -1716,7 +1744,7 @@
                 const sig = `${q.mnemonic.title}|${q.mnemonic.mnemonic}`.toLowerCase();
                 if (seenM.has(sig)) continue;
                 seenM.add(sig);
-                cards.push({ id: q.id + ".mn", deckId: k, deckLabel: tp.group || tp.label, cat: tp.cat, ...q.mnemonic });
+                cards.push({ id: q.id + ".mn", deckId: "bank:" + k, deckLabel: tp.group || tp.label, cat: tp.cat, ...q.mnemonic });
               }
             }
           }
@@ -1916,7 +1944,8 @@
         const pg = S.wizPage.mnemonics || 1;
         const allDecks = [...MnemBank.decks, ...(MnemBank.custom.length ? [{ id: "custom", cat: "GenEd", label: "Custom Pasted Deck", count: MnemBank.custom.length }] : [])]
           .filter((d) => (s.cat === "*" || d.cat === s.cat) && (canEngMajor() || d.cat !== "EngMajor"));
-        const readyCnt = allDecks.filter((d) => s.deck === "*" || d.id === s.deck).reduce((acc, d) => acc + (d.count || 0), 0);
+        const bankTopics = Bank.topics.filter((tp) => (s.cat === "*" || tp.cat === s.cat) && (canEngMajor() || !isEngKey(tp.key)));
+        const readyCnt = s.deck.startsWith("bank:") ? "27-col" : allDecks.filter((d) => s.deck === "*" || d.id === s.deck).reduce((acc, d) => acc + (d.count || 0), 0);
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
@@ -1924,24 +1953,27 @@
             <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="mnemonics" data-page="2">Next: Topic &amp; Start ${ico("arrowRight", "sm")}</button></div>`;
           } else {
             wizBody = `<section class="card prog-fade">
-              <h3 class="step-h">2: Topic Deck &amp; Search <small class="muted">(${readyCnt} cards ready)</small></h3>
-              <label>Deck / Topic<select data-chg="set" data-path="mnemonics.deck"><option value="*"${sel(s.deck, "*")}>All decks (${allDecks.length})</option>${allDecks.map((d) => `<option value="${esc(d.id)}"${sel(s.deck, d.id)}>${esc(d.label)} (${d.count || 0})</option>`).join("")}</select></label>
+              <h3 class="step-h">2: Topic Deck &amp; Search <small class="muted">(${readyCnt} ready)</small></h3>
+              <label>Deck / Topic<select data-chg="set" data-path="mnemonics.deck">
+                <option value="*"${sel(s.deck, "*")}>All Mnemonic Decks (${allDecks.length})</option>
+                <optgroup label="Standalone Mnemonic Decks">${allDecks.map((d) => `<option value="${esc(d.id)}"${sel(s.deck, d.id)}>${esc(d.label)} (${d.count || 0})</option>`).join("")}</optgroup>
+                <optgroup label="Question Banks (27-Column TSVs)">${bankTopics.map((tp) => `<option value="bank:${esc(tp.key)}"${sel(s.deck, "bank:" + tp.key)}>${esc((tp.group ? tp.group + " — " : "") + tp.label)}</option>`).join("")}</optgroup>
+              </select></label>
               <label>Search Cards (optional)<input type="search" data-chg="set" data-path="mnemonics.query" value="${esc(s.query || "")}" placeholder="Search acronym, chapter, or keyword…" autocomplete="off"></label>
             </section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="mnemonics" data-page="1">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="mnemonics">Start Mnemonics (${readyCnt})</button></div>`;
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="mnemonics" data-page="1">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="mnemonics">Start Mnemonics</button></div>`;
           }
         }
         return `${modeTabs("mnemonics")}
           <section class="card mode-head"><h1>${t("mnem_t")}</h1><p class="muted">${t("mnem_d")}</p>
             ${modeSteps([
-              ["Pick Scope", "Choose a LET category and mnemonic deck or search by keyword."],
+              ["Pick Scope", "Choose a LET category and mnemonic deck or 27-col topic bank."],
               ["Study & Present", "Flip through 1600×960 high-contrast cards or launch Full-Screen."],
               ["Print to PDF", "Switch to Print Grid (1×2 to 4×4) on Short, A4, or Long bond."],
             ])}
           </section>
           ${proceedBtn("mnemonics")}
-          ${opened ? `${flowSteps("mnemonics", pg, false)}${wizBody}` : ""}
-          ${Cloud.admin ? `<div class="card mnem-admin-bar"><span class="eyebrow">Admin Studio</span><div class="row m0"><button type="button" class="btn sm tonal" data-act="mntsv">+ Paste TSV</button><button type="button" class="btn sm" data-act="mnopts">Brand &amp; Print Options</button><a class="btn sm" href="tools/mnemonic-maker.html" target="_blank" rel="noopener">Open Mnemonic Maker ↗</a></div></div>` : ""}`;
+          ${opened ? `${flowSteps("mnemonics", pg, false)}${wizBody}` : ""}`;
       };
 
       async function startMnem() {
@@ -2985,8 +3017,15 @@
             qb.innerHTML = `${ico(this.speaking ? "stop" : "volume", "sm")} ${this.speaking ? "Stop audio" : "Read aloud"}`;
           }
         },
+        _u: null,
+        _runId: 0,
+        _timer: null,
         stop() {
-          if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) {
+          this._runId++;
+          clearTimeout(this._timer);
+          this._timer = null;
+          this._u = null;
+          if (window.speechSynthesis) {
             try { speechSynthesis.cancel(); } catch (_) {}
           }
           this.speaking = false;
@@ -2994,31 +3033,64 @@
           this.onState = null;
           this.syncUI();
         },
+        chunkText(text) {
+          const parts = text.match(/[^.!?;\n]+[.!?;\n]*/g) || [text];
+          const chunks = [];
+          let cur = "";
+          for (const p of parts) {
+            const s = p.trim();
+            if (!s) continue;
+            if ((cur + " " + s).trim().length <= 180) cur = (cur + " " + s).trim();
+            else { if (cur) chunks.push(cur); cur = s; }
+          }
+          if (cur) chunks.push(cur);
+          return chunks.length ? chunks : [text];
+        },
         speak(raw, onState) {
-          if (!window.speechSynthesis) return toast("Text-to-speech is not supported in this browser.");
+          if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") {
+            return toast("Text-to-speech is not supported in this browser.");
+          }
           const text = this.cleanText(raw);
-          if (!text) return;
+          if (!text) return toast("Nothing to read on this screen.");
+          const wasBusy = speechSynthesis.speaking || speechSynthesis.pending;
           this.stop();
-          const u = new SpeechSynthesisUtterance(text);
+          const myId = ++this._runId;
+          const chunks = this.chunkText(text);
           const v = this.pickVoice();
-          if (v) { u.voice = v; u.lang = v.lang || "en-PH"; }
-          else u.lang = "en-PH";
-          u.rate = this.rate();
-          u.pitch = 1;
+          const rate = this.rate();
           this.speaking = true;
           this.onState = onState || null;
-          const done = () => {
-            if (!this.speaking) return;
+          this.onState?.(true);
+          this.syncUI();
+          const finish = () => {
+            if (myId !== this._runId) return;
+            this._u = null;
             this.speaking = false;
             this.onState?.(false);
             this.onState = null;
             this.syncUI();
           };
-          u.onend = done;
-          u.onerror = done;
-          this.onState?.(true);
-          this.syncUI();
-          speechSynthesis.speak(u);
+          const playAt = (idx) => {
+            if (myId !== this._runId) return;
+            if (idx >= chunks.length) return finish();
+            const u = new SpeechSynthesisUtterance(chunks[idx]);
+            if (v) { u.voice = v; u.lang = v.lang || "en-PH"; }
+            else u.lang = "en-PH";
+            u.rate = rate;
+            u.pitch = 1;
+            this._u = u;
+            u.onend = () => playAt(idx + 1);
+            u.onerror = (ev) => {
+              if (ev?.error === "canceled" || ev?.error === "interrupted") return;
+              finish();
+            };
+            try {
+              if (speechSynthesis.paused) speechSynthesis.resume();
+              speechSynthesis.speak(u);
+            } catch (_) { finish(); }
+          };
+          if (wasBusy) this._timer = setTimeout(() => playAt(0), 70);
+          else playAt(0);
         },
         toggle(raw, onState) {
           if (this.speaking) { this.stop(); return false; }
@@ -3026,10 +3098,28 @@
           return true;
         },
         buildQuizText() {
+          const r = curRoute();
+          if (r === "mnemrun" && S.mnemRun?.cards?.length) {
+            const c = S.mnemRun.cards[S.mnemRun.i];
+            if (c) {
+              const exp = String(c.expansion || "").replace(/\*\*/g, "");
+              return [c.title, c.mnemonic, exp, c.description, c.cue ? `Exam cue: ${c.cue}` : ""].filter(Boolean).join(". ");
+            }
+          }
           const fc = $("#app .flipcard");
           if (fc) {
             const face = fc.classList.contains("flipped") ? fc.querySelector(".back") : fc.querySelector(".front");
             return (face?.innerText || fc.innerText || "").trim();
+          }
+          if (r === "tfrun" && S.tfRun?.items?.length && !S.tfRun.done) {
+            const it = S.tfRun.items[S.tfRun.i];
+            const res = S.tfRun.res[S.tfRun.i];
+            const parts = [it.tf.stmt, "True or False?"];
+            if (res) {
+              parts.push(`Correct answer: ${it.tf.ans ? "True" : "False"}. ${it.tf.rat || ""}`);
+              if (it.q.mnemonic?.mnemonic) parts.push(`Memory tip: ${it.q.mnemonic.mnemonic}. ${String(it.q.mnemonic.expansion || "").replace(/\*\*/g, "")}`);
+            }
+            return parts.filter(Boolean).join(" ");
           }
           const qEl = $("#app .qtext");
           const opts = $$("#app .opt").map((el) => {
@@ -3058,7 +3148,7 @@
         speechSynthesis.onvoiceschanged = () => { if (TTS.speaking) TTS.syncUI(); };
       }
       A.speak = () => TTS.toggle(TTS.buildQuizText());
-      A.ttsrate = (el) => { TTS.setRate(Number(el.dataset.v)); A.ttsopts(); if (["run", "exam", "cardrun"].includes(curRoute())) { const b = $('[data-act="ttsopts"]'); if (b) b.innerHTML = `${ico("sliders", "sm")} Voice (${TTS.rate()}×)`; } };
+      A.ttsrate = (el) => { TTS.setRate(Number(el.dataset.v)); A.ttsopts(); if (["run", "exam", "tfrun", "cardrun", "mnemrun"].includes(curRoute())) { const b = $('[data-act="ttsopts"]'); if (b) b.innerHTML = `${ico("sliders", "sm")} Voice (${TTS.rate()}×)`; } };
       A.ttsvoice = (el) => { TTS.setVoice(el.value || ""); toast(el.value ? "Voice updated." : "Auto Filipino / PH English voice enabled."); };
       A.ttstest = () => TTS.speak("Tara, let's review! Which principle of curriculum design focuses on the logical sequencing of topics from simple to complex? Option A, Articulation. Option B, Continuity.");
       A.ttsopts = () => {
@@ -4035,14 +4125,30 @@
       };
 
       A.payqr = () => {
+        const st = Cloud.engMajorUnlocked ? "approved" : (Cloud.accessReq?.status || "");
+        const statusBox = st === "approved"
+          ? `<div class="rat ok"><b>✓ English Majorship is Unlocked!</b><p class="m0">You now have full access to all 22 English Majorship topics.</p></div>`
+          : st === "pending"
+            ? `<div class="notice">${ico("clock", "sm")}<span>Request submitted (Ref: <b>${esc(Cloud.accessReq?.ref || "—")}</b>). Waiting for admin approval.</span></div>
+               <div class="row m0 mt8" style="justify-content:center"><button type="button" class="btn primary sm" data-act="checkaccess">${ico("refresh", "sm")} Check Approval Status</button></div>`
+            : `${st === "rejected" ? `<div class="rat bad mb8"><b>Previous request was not approved.</b> Please double-check your reference number and resubmit below.</div>` : ""}
+               <form class="acct-box" data-submit="submitpay"><h4>Submit Payment Reference</h4><div class="grid2"><label>Method<select id="payMethod"><option>GCash</option><option>Bank Transfer</option></select></label><label>Reference No.<input id="payRef" type="text" required maxlength="60" placeholder="e.g. 1234 5678 9012"></label></div><label class="check mt8"><input type="checkbox" required><span>I agree to the Terms of Service, Privacy Policy (RA 10173), and Refund Policy.</span></label><button class="btn primary sm mt8" type="submit">Submit for Approval</button></form>`;
         const reqHtml = Cloud.uid
-          ? `<div class="uid-box"><span style="flex:1"><b>Your UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>
-             ${Cloud.accessReq?.status === "pending" ? `<div class="notice">${ico("clock", "sm")}<span>Request submitted (Ref: ${esc(Cloud.accessReq.ref)}). Waiting for admin approval.</span></div>` : `<form class="acct-box" data-submit="submitpay"><h4>Submit Payment Reference</h4><div class="grid2"><label>Method<select id="payMethod"><option>GCash</option><option>Bank Transfer</option></select></label><label>Reference No.<input id="payRef" type="text" required maxlength="60" placeholder="e.g. 1234 5678 9012"></label></div><label class="check mt8"><input type="checkbox" required><span>I agree to the Terms of Service, Privacy Policy (RA 10173), and Refund Policy.</span></label><button class="btn primary sm mt8" type="submit">Submit for Approval</button></form>`}`
+          ? `<div class="uid-box"><span style="flex:1"><b>Your UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>${statusBox}`
           : `<button class="acct-gbtn" data-act="signin">${GOOGLE_G}<span>Sign in with Google first</span></button>`;
-        modal("Unlock EngMajor (₱50)", `<p class="muted">1. Sign in with Google · 2. Pay ₱50 via GCash/Bank QR · 3. Submit your reference number below (or email receipt + UID to <b>john.sicad.dela.cruz@gmail.com</b>).</p>
+        modal("Unlock EngMajor (₱50)", `<p class="muted">1. Sign in · 2. Pay ₱50 via GCash/Bank QR · 3. Submit your reference number below (or email receipt + UID to <b>john.sicad.dela.cruz@gmail.com</b>).</p>
           <div class="row m0" style="justify-content:center;margin-bottom:8px"><button type="button" class="btn sm tonal" data-act="engpreview">${ico("drills", "sm")} Try 10-Item Free Preview First</button></div>
           <div class="payqr-qrgrid"><div class="acct-box payqr-qr"><h4>GCash</h4><img src="assets/qr-gcash.png.jpg" width="220" height="220" loading="lazy" decoding="async" alt="GCash QR code for ₱50 EngMajor unlock"></div><div class="acct-box payqr-qr"><h4>Bank</h4><img src="assets/qr-bank.png.jpg" width="220" height="220" loading="lazy" decoding="async" alt="Bank transfer QR code for ₱50 EngMajor unlock"></div></div>
           ${reqHtml}`);
+      };
+      A.checkaccess = async () => {
+        if (!Cloud.uid) return toast("Please sign in first.");
+        toast("Checking approval status…");
+        const ok = await Cloud.refreshAccess();
+        refreshChrome();
+        if (ok) { toast("Unlocked! Full English Majorship is now active."); A.payqr(); }
+        else if (Cloud.accessReq?.status === "rejected") { toast("Request was marked rejected. Please resubmit."); A.payqr(); }
+        else { toast("Still pending admin approval. Please check back shortly."); }
       };
       A.submitpay = async () => {
         if (!Cloud.uid || !Cloud.fb) return toast("Please sign in first.");
@@ -4243,7 +4349,7 @@
         app.querySelector(".modetabs .pill.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
         document.body.classList.toggle("focus", r === "exam" || (r === "mnemrun" && !!S.mnemRun?.fs));
         document.body.classList.toggle("study-focus", S.focusMode && (r === "run" || r === "tfrun" || r === "cardrun"));
-        if (["run", "exam", "tfrun", "cardrun"].includes(r)) {
+        if (["run", "exam", "tfrun", "cardrun"].includes(r) || (r === "mnemrun" && !S.mnemRun?.fs)) {
           const extras = r === "run" ? `<button class="btn sm${XT.cross ? " on" : ""}" aria-pressed="${XT.cross}" data-act="xmode">${ico("scissors", "sm")} Cross out</button>` : "";
           app.insertAdjacentHTML("beforeend", `<details class="study-tools"${XT.open ? " open" : ""}><summary class="btn sm">Reading &amp; tools</summary><div class="row"><button class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button class="btn sm" data-act="qsize" data-v="0.1">A+</button><button id="quizSpeakBtn" class="btn sm" aria-pressed="false" data-act="speak">${ico("volume", "sm")} Read aloud</button><button class="btn sm" data-act="ttsopts">${ico("sliders", "sm")} Voice (${TTS.rate()}×)</button>${extras}</div></details>`);
         }
