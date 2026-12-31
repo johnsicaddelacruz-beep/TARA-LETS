@@ -992,7 +992,18 @@
       const setLoad = (a, b) => { const m = $("#loadmsg"); if (m) m.textContent = t("loading_n", { a, b }); };
       const qMeta = (q) => {
         const tp = Bank.topics.find((x) => x.key === q.f);
-        return `<div class="chips">${tp?.group ? `<span class="chip sm">${esc(tp.group)}</span>` : ""}<span class="chip sm">${esc(Bank.label(q.f))}</span>${q.lv ? `<span class="chip sm lv">${q.lv}</span>` : ""}</div>`;
+        const catLbl = tp?.cat ? Bank.catName(tp.cat) : "";
+        const subLbl = Bank.label(q.f);
+        return `<div class="chips play-chips snap-x">${catLbl ? `<span class="chip sm">${esc(catLbl)}</span>` : ""}${tp?.group ? `<span class="chip sm">${esc(tp.group)}</span>` : ""}${subLbl ? `<span class="chip sm">${esc(subLbl)}</span>` : ""}${q.lv ? `<span class="chip sm lv">${q.lv}</span>` : ""}</div>`;
+      };
+      const playTop = ({ quitAct, quitHref, centerHtml = "<span></span>", i, n, qid, pctBar, extraBar = "" }) => {
+        const quitEl = quitAct
+          ? `<button type="button" class="link" data-act="${quitAct}">${ico("x", "sm")} ${t("quit")}</button>`
+          : `<a class="link" href="${quitHref || "#/home"}">${ico("x", "sm")} ${t("quit")}</a>`;
+        const saved = qid ? isSaved(qid) : false;
+        return `<div class="topbar">${quitEl}${centerHtml}<span class="tcount">${t("q_of", { i, n })}</span></div>
+          <div class="study-actions"><button type="button" class="btn sm${S.focusMode ? " accent" : ""}" aria-pressed="${S.focusMode}" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button>${qid ? `<button type="button" class="btn sm${saved ? " on" : ""}" aria-pressed="${saved}" data-act="saveq" data-id="${esc(qid)}">${ico("bookmark", "sm")} ${saved ? t("saved_review") : t("save_review")}</button>` : ""}</div>
+          <div class="progressbar"><i style="width:${pctBar}%"></i></div>${extraBar}`;
       };
       const letter = (i) => "ABCD"[i];
       const isSaved = (id) => { const v = Store.d.saved?.[id]; return typeof v === "object" && v !== null ? !!v.value : !!v; };
@@ -1769,10 +1780,9 @@
         const pbKey = r.mode === "drills" ? (q.f || "drills") : "";
         const pb = pbKey ? Store.d.pb?.[pbKey] : null;
         const confHtml = res ? `<div class="conf-row"><span class="muted">Confidence:</span><button type="button" class="pill${res.conf === "sure" ? " on" : ""}" data-act="tagconf" data-v="sure">Sure ✓</button><button type="button" class="pill${res.conf === "guess" ? " on" : ""}" data-act="tagconf" data-v="guess">Guessed ? (Smart Review)</button></div>` : "";
-        return `<div class="topbar"><button class="link" data-act="quit">${ico("x", "sm")} ${t("quit")}</button>${r.survival ? `<span class="life-hud">${ico("heart", "sm")} ${r.lives}/3</span>` : pb ? `<span class="ghost-pb">Best: ${pb.acc}% · ${(pb.avgMs / 1000).toFixed(1)}s/q</span>` : "<span></span>"}<span class="tcount">${t("q_of", { i: r.i + 1, n })}</span></div>
-          <div class="study-actions"><button class="btn sm${S.focusMode ? " accent" : ""}" aria-pressed="${S.focusMode}" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button><button class="btn sm${isSaved(q.id) ? " on" : ""}" aria-pressed="${isSaved(q.id)}" data-act="saveq" data-id="${esc(q.id)}">${ico("bookmark", "sm")} ${isSaved(q.id) ? t("saved_review") : t("save_review")}</button></div>
-          <div class="progressbar"><i style="width:${(r.i / n) * 100}%"></i></div>
-          ${r.timer && !res ? `<div class="tline"><div class="tbar"><i id="tbar" style="width:100%"></i></div><b id="tnum">${r.timer}</b></div>` : ""}
+        const centerHtml = r.survival ? `<span class="life-hud">${ico("heart", "sm")} ${r.lives}/3</span>` : pb ? `<span class="ghost-pb">Best: ${pb.acc}% · ${(pb.avgMs / 1000).toFixed(1)}s/q</span>` : "<span></span>";
+        const extraBar = r.timer && !res ? `<div class="tline"><div class="tbar"><i id="tbar" style="width:100%"></i></div><b id="tnum">${r.timer}</b></div>` : "";
+        return `${playTop({ quitAct: "quit", centerHtml, i: r.i + 1, n, qid: q.id, pctBar: (r.i / n) * 100, extraBar })}
           <section class="q-surface">${qMeta(q)}<h2 class="qtext">${esc(q.q)}</h2><div class="opts">${it.ord.map((oi, di) => {
             const isOk = res && oi === q.a, isBad = res && !isOk && res.oi === oi;
             return `<button class="opt${isOk ? " ok" : isBad ? " bad" : ""}${oi === cut || it.x?.[di] ? " cut" : ""}" data-act="pick" data-d="${di}"${res || oi === cut ? " disabled" : ""}><b>${letter(di)}</b><span>${esc(q.o[oi])}</span>${isOk ? `<span class="opt-mark" aria-hidden="true">${ico("check", "sm")}</span>` : isBad ? `<span class="opt-mark" aria-hidden="true">${ico("x", "sm")}</span>` : ""}</button>`;
@@ -1896,15 +1906,28 @@
       VIEWS.exam = () => {
         const M = S.mock; if (!M) { go("mock"); return ""; }
         const n = M.items.length, it = M.items[M.i], q = it.q, ans = M.ans.filter((x) => x >= 0).length, cur = M.ans[M.i];
-        const barHtml = `<div class="exam-bar"><div id="clock" class="clock">${fmtDur(mLeft())}</div><span>${t("answered")}: ${ans}/${n}</span><div class="row"><button class="btn sm" data-act="mpause">${t("pause")}</button><button class="btn sm primary" data-act="msubmit">${t("submit")}</button></div></div>`;
-        if (M.paused) return `${barHtml}<div class="card center"><h2>${t("paused")}</h2><button class="btn primary big" data-act="mplay">${t("resume")}</button></div>`;
+        const barHtml = `<div class="exam-bar"><div id="clock" class="clock">${fmtDur(mLeft())}</div><span>${t("answered")}: ${ans}/${n}</span><div class="row"><button type="button" class="btn sm" data-act="mpause">${t("pause")}</button><button type="button" class="btn sm primary" data-act="msubmit">${t("submit")}</button></div></div>`;
+        if (M.paused) return `${barHtml}<div class="card center"><h2>${t("paused")}</h2><button type="button" class="btn primary big" data-act="mplay">${t("resume")}</button></div>`;
         const gf = S.gridFilter;
         const gridIndices = M.items.map((_, i) => i).filter((i) => gf === "all" || (gf === "blank" && M.ans[i] < 0) || (gf === "flag" && M.flag.includes(i)));
-        const grid = gridIndices.map((i) => `<button class="gn${M.ans[i] >= 0 ? " a" : ""}${M.flag.includes(i) ? " f" : ""}${i === M.i ? " c" : ""}" data-act="mgo" data-i="${i}">${i + 1}</button>`).join("");
-        return `${barHtml}<div class="progressbar"><i style="width:${(ans / n) * 100}%"></i></div><p class="muted">${t("q_of", { i: M.i + 1, n })}</p><section class="q-surface"><h2 class="qtext">${esc(q.q)}</h2><div class="opts">${it.ord.map((oi, di) => `<button class="opt${cur === oi ? " sel" : ""}" aria-pressed="${cur === oi}" data-act="mpick" data-d="${di}"><b>${letter(di)}</b><span>${esc(q.o[oi])}</span></button>`).join("")}</div></section>${navbar({ back: "mprev", skip: "mskip", flag: "mflag", noBack: !M.i, flagged: M.flag.includes(M.i) })}<button class="btn primary big" data-act="mnext"${M.i < n - 1 ? "" : " disabled"}>${t("next")} ${ico("arrowRight", "sm")}</button><button class="link" data-act="mgrid">${t("grid")} ${S.gridOpen ? "▴" : "▾"}</button>${S.gridOpen ? `<div class="pills">${[["all", t("all")], ["blank", `${t("unanswered")} (${n - ans})`], ["flag", `${t("flagged")} (${M.flag.length})`]].map(([k, l]) => `<button class="pill${gf === k ? " on" : ""}" data-act="mgfilter" data-v="${k}">${l}</button>`).join("")}</div><div class="grid-legend"><span><i class="c"></i>Current</span><span><i class="a"></i>Answered</span><span><i class="f"></i>Flagged</span><span><i></i>Unanswered</span></div><div class="ngrid">${grid || `<p class="muted">${t("none_yet")}</p>`}</div>` : ""}`;
+        const grid = gridIndices.map((i) => `<button type="button" class="gn${M.ans[i] >= 0 ? " a" : ""}${M.flag.includes(i) ? " f" : ""}${i === M.i ? " c" : ""}" data-act="mgo" data-i="${i}">${i + 1}</button>`).join("");
+        return `${playTop({ quitAct: "mquit", i: M.i + 1, n, qid: q.id, pctBar: (ans / n) * 100, extraBar: barHtml })}
+          <section class="q-surface">${qMeta(q)}<h2 class="qtext">${esc(q.q)}</h2><div class="opts">${it.ord.map((oi, di) => `<button type="button" class="opt${cur === oi ? " sel" : ""}${it.x?.[di] ? " cut" : ""}" aria-pressed="${cur === oi}" data-act="mpick" data-d="${di}"><b>${letter(di)}</b><span>${esc(q.o[oi])}</span></button>`).join("")}</div></section>
+          ${navbar({ back: "mprev", skip: "mskip", flag: "mflag", noBack: !M.i, flagged: M.flag.includes(M.i) })}
+          <button type="button" class="btn primary big" data-act="mnext"${M.i < n - 1 ? "" : " disabled"}>${t("next")} ${ico("arrowRight", "sm")}</button>
+          <button type="button" class="link" data-act="mgrid">${t("grid")} ${S.gridOpen ? "▴" : "▾"}</button>${S.gridOpen ? `<div class="pills">${[["all", t("all")], ["blank", `${t("unanswered")} (${n - ans})`], ["flag", `${t("flagged")} (${M.flag.length})`]].map(([k, l]) => `<button type="button" class="pill${gf === k ? " on" : ""}" data-act="mgfilter" data-v="${k}">${l}</button>`).join("")}</div><div class="grid-legend"><span><i class="c"></i>Current</span><span><i class="a"></i>Answered</span><span><i class="f"></i>Flagged</span><span><i></i>Unanswered</span></div><div class="ngrid">${grid || `<p class="muted">${t("none_yet")}</p>`}</div>` : ""}`;
       };
       const mMove = (d) => { S.mock.i = Math.max(0, Math.min(S.mock.items.length - 1, d)); view(); window.scrollTo(0, 0); };
-      A.mpick = (el) => { const M = S.mock, oi = M.items[M.i].ord[Number(el.dataset.d)]; M.ans[M.i] = M.ans[M.i] === oi ? -1 : oi; rerender(); };
+      A.mpick = (el) => {
+        const M = S.mock; if (!M) return;
+        const it = M.items[M.i], d = Number(el.dataset.d);
+        if (XT.cross) { it.x = it.x || {}; it.x[d] = !it.x[d]; return view(); }
+        const oi = it.ord[d]; M.ans[M.i] = M.ans[M.i] === oi ? -1 : oi; rerender();
+      };
+      A.mquit = () => {
+        if (!S.mock) return go("mock");
+        if (confirm("Exit this Mock Exam? Unsubmitted answers will be discarded.")) { clearInterval(clockTimer); S.mock = null; go("mock"); }
+      };
       A.mprev = () => mMove(S.mock.i - 1); A.mnext = () => mMove(S.mock.i + 1); A.mgo = (el) => mMove(Number(el.dataset.i));
       A.mflag = () => { const i = S.mock.flag.indexOf(S.mock.i); if (i >= 0) S.mock.flag.splice(i, 1); else S.mock.flag.push(S.mock.i); rerender(); };
       A.mgrid = () => { S.gridOpen = !S.gridOpen; rerender(); };
@@ -1969,7 +1992,7 @@
         if (C.i >= C.qs.length) return `<h1>${t("deck_done")}</h1><div class="stats4"><div><b>${C.knew}</b><span>${t("got_it")}</span></div><div><b>${C.hard}</b><span>${t("hard_count")}</span></div><div><b>${C.didnt}</b><span>${t("again")}</span></div><div><b>${C.qs.length}</b><span>${t("cards_n")}</span></div></div><div class="row"><a class="btn primary" href="#/cards">${t("new_session")}</a><a class="btn" href="#/home">${t("back_home")}</a></div>`;
         const q = C.qs[C.i];
         const cardRat = (q.r?.[q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
-        return `<div class="topbar"><a class="link" href="#/cards">${ico("x", "sm")} ${t("quit")}</a><span></span><span class="tcount">${C.i + 1} / ${C.qs.length}</span></div><div class="progressbar"><i style="width:${(C.i / C.qs.length) * 100}%"></i></div>
+        return `${playTop({ quitHref: "#/cards", i: C.i + 1, n: C.qs.length, qid: q.id, pctBar: (C.i / C.qs.length) * 100 })}
           <div class="flipcard${C.flip ? " flipped" : ""}" data-act="flip" tabindex="0" role="button"><span class="swipe-badge left">${ico("refresh", "sm")} ${t("again")}</span><span class="swipe-badge right">${ico("check", "sm")} ${t("got_it")}</span><div class="face front">${qMeta(q)}<h2 class="qtext big">${esc(q.cardFront || q.q)}</h2><p class="muted">${t("flip_hint")}</p></div><div class="face back"><div class="card-answer">${esc(q.cardBack || q.o[q.a])}</div>${q.kw ? `<p class="muted" style="font-size:13px;margin:8px 0 0"><b>${t("keyword")}:</b> ${esc(q.kw)}</p>` : ""}${cardRat ? `<p class="muted" style="font-size:13.5px;margin:8px 0 0;line-height:1.45">${esc(cardRat)}</p>` : ""}</div></div>
           ${C.flip ? `<div class="row three"><button class="btn bad" data-act="cmark" data-v="again">${ico("refresh", "sm")} ${t("again")}</button><button class="btn" data-act="cmark" data-v="hard">${t("hard")}</button><button class="btn good" data-act="cmark" data-v="1">${ico("check", "sm")} ${t("got_it")}</button></div>` : `<button class="btn primary big" data-act="flip">${t("flip")}</button>`}
           ${navbar({ back: "cback", skip: "cskip", flag: "cflag", noBack: !C.i, flagged: C.flags[q.id] })}`;
@@ -2529,7 +2552,7 @@
             const txt = el.querySelector("span")?.textContent?.trim() || el.innerText.replace(/^[A-D]\s*/, "").trim();
             return ltr ? `Option ${ltr}. ${txt}` : txt;
           });
-          const rat = $("#app .fb .rat.ok")?.innerText?.trim() || "";
+          const rat = $("#app .fb .rat.ok, #app .rat")?.innerText?.trim() || "";
           return [qEl?.innerText?.trim() || "", ...opts, rat].filter(Boolean).join(". ");
         },
         buildPresentText(it, cards, revealed) {
@@ -2550,7 +2573,7 @@
         speechSynthesis.onvoiceschanged = () => { if (TTS.speaking) TTS.syncUI(); };
       }
       A.speak = () => TTS.toggle(TTS.buildQuizText());
-      A.ttsrate = (el) => { TTS.setRate(Number(el.dataset.v)); A.ttsopts(); if (["run", "exam", "cardrun"].includes(curRoute())) { const b = $('[data-act="ttsopts"]'); if (b) b.innerHTML = `${ico("sliders", "sm")} Voice (${TTS.rate()}×)`; } };
+      A.ttsrate = (el) => { TTS.setRate(Number(el.dataset.v)); A.ttsopts(); if (["run", "exam", "tfrun", "cardrun"].includes(curRoute())) { const b = $('[data-act="ttsopts"]'); if (b) b.innerHTML = `${ico("sliders", "sm")} Voice (${TTS.rate()}×)`; } };
       A.ttsvoice = (el) => { TTS.setVoice(el.value || ""); toast(el.value ? "Voice updated." : "Auto Filipino / PH English voice enabled."); };
       A.ttstest = () => TTS.speak("Tara, let's review! Which principle of curriculum design focuses on the logical sequencing of topics from simple to complex? Option A, Articulation. Option B, Continuity.");
       A.ttsopts = () => {
@@ -3775,10 +3798,10 @@
         app.innerHTML = (VIEWS[r] || (r && r !== "home" ? VIEWS.notfound : VIEWS.home))();
         app.querySelector(".modetabs .pill.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
         document.body.classList.toggle("focus", r === "exam");
-        document.body.classList.toggle("study-focus", S.focusMode && (r === "run" || r === "cardrun"));
-        if (["run", "exam", "cardrun"].includes(r)) {
-          const extras = r === "run" ? `<button class="btn sm${XT.cross ? " on" : ""}" aria-pressed="${XT.cross}" data-act="xmode">${ico("scissors", "sm")} Cross out</button>` : "";
-          app.insertAdjacentHTML("beforeend", `<details class="study-tools"${XT.open ? " open" : ""}><summary class="btn sm">Reading &amp; tools</summary><div class="row"><button class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button class="btn sm" data-act="qsize" data-v="0.1">A+</button><button id="quizSpeakBtn" class="btn sm" aria-pressed="false" data-act="speak">${ico("volume", "sm")} Read aloud</button><button class="btn sm" data-act="ttsopts">${ico("sliders", "sm")} Voice (${TTS.rate()}×)</button>${extras}</div></details>`);
+        document.body.classList.toggle("study-focus", S.focusMode && ["run", "exam", "tfrun", "cardrun"].includes(r));
+        if (["run", "exam", "tfrun", "cardrun"].includes(r)) {
+          const extras = (r === "run" || r === "exam") ? `<button type="button" class="btn sm${XT.cross ? " on" : ""}" aria-pressed="${XT.cross}" data-act="xmode">${ico("scissors", "sm")} Cross out</button>` : "";
+          app.insertAdjacentHTML("beforeend", `<details class="study-tools"${XT.open ? " open" : ""}><summary class="btn sm">Reading &amp; tools</summary><div class="row"><button type="button" class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button type="button" class="btn sm" data-act="qsize" data-v="0.1">A+</button><button type="button" id="quizSpeakBtn" class="btn sm" aria-pressed="false" data-act="speak">${ico("volume", "sm")} Read aloud</button><button type="button" class="btn sm" data-act="ttsopts">${ico("sliders", "sm")} Voice (${TTS.rate()}×)</button>${extras}</div></details>`);
         }
         if (r === "run") startTimer();
         if (r === "exam") startClock();
@@ -4436,7 +4459,7 @@
         const pools = await gather(list.map((x) => x.key)); if (!pools) return;
         let items = pools.flat().filter((q) => q.tf);
         if (st.shuffle !== false) items = shuffle(items);
-        S.tf = { items: items.slice(0, st.n || 20), i: 0, c: 0, ans: null, missed: [], started: Date.now() };
+        S.tf = { items: items.slice(0, st.n || 20), i: 0, c: 0, ans: null, hinted: false, flags: {}, missed: [], started: Date.now() };
         if (curRoute() === "tfrun") view(); else go("tfrun");
       };
       VIEWS.tfrun = () => {
@@ -4451,19 +4474,24 @@
         }
         const done = r.ans !== null;
         const pctBar = Math.round(((r.i + (done ? 1 : 0)) / r.items.length) * 100);
+        const canHint = !done && Boolean(q.hint);
         const mnTip = q.mnemonic ? `<div class="kw-box" style="margin-top:8px"><b>Memory Tip:</b> ${esc(q.mnemonic.text || q.mnemonic.title || "")}${q.mnemonic.expansion ? ` — ${esc(q.mnemonic.expansion)}` : ""}</div>` : "";
-        return `<div class="row-h"><a class="btn sm" href="#/true-or-false">× Quit</a><span class="chip sm lv">True or False</span><b>${r.i + 1} / ${r.items.length}</b></div>
-          <div class="progressbar"><i style="width:${pctBar}%"></i></div>
+        return `${playTop({ quitHref: "#/true-or-false", i: r.i + 1, n: r.items.length, qid: q.id, pctBar })}
           <section class="q-surface">
-            <div class="chips">${q.topic ? `<span class="chip sm">${esc(q.topic)}</span>` : ""}${q.lv ? `<span class="chip sm lv">${esc(q.lv)}</span>` : ""}</div>
+            ${qMeta(q)}
             <h2 class="qtext tf-stmt">${esc(q.tf.s)}</h2>
             <div class="tf-row">${[true, false].map((v) => `<button type="button" class="btn big tf-${v}" data-act="tfpick" data-v="${v}"${done ? " disabled" : ""}>[${v ? "T" : "F"}] ${v ? "TRUE" : "FALSE"}</button>`).join("")}</div>
           </section>
-          ${done ? `<div class="rat ${r.ans === q.tf.a ? "ok" : "bad"}" role="status"><b>${r.ans === q.tf.a ? "Correct" : "Incorrect"}. The answer is ${q.tf.a ? "TRUE" : "FALSE"}.</b><p>${esc(q.tf.why)}</p>${q.kw ? `<p class="muted m0"><b>Keyword:</b> ${esc(q.kw)}</p>` : ""}${mnTip}</div>
-            <div class="wiz-nav"><button type="button" class="btn primary big" data-act="tfnext">${r.i + 1 < r.items.length ? "Next →" : "Finish"}</button></div>` : ""}`;
+          ${canHint || done ? `<div class="run-action-row">${canHint ? `<button type="button" class="btn accent big m0" data-act="tfhint">${ico("bulb", "sm")} ${t(r.hinted ? "hide_hint" : "show_hint")}</button>` : ""}${done ? `<div class="sticky-next"><button type="button" class="btn primary big m0" data-act="tfnext">${r.i + 1 < r.items.length ? t("next") + " " + ico("arrowRight", "sm") : t("finish")}</button></div>` : ""}</div>${canHint && r.hinted ? `<div class="kw"><b>${t("hint")}:</b> ${esc(q.hint)}</div>` : ""}` : ""}
+          ${done ? `<div class="rat ${r.ans === q.tf.a ? "ok" : "bad"}" role="status"><b>${r.ans === q.tf.a ? "Correct" : "Incorrect"}. The answer is ${q.tf.a ? "TRUE" : "FALSE"}.</b><p>${esc(q.tf.why)}</p>${q.kw ? `<p class="muted m0"><b>Keyword:</b> ${esc(q.kw)}</p>` : ""}${mnTip}</div>` : ""}
+          ${navbar({ back: "tfback", skip: "tfskip", flag: "tfflag", noBack: !r.i, flagged: !!r.flags?.[q.id] })}`;
       };
       A.tfpick = (el) => { const r = S.tf; if (!r || r.ans !== null) return; const q = r.items[r.i]; if (!q) return; r.ans = el.dataset.v === "true"; const ok = r.ans === q.tf.a; if (ok) r.c++; else r.missed.push(q); Store.record(q, ok, 0); view(); };
-      A.tfnext = () => { if (!S.tf) return; S.tf.i++; S.tf.ans = null; view(); };
+      A.tfnext = () => { if (!S.tf) return; S.tf.i++; S.tf.ans = null; S.tf.hinted = false; view(); };
+      A.tfhint = () => { if (!S.tf) return; S.tf.hinted = !S.tf.hinted; view(); };
+      A.tfback = () => { if (S.tf && S.tf.i > 0) { S.tf.i--; S.tf.ans = null; S.tf.hinted = false; view(); } };
+      A.tfskip = () => { if (!S.tf) return; S.tf.i++; S.tf.ans = null; S.tf.hinted = false; view(); };
+      A.tfflag = () => { const r = S.tf, q = r?.items[r.i]; if (!q) return; r.flags = r.flags || {}; if (r.flags[q.id]) delete r.flags[q.id]; else r.flags[q.id] = 1; rerender(); };
       document.addEventListener("keydown", (e) => {
         if (curRoute() !== "tfrun" || e.ctrlKey || e.metaKey || e.target.closest("input,textarea,dialog")) return;
         const k = e.key.toLowerCase();

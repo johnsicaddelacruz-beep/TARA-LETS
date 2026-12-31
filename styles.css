@@ -2581,3 +2581,9 @@ details.faq-wrap[open] > .faq-list { margin-top: 12px; }
 .mode-head, .quick-row ~ .card, .mn-card { border-radius: 16px; }
 .mn-deck-list .mn-deck { min-height: 52px; gap: 12px; white-space: normal; border-radius: 12px; }
 .mn-deck-list .mn-deck > span:first-child { flex: 1; min-width: 0; }
+
+/* v1.0.87: shared playing screen chips (one scrolling row on all viewports) */
+.chips.play-chips { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; justify-content: flex-start; }
+.chips.play-chips::-webkit-scrollbar { display: none; }
+.chips.play-chips .chip { flex: 0 0 auto; white-space: nowrap; }
+
