@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-31T00:20:47.561Z",
+  "generated": "2026-12-31T03:04:28.000Z",
   "files": [
     {
       "file": "EngMajor/1-High-Yield-Set-EngMajor/Curriculum-Materials-and-EdTech.tsv",
@@ -2326,403 +2326,109 @@
       "h": "96babcf8"
     },
     {
-      "file": "GenEd/Art Appreciation/Art-Criticism-Aesthetic-Theories.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "93fb7d2b"
+      "file": "GenEd/Art Appreciation/Elements-Principles-and-Visual-Media.tsv",
+      "items": 120,
+      "mn": 8,
+      "tf": 120,
+      "h": "8733ca80"
     },
     {
-      "file": "GenEd/Art Appreciation/Artists-Artisans-Awards.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "cf5b48a0"
+      "file": "GenEd/Art Appreciation/Foundations-Functions-and-Criticism.tsv",
+      "items": 118,
+      "mn": 10,
+      "tf": 118,
+      "h": "050b5d2c"
     },
     {
-      "file": "GenEd/Art Appreciation/Asian-Art-Traditions.tsv",
-      "items": 24,
-      "mn": 0,
-      "tf": 0,
-      "h": "af3a1b41"
+      "file": "GenEd/Art Appreciation/Global-and-Philippine-Art-History.tsv",
+      "items": 118,
+      "mn": 6,
+      "tf": 118,
+      "h": "ef8c40e1"
     },
     {
-      "file": "GenEd/Art Appreciation/Assumptions-Nature-Philosophy.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "08990fcf"
+      "file": "GenEd/Ethics/Applied-Professional-and-Global-Ethics.tsv",
+      "items": 84,
+      "mn": 3,
+      "tf": 84,
+      "h": "672c02ab"
     },
     {
-      "file": "GenEd/Art Appreciation/Elements-of-Visual-Arts.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "2739ba88"
+      "file": "GenEd/Ethics/Ethical-Theories-and-Justice.tsv",
+      "items": 126,
+      "mn": 7,
+      "tf": 126,
+      "h": "c59fd965"
     },
     {
-      "file": "GenEd/Art Appreciation/Functions-Philosophical-Perspectives.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "f574372e"
+      "file": "GenEd/Ethics/Foundations-Culture-and-Moral-Agency.tsv",
+      "items": 118,
+      "mn": 9,
+      "tf": 118,
+      "h": "099554d8"
     },
     {
-      "file": "GenEd/Art Appreciation/Modern-Contemporary-Art-Movements.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "4be9a78a"
+      "file": "GenEd/Ethics/Moral-Reasoning-and-Dilemmas.tsv",
+      "items": 112,
+      "mn": 5,
+      "tf": 112,
+      "h": "f63fca7b"
     },
     {
-      "file": "GenEd/Art Appreciation/Philippine-Art-History-Heritage.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "8e0d6edb"
+      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Batayan-Kasaysayan-at-Estruktura-ng-Filipino.tsv",
+      "items": 126,
+      "mn": 6,
+      "tf": 126,
+      "h": "b078553e"
     },
     {
-      "file": "GenEd/Art Appreciation/Principles-of-Design.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "d03d114b"
+      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Filipino-sa-Akademya-Teknikal-at-Pananaliksik.tsv",
+      "items": 90,
+      "mn": 2,
+      "tf": 90,
+      "h": "fd13dddf"
     },
     {
-      "file": "GenEd/Art Appreciation/Subject-Content-Meaning.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "2563e8df"
+      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Komunikasyon-Etika-Pagbasa-at-Retorika.tsv",
+      "items": 110,
+      "mn": 6,
+      "tf": 110,
+      "h": "45224bdc"
     },
     {
-      "file": "GenEd/Art Appreciation/Visual-Arts-Mediums-Techniques.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "b993ec60"
+      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Proseso-Diskurso-at-Akademikong-Pagsulat.tsv",
+      "items": 114,
+      "mn": 5,
+      "tf": 114,
+      "h": "1440be69"
     },
     {
-      "file": "GenEd/Art Appreciation/Western-Art-Ancient-Baroque.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "4c4b7aa2"
+      "file": "GenEd/Mathematics/Algebra-Word-Problems-and-Logic.tsv",
+      "items": 243,
+      "mn": 39,
+      "tf": 243,
+      "h": "8823652b"
     },
     {
-      "file": "GenEd/Ethics/Applied-Bio-Eco-Tech-Ethics.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "13b27a89"
+      "file": "GenEd/Mathematics/Geometry-Statistics-and-Probability.tsv",
+      "items": 255,
+      "mn": 44,
+      "tf": 255,
+      "h": "c99cb018"
     },
     {
-      "file": "GenEd/Ethics/Care-Ethics-Eastern-Traditions.tsv",
-      "items": 24,
-      "mn": 0,
-      "tf": 0,
-      "h": "af072e0e"
+      "file": "GenEd/Mathematics/Number-Theory-Operations-and-Measurement.tsv",
+      "items": 245,
+      "mn": 46,
+      "tf": 245,
+      "h": "4feb3722"
     },
     {
-      "file": "GenEd/Ethics/Culture-Filipino-Moral-Values.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "9c32a071"
-    },
-    {
-      "file": "GenEd/Ethics/Deontology-Kant-Duty-Ethics.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "64be97ec"
-    },
-    {
-      "file": "GenEd/Ethics/Feelings-Reason-Moral-Courage.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "527e30f8"
-    },
-    {
-      "file": "GenEd/Ethics/Foundations-Ethics-Morality.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "2b81e88a"
-    },
-    {
-      "file": "GenEd/Ethics/Globalization-Ethical-Challenges.tsv",
-      "items": 22,
-      "mn": 0,
-      "tf": 0,
-      "h": "1cfd92b8"
-    },
-    {
-      "file": "GenEd/Ethics/Human-Acts-Moral-Accountability.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "5dc9cca7"
-    },
-    {
-      "file": "GenEd/Ethics/Justice-Fairness-Rawls.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "2a05a1f3"
-    },
-    {
-      "file": "GenEd/Ethics/Moral-Development-Theories.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "db089be1"
-    },
-    {
-      "file": "GenEd/Ethics/Moral-Dilemmas-Decision-Making.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "d9b4af7f"
-    },
-    {
-      "file": "GenEd/Ethics/Moral-Logic-Fallacies.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "01da868a"
-    },
-    {
-      "file": "GenEd/Ethics/Professional-Public-Service-Ethics.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "6d01c97b"
-    },
-    {
-      "file": "GenEd/Ethics/Utilitarianism-Consequentialism.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "3c1c5d32"
-    },
-    {
-      "file": "GenEd/Ethics/Virtue-Ethics-Aquinas.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "dabf9c0c"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Akademikong-Pagsulat.tsv",
-      "items": 34,
-      "mn": 0,
-      "tf": 0,
-      "h": "0fca8ce3"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Etika-Komunikasyon-Bagong-Midya.tsv",
-      "items": 20,
-      "mn": 0,
-      "tf": 0,
-      "h": "b821b850"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Filipino-Larangang-Akademiko.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "8f84fc7d"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Kalikasan-Modelo-Komunikasyon.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "93a801e4"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Kasaysayan-Pag-unlad-Wikang-Filipino.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "a38e51ff"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Konseptong-Pangwika-Varayti.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "865d88f5"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Malikhaing-Pagsulat.tsv",
-      "items": 22,
-      "mn": 0,
-      "tf": 0,
-      "h": "d5d3d187"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Mapagkritikal-na-Pagbasa.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "c67d9652"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Ortograpiya-Ponolohiya-Morpolohiya.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "b775610f"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Pananaliksik-Etika-Dokumentasyon.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "4af7e5e0"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Proseso-Prinsipyo-Pagsulat.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "d8d3ee16"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Retorika-Kohesyon-Tayutay.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "dc33b468"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Sintaksis-Wastong-Gamit.tsv",
-      "items": 34,
-      "mn": 0,
-      "tf": 0,
-      "h": "fcf2daec"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Teknikal-Propesyonal-Sulatin.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "ab83a9f3"
-    },
-    {
-      "file": "GenEd/Malayuning Komunikasyon sa Wikang Filipino/Uri-ng-Sulatin-Diskurso.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "e0abbdb5"
-    },
-    {
-      "file": "GenEd/Mathematics/Algebra-Exponents-Radicals.tsv",
-      "items": 60,
-      "mn": 0,
-      "tf": 0,
-      "h": "71ccbee5"
-    },
-    {
-      "file": "GenEd/Mathematics/Algebraic-Word-Problems.tsv",
-      "items": 70,
-      "mn": 0,
-      "tf": 0,
-      "h": "1fe5380d"
-    },
-    {
-      "file": "GenEd/Mathematics/Counting-Probability.tsv",
-      "items": 60,
-      "mn": 0,
-      "tf": 0,
-      "h": "0178b484"
-    },
-    {
-      "file": "GenEd/Mathematics/Fractions-Decimals.tsv",
-      "items": 65,
-      "mn": 0,
-      "tf": 0,
-      "h": "766b3228"
-    },
-    {
-      "file": "GenEd/Mathematics/Geometry-Lines-Angles-Polygons.tsv",
-      "items": 65,
-      "mn": 0,
-      "tf": 0,
-      "h": "e183de4e"
-    },
-    {
-      "file": "GenEd/Mathematics/Linear-Equations-Inequalities.tsv",
-      "items": 65,
-      "mn": 0,
-      "tf": 0,
-      "h": "3d70c8b6"
-    },
-    {
-      "file": "GenEd/Mathematics/Logic-Sets-Patterns.tsv",
-      "items": 48,
-      "mn": 0,
-      "tf": 0,
-      "h": "1cf0d448"
-    },
-    {
-      "file": "GenEd/Mathematics/Measurement-Unit-Conversions.tsv",
-      "items": 55,
-      "mn": 0,
-      "tf": 0,
-      "h": "8a923c82"
-    },
-    {
-      "file": "GenEd/Mathematics/Number-System-Operations.tsv",
-      "items": 60,
-      "mn": 0,
-      "tf": 0,
-      "h": "383aa0c7"
-    },
-    {
-      "file": "GenEd/Mathematics/Number-Theory-GCF-LCM.tsv",
-      "items": 65,
-      "mn": 0,
-      "tf": 0,
-      "h": "d216a302"
-    },
-    {
-      "file": "GenEd/Mathematics/Percentages-Business-Math.tsv",
-      "items": 70,
-      "mn": 0,
-      "tf": 0,
-      "h": "5c782710"
-    },
-    {
-      "file": "GenEd/Mathematics/Perimeter-Area-Volume.tsv",
-      "items": 65,
-      "mn": 0,
-      "tf": 0,
-      "h": "dbd5a61f"
-    },
-    {
-      "file": "GenEd/Mathematics/Ratio-Proportion-Variation.tsv",
-      "items": 65,
-      "mn": 0,
-      "tf": 0,
-      "h": "4543c534"
-    },
-    {
-      "file": "GenEd/Mathematics/Simple-Compound-Interest.tsv",
-      "items": 65,
-      "mn": 0,
-      "tf": 0,
-      "h": "8840c507"
-    },
-    {
-      "file": "GenEd/Mathematics/Statistics-Central-Tendency.tsv",
-      "items": 65,
-      "mn": 0,
-      "tf": 0,
-      "h": "b834fb6e"
+      "file": "GenEd/Mathematics/Ratio-Percentages-and-Consumer-Math.tsv",
+      "items": 200,
+      "mn": 41,
+      "tf": 200,
+      "h": "3d693625"
     },
     {
       "file": "GenEd/Purposive Communication/Academic-Purposes-Research.tsv",
@@ -2830,109 +2536,32 @@
       "h": "6c0905b5"
     },
     {
-      "file": "GenEd/Readings in Philippine History and Society/Agrarian-Reform-Taxation-History.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "55892f12"
+      "file": "GenEd/Readings in Philippine History and Society/American-Rule-to-Contemporary-Philippines.tsv",
+      "items": 142,
+      "mn": 5,
+      "tf": 142,
+      "h": "0b4a7dfc"
     },
     {
-      "file": "GenEd/Readings in Philippine History and Society/American-Period-Commonwealth.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "a101366b"
+      "file": "GenEd/Readings in Philippine History and Society/Governance-Laws-and-Diverse-Communities.tsv",
+      "items": 88,
+      "mn": 5,
+      "tf": 88,
+      "h": "368f6930"
     },
     {
-      "file": "GenEd/Readings in Philippine History and Society/Contemporary-Philippine-Society-Issues.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "3a2a58b4"
+      "file": "GenEd/Readings in Philippine History and Society/Historical-Methods-and-Primary-Sources.tsv",
+      "items": 84,
+      "mn": 4,
+      "tf": 84,
+      "h": "09229496"
     },
     {
-      "file": "GenEd/Readings in Philippine History and Society/Indigenous-Peoples-Bangsamoro-History.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "22e7daf0"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Japanese-Occupation-WWII-Philippines.tsv",
-      "items": 26,
-      "mn": 0,
-      "tf": 0,
-      "h": "226de29f"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Key-Primary-Sources-Controversies.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "d860affa"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Local-History-Heritage-Preservation.tsv",
-      "items": 26,
-      "mn": 0,
-      "tf": 0,
-      "h": "4f74d1cd"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Martial-Law-EDSA-People-Power.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "9ac3af34"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Meaning-Relevance-Sources-History.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "070a323a"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Philippine-Constitutions-Evolution.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "b1e277ab"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Philippine-Revolution-First-Republic.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "e41fe3af"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Post-War-Independence-Third-Republic.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "2a6a06eb"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Pre-Colonial-Philippine-Society.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "c192f45e"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Revolts-Propaganda-Katipunan.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "920a6753"
-    },
-    {
-      "file": "GenEd/Readings in Philippine History and Society/Spanish-Colonization-Colonial-System.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "a624af1c"
+      "file": "GenEd/Readings in Philippine History and Society/Pre-Colonial-to-Spanish-Colonial-Era.tsv",
+      "items": 120,
+      "mn": 5,
+      "tf": 120,
+      "h": "3761d499"
     },
     {
       "file": "GenEd/Science and Technology/Biology-Health-and-Ecology.tsv",
@@ -2963,109 +2592,32 @@
       "h": "6eb5f210"
     },
     {
-      "file": "GenEd/The Contemporary World/Environmental-Crisis-Climate.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "c9fff343"
+      "file": "GenEd/The Contemporary World/Foundations-Economy-and-Global-Governance.tsv",
+      "items": 120,
+      "mn": 7,
+      "tf": 120,
+      "h": "7d07960c"
     },
     {
-      "file": "GenEd/The Contemporary World/Global-Citizenship-Philippines.tsv",
-      "items": 34,
-      "mn": 0,
-      "tf": 0,
-      "h": "527c0b04"
+      "file": "GenEd/The Contemporary World/Migration-Demography-and-Global-Security.tsv",
+      "items": 124,
+      "mn": 5,
+      "tf": 124,
+      "h": "d321bef1"
     },
     {
-      "file": "GenEd/The Contemporary World/Global-City-Urbanization.tsv",
-      "items": 28,
+      "file": "GenEd/The Contemporary World/Regions-Cities-and-Cultural-Flows.tsv",
+      "items": 110,
       "mn": 0,
-      "tf": 0,
-      "h": "eca9b148"
+      "tf": 110,
+      "h": "3044817b"
     },
     {
-      "file": "GenEd/The Contemporary World/Global-Demography-Food-Security.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "7dcfe042"
-    },
-    {
-      "file": "GenEd/The Contemporary World/Global-Interstate-System-UN.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "14acfdeb"
-    },
-    {
-      "file": "GenEd/The Contemporary World/Global-Media-Culture.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "53334e7e"
-    },
-    {
-      "file": "GenEd/The Contemporary World/Global-Migration-OFWs.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "5f213f66"
-    },
-    {
-      "file": "GenEd/The Contemporary World/Global-North-South-Divide.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "58a55ae4"
-    },
-    {
-      "file": "GenEd/The Contemporary World/Global-Security-Human-Rights.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "30d5a17e"
-    },
-    {
-      "file": "GenEd/The Contemporary World/Globalization-of-Religion.tsv",
-      "items": 22,
-      "mn": 0,
-      "tf": 0,
-      "h": "264a5cc3"
-    },
-    {
-      "file": "GenEd/The Contemporary World/Introduction-to-Globalization.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "45f65d55"
-    },
-    {
-      "file": "GenEd/The Contemporary World/Sustainable-Development-SDGs.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "1bbfecdb"
-    },
-    {
-      "file": "GenEd/The Contemporary World/Tech-Digital-Divide-Pandemics.tsv",
-      "items": 22,
-      "mn": 0,
-      "tf": 0,
-      "h": "ab6b5d77"
-    },
-    {
-      "file": "GenEd/The Contemporary World/The-Global-Economy.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "bedbe2b6"
-    },
-    {
-      "file": "GenEd/The Contemporary World/World-of-Regions-ASEAN.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "ba1124cf"
+      "file": "GenEd/The Contemporary World/Sustainability-Climate-and-Digital-Futures.tsv",
+      "items": 86,
+      "mn": 1,
+      "tf": 86,
+      "h": "1c9d2288"
     },
     {
       "file": "GenEd/The Life and Works of Rizal/Education-Binan-Ateneo-UST.tsv",
