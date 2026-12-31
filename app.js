@@ -122,6 +122,7 @@
           drills_t: "Mabilisang Drills", drills_d: "Mabilis na set ng {min}–{max} aytem. Random o piling paksa.",
           mock_t: "Mock Exam", mock_d: "{n} aytem, may oras, {p}% para pumasa.",
           cards_t: "Flashcards", cards_d: "Mga LOTS card lang. I-flip para makita ang sagot at keyword.",
+          tf_t: "Tama o Mali", mnem_t: "Mnemonics",
           prog_t: "Aking Paglalakbay", category: "Kategorya", topics: "Mga paksa", select_all: "Piliin lahat", clear: "Alisin",
           items: "Bilang ng aytem", timer: "Timer bawat aytem", off: "Wala", sec: "{n} seg", start: "Simulan",
           loading: "Naglo-load…", loading_n: "Naglo-load ng paksa {a}/{b}…", pick_topic: "Pumili ng kahit isang paksa.",
@@ -579,11 +580,26 @@
           });
           return qs;
         },
+        async fetchSafe(url, opts = {}, retries = 2, timeoutMs = 12000) {
+          let lastErr;
+          for (let attempt = 0; attempt <= retries; attempt++) {
+            const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : 0;
+            try {
+              const res = await fetch(url, ctrl ? { ...opts, signal: ctrl.signal } : opts);
+              if (res.ok || (res.status >= 400 && res.status < 500)) return res;
+              lastErr = Error("HTTP " + res.status);
+            } catch (e) { lastErr = e; }
+            finally { if (timer) clearTimeout(timer); }
+            if (attempt < retries) await new Promise((r) => setTimeout(r, Math.round(300 * Math.pow(2, attempt) + Math.random() * 180)));
+          }
+          throw lastErr || Error("Network request failed");
+        },
         async init() {
           let files = [];
-          const syl = fetch("data/syllabus.json").then((r) => r.json()).catch(() => null), stored = IDB.keys();
+          const syl = this.fetchSafe("data/syllabus.json", {}, 1, 8000).then((r) => (r.ok ? r.json() : null)).catch(() => null), stored = IDB.keys();
           try {
-            const r = await fetch("data/manifest.json", { cache: "no-cache" });
+            const r = await this.fetchSafe("data/manifest.json", { cache: "no-cache" }, 2, 10000);
             if (r.ok) { const j = await r.json(); files = j.files || []; this.version = j.version || String(files.length); }
           } catch (_) {}
           const map = new Map();
@@ -1356,22 +1372,31 @@
 
           <section class="home-page2" id="modes">
             ${diagBanner}
-            <header class="card section-head-card">
-              <span class="eyebrow">Review Modes</span>
-              <h2>${t("choose_mode")}</h2>
-              <p>${t("choose_mode_sub")}</p>
-            </header>
-            <div class="hcards">
-              ${card("drills", "drills", "fast_drills", t("drills_d", { min: CFG.drill.min, max: CFG.drill.max }))}
-              ${card("practice", "gear", "custom_sessions", t("practice_d"))}
-              ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
-              ${card("cards", "cards", "cards_t", t("card_desc"))}
-            </div>
-            <div class="home-utility-row">
-              ${qotdHtml}
+            <div class="home-main-grid">
+              <section class="card home-modes-card">
+                <div class="home-modes-head">
+                  <span class="eyebrow">Review Modes</span>
+                  <h2 class="m0">${t("choose_mode")}</h2>
+                  <p class="muted m0 home-modes-sub">${t("choose_mode_sub")}</p>
+                </div>
+                <div class="hcards-wrap">
+                  <div class="hcards">
+                    ${card("drills", "drills", "fast_drills", t("drills_d", { min: CFG.drill.min, max: CFG.drill.max }))}
+                    ${card("practice", "gear", "custom_sessions", t("practice_d"))}
+                    ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
+                    ${card("true-or-false", "check", "tf_t", "Rapid true or false statements with rationales.")}
+                    ${card("mnemonics", "bulb", "mnem_t", "Visual memory tricks pulled from your 27-col banks.")}
+                    ${card("cards", "cards", "cards_t", t("card_desc"))}
+                  </div>
+                </div>
+              </section>
+              <div class="home-qotd-col">
+                <div class="home-utility-row">
+                  ${qotdHtml}
+                </div>
+              </div>
             </div>
             <details class="card faq-wrap"><summary class="faq-title"><h3 class="m0">Frequently Asked Questions</h3></summary>
-              
               <div class="faq-list">
                 <details class="faq-item"><summary>Is General Education and Professional Education free?</summary><p>Yes. GenEd and ProfEd practice tests, fast drills, 150-item mock exams, and LOTS flashcards are free with unlimited tries.</p></details>
                 <details class="faq-item"><summary>Can I review offline without mobile data?</summary><p>Yes. Once topics load once, TARA-LETS! caches question banks and your study progress on your device so you can keep drilling offline.</p></details>
@@ -2551,7 +2576,19 @@
       };
 
       A.ics = () => { const exam = daysUntilExam().iso.replaceAll("-", ""); const today = dayKey().replaceAll("-", ""); dloadText("let-study.ics", ["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", `DTSTART:${today}T190000`, "DURATION:PT30M", `RRULE:FREQ=DAILY;UNTIL=${exam}T235959`, "SUMMARY:TARA-LETS review", "END:VEVENT", "END:VCALENDAR"].join("\r\n"), "text/calendar"); };
-      A.imp = async (el) => { try { const d = JSON.parse(await el.files[0].text()); if (!Array.isArray(d.tot)) throw 0; if (!confirm("Replace progress with backup?")) return; Store.d = Object.assign(Store.blank(), d); Store.save(true); view(); toast("Backup imported."); } catch (_) { toast("Invalid backup file."); } };
+      A.imp = async (el) => {
+        const file = el.files?.[0];
+        if (!file) return;
+        if (file.size === 0) return toast("The selected backup file is empty.");
+        if (file.size > 2 * 1024 * 1024) return toast("Backup file is too large (max 2 MB).");
+        if (!/\.json$/i.test(file.name) && file.type && !/json/i.test(file.type)) return toast("Please choose a valid .json backup file.");
+        try {
+          const d = JSON.parse(await file.text());
+          if (!d || !Array.isArray(d.tot)) throw 0;
+          if (!confirm("Replace progress with backup?")) return;
+          Store.d = Object.assign(Store.blank(), d); Store.save(true); view(); toast("Backup imported.");
+        } catch (_) { toast("Invalid backup file. Export a fresh backup from My Journey."); }
+      };
       A.export = () => dloadText("let-progress-" + dayKey() + ".json", JSON.stringify(Store.d, null, 1), "application/json");
       A.reset = () => { if (!confirm(t("confirm_reset"))) return; Store.d = Store.blank(); Store.save(true); rerender(); };
       A.misdrill = async () => { loading(); const qs = shuffle(await Bank.byIds(Object.keys(Store.d.mis)).catch(() => [])).slice(0, CFG.drill.max); if (!qs.length) { toast(t("none_yet")); return route(); } beginRun("mistakes", qs, 0); };
@@ -3196,11 +3233,13 @@
       A.commtab = (el) => { CHAT.tab = el.dataset.v; view(); };
       A.chatch = (el) => { CHAT.ch = el.dataset.v; CHAT.msgs = []; startChat(); $$('[data-act="chatch"]').forEach((b) => b.classList.toggle("on", b.dataset.v === CHAT.ch)); const box = $("#chatList"); if (box) box.innerHTML = `<div class="center muted"><div class="spin"></div></div>`; };
       A.chatsend = async () => {
-        const inp = $("#chatInp"), text = (inp?.value || "").trim();
+        if (CHAT._sending) return;
+        const inp = $("#chatInp"), btn = $("#chatSendBtn"), text = (inp?.value || "").trim().slice(0, 280);
         if (!text || !Cloud.uid || !Cloud.fb) return;
         if (chatLeftToday() <= 0) return toast(`Daily limit of ${CFG.chatDailyLimit} messages reached.`);
         if (Date.now() - CHAT.lastSend < 3000) return toast("Please wait a moment before sending again.");
-        CHAT.lastSend = Date.now(); inp.value = "";
+        CHAT._sending = true; CHAT.lastSend = Date.now(); inp.value = "";
+        if (btn) btn.disabled = true;
         try {
           const { F, db } = Cloud.fb;
           const now = Date.now();
@@ -3219,7 +3258,10 @@
         } catch (_) {
           inp.value = text;
           const m = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "muted", Cloud.uid)).catch(() => null);
-          toast(m?.exists() ? "An admin has muted you in chat." : "Could not send message.");
+          toast(m?.exists() ? "An admin has muted you in chat." : "Could not send message. Check your connection and try again.");
+        } finally {
+          CHAT._sending = false;
+          if (btn) btn.disabled = chatLeftToday() <= 0;
         }
       };
       A.chatdel = async (el) => { if (!confirm("Delete message?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "chat", el.dataset.id)); } catch (_) {} };
@@ -3698,7 +3740,8 @@
         app.style.setProperty("--qs", lsGet("let_qs", 1));
         document.documentElement.classList.toggle("hc", !!lsGet("let_hc", false));
         document.documentElement.classList.toggle("dys", !!lsGet("let_dys", false));
-        app.innerHTML = (VIEWS[r] || VIEWS.home)();
+        VIEWS.notfound = VIEWS.notfound || (() => `<section class="card center" style="padding:36px 20px;max-width:520px;margin:24px auto"><h2>Page not found</h2><p class="muted">The link you opened does not exist in TARA-LETS!.</p><div class="row mt12" style="justify-content:center"><a class="btn primary" href="#/home">Back to Home</a><a class="btn" href="#/fast-drills">Start Fast Drills</a></div></section>`);
+        app.innerHTML = (VIEWS[r] || (r && r !== "home" ? VIEWS.notfound : VIEWS.home))();
         app.querySelector(".modetabs .pill.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
         document.body.classList.toggle("focus", r === "exam");
         document.body.classList.toggle("study-focus", S.focusMode && (r === "run" || r === "cardrun"));
@@ -4366,3 +4409,4 @@
       const practiceView2 = VIEWS.practice;
       VIEWS.practice = () => `<a class="btn tonal" href="#/mnemonics">Mnemonics mode</a> ` + practiceView2();
       boot();
+;

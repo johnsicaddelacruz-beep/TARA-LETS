@@ -571,14 +571,95 @@ window.__TARA_ADMIN_LOADED = true;
         AD.logs = [entry, ...(AD.logs || [])].slice(0, 100);
         try { await Cloud.fb.F.addDoc(Cloud.fb.F.collection(Cloud.fb.db, "adminLogs"), entry); } catch (_) {}
       }
+      const CRM_STAGES = ["New", "Contacted", "Requested Access", "Approved", "Converted"];
+      const crmRead = () => { try { return JSON.parse(localStorage.getItem("let_crm_notes_v1") || "{}"); } catch (_) { return {}; } };
+      const crmWrite = (m) => { try { localStorage.setItem("let_crm_notes_v1", JSON.stringify(m)); } catch (_) {} };
+      const crmStageOf = (r, meta) => {
+        if (meta?.stage && CRM_STAGES.includes(meta.stage)) return meta.stage;
+        const paid = (AD.payments || []).some((p) => (p.uid || p.id) === r.id);
+        if (paid) return "Converted";
+        if (AD.access[r.id]) return "Approved";
+        if ((AD.requests || []).some((x) => (x.uid || x.id) === r.id)) return "Requested Access";
+        return "New";
+      };
+      const adCrm = () => {
+        if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
+        const store = crmRead();
+        const stageFilter = AD.crmStage || "All";
+        const q = (AD.crmQ || "").trim().toLowerCase();
+        const leads = AD.rows.map((r) => {
+          const meta = store[r.id] || {};
+          const req = (AD.requests || []).find((x) => (x.uid || x.id) === r.id);
+          const stage = crmStageOf(r, meta);
+          return { r, meta, req, stage };
+        });
+        const counts = Object.fromEntries(CRM_STAGES.map((s) => [s, 0]));
+        leads.forEach((l) => { counts[l.stage] = (counts[l.stage] || 0) + 1; });
+        const shown = leads.filter(({ r, stage }) => {
+          if (stageFilter !== "All" && stage !== stageFilter) return false;
+          if (!q) return true;
+          return `${r.name || ""} ${r.email || ""} ${r.id || ""} ${stage}`.toLowerCase().includes(q);
+        }).slice(0, 120);
+        const sel = AD.crmSel ? leads.find((l) => l.r.id === AD.crmSel) : null;
+        const pipe = [`<button class="crm-kpi${stageFilter === "All" ? " on" : ""}" data-act="adcrmstage" data-v="All"><small>All Leads</small><b>${leads.length}</b></button>`,
+          ...CRM_STAGES.map((s) => `<button class="crm-kpi${stageFilter === s ? " on" : ""}" data-act="adcrmstage" data-v="${s}"><small>${s}</small><b>${counts[s] || 0}</b></button>`)
+        ].join("");
+        const rowsHtml = shown.length ? shown.map(({ r, stage, req }) => {
+          const acc = r.a ? `${pct(r.c, r.a)}%` : "0%";
+          return `<tr><td><b>${esc(r.name || "Unnamed")}</b><div class="muted crm-sub">${esc(r.email || r.id)}</div></td><td><span class="crm-badge" data-stage="${esc(stage)}">${esc(stage)}</span></td><td class="num">${r.a || 0}</td><td class="num">${acc}</td><td class="num">${r.streak || 0}</td><td class="num"><button class="btn sm" data-act="adcrmopen" data-v="${esc(r.id)}">${req ? "Review" : "Open"}</button></td></tr>`;
+        }).join("") : `<tr><td colspan="6" class="center muted">No leads match this filter.</td></tr>`;
+        const drawer = sel ? `<aside class="crm-drawer" role="dialog" aria-label="Lead details">
+          <div class="crm-drawer-head"><div><h3>${esc(sel.r.name || "Unnamed")}</h3><p class="muted m0">${esc(sel.r.email || sel.r.id)}</p></div><button class="btn sm" data-act="adcrmclose">Close</button></div>
+          <div class="crm-drawer-body">
+            <label class="crm-label">Pipeline stage
+              <select id="crmStageSel" class="crm-input" data-chg="adcrmset" data-v="${esc(sel.r.id)}">${CRM_STAGES.map((s) => `<option value="${s}"${sel.stage === s ? " selected" : ""}>${s}</option>`).join("")}</select>
+            </label>
+            <div class="crm-meta-grid">
+              <div><small>Items</small><b>${sel.r.a || 0}</b></div>
+              <div><small>Accuracy</small><b>${sel.r.a ? pct(sel.r.c, sel.r.a) : 0}%</b></div>
+              <div><small>Streak</small><b>${sel.r.streak || 0}</b></div>
+              <div><small>Access</small><b>${AD.access[sel.r.id] ? "Unlocked" : "Free"}</b></div>
+            </div>
+            ${sel.req ? `<div class="crm-req-box"><b>Access Request</b><p class="muted m0">Status: ${esc(sel.req.status || "pending")}${sel.req.ref ? ` · Ref: ${esc(sel.req.ref)}` : ""}</p></div>` : ""}
+            <label class="crm-label">Internal note
+              <textarea id="crmNoteTxt" class="crm-input" rows="4" placeholder="Add follow-up context, payment reference, or next step...">${esc(sel.meta.note || "")}</textarea>
+            </label>
+            <div class="row m0"><button class="btn sm primary" data-act="adcrmnote" data-v="${esc(sel.r.id)}">Save note</button>${!AD.access[sel.r.id] ? `<button class="btn sm" data-act="adtab" data-v="access">Open Access tab</button>` : ""}</div>
+          </div>
+        </aside>` : "";
+        return `<section class="crm-wrap">
+          <div class="crm-kpis">${pipe}</div>
+          <div class="card crm-card">
+            <div class="crm-bar"><input id="crmSearch" type="search" class="subtopic-search" value="${esc(AD.crmQ || "")}" placeholder="Search name, email, UID, or stage..." aria-label="Search CRM leads" data-act="adcrmsearch"><span class="muted">Showing ${shown.length} of ${leads.length}</span></div>
+            <div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Student / Lead</th><th>Stage</th><th class="num">Items</th><th class="num">Acc</th><th class="num">Streak</th><th class="num">Action</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+          </div>
+          ${drawer}
+        </section>`;
+      };
+      A.adcrmstage = (el) => { AD.crmStage = el.dataset.v || "All"; rerender(); };
+      A.adcrmopen = (el) => { AD.crmSel = el.dataset.v || ""; rerender(); };
+      A.adcrmclose = () => { AD.crmSel = ""; rerender(); };
+      A.adcrmset = (el) => {
+        const id = el.dataset.v; if (!id) return;
+        const m = crmRead(); m[id] = { ...(m[id] || {}), stage: el.value, updatedAt: Date.now() };
+        crmWrite(m); toast(`Stage updated to ${el.value}`); rerender();
+      };
+      A.adcrmnote = (el) => {
+        const id = el.dataset.v; if (!id) return;
+        const txt = document.getElementById("crmNoteTxt")?.value || "";
+        const m = crmRead(); m[id] = { ...(m[id] || {}), note: txt.trim(), updatedAt: Date.now() };
+        crmWrite(m); toast("CRM note saved."); rerender();
+      };
+      A.adcrmsearch = (el) => { AD.crmQ = el.value || ""; rerender(); };
       VIEWS.admin = () => {
         if (!Cloud.admin) return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only.</p></div>`;
         const openReq = AD.requests.filter((r) => !AD.access[r.id] && (r.status || "pending") === "pending").length;
         const openRep = AD.reports.filter((r) => r.status !== "resolved").length;
         const stuCnt = AD.rows ? ` (${AD.rows.length})` : "";
         const errCnt = (AD.errors || []).length;
-        const tabs = [
+        const navItems = [
           ["overview", "Overview"],
+          ["crm", "CRM Pipeline"],
           ["students", `Students${stuCnt}`],
           ["access", `Access (${openReq})`],
           ["reports", `Reports (${openRep})`],
@@ -590,11 +671,13 @@ window.__TARA_ADMIN_LOADED = true;
           ["ppt", "Studio"],
           ["validator", "TSV Validator"],
           ["settings", "Settings"],
-        ].map(([k, l]) => `<button class="pill${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`).join("");
+        ];
+        const sideNav = navItems.map(([k, l]) => `<button class="ad-nav-item${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`).join("");
+        const tabs = navItems.map(([k, l]) => `<button class="pill${AD.tab === k ? " on" : ""}" data-act="adtab" data-v="${k}">${l}</button>`).join("");
         if (!AD.rows && !AD.busy && !AD.tried && Cloud.fb) { AD.tried = true; setTimeout(() => A.adload(), 0); }
-        const body = AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "errors" ? adErrors() : AD.tab === "logs" ? adLogs() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
+        const body = AD.tab === "crm" ? adCrm() : AD.tab === "ppt" ? adPpt() : AD.tab === "revenue" ? adRevenue() : AD.tab === "inactive" ? adInactive() : AD.tab === "muted" ? adMuted() : AD.tab === "students" ? adStudents() : AD.tab === "access" ? adAccess() : AD.tab === "reports" ? adReports() : AD.tab === "errors" ? adErrors() : AD.tab === "logs" ? adLogs() : AD.tab === "validator" ? adValidator() : AD.tab === "settings" ? adSettings() : adOverview();
         const syncedLbl = AD.lastSync ? ` · Synced ${new Date(AD.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "";
-        return `<header class="ad-head"><div><h1>Admin Dashboard</h1><p>Founder console: users, plans, refunds, blocks, errors, feature switches &amp; audit log${syncedLbl}.</p></div><div class="row m0"><button class="btn sm primary" data-act="adload" data-force="1"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.busy ? "Refreshing…" : "Refresh"}</button></div></header><div class="ad-tabs snap-x">${tabs}</div>${body}`;
+        return `<div class="ad-shell"><aside class="ad-sidebar" aria-label="Admin navigation"><div class="ad-brand"><b>TARA-LETS!</b><small>Founder Console</small></div><nav class="ad-side-nav">${sideNav}</nav></aside><div class="ad-main"><header class="ad-head ad-topbar"><div><h1>Admin Dashboard</h1><p>Users, CRM pipeline, plans, errors, studio &amp; audit log${syncedLbl}.</p></div><div class="row m0"><button class="btn sm primary" data-act="adload" data-force="1"${AD.busy ? " disabled" : ""}>${ico("refresh", "sm")} ${AD.busy ? "Refreshing…" : "Refresh"}</button></div></header><div class="ad-tabs snap-x">${tabs}</div>${body}</div></div>`;
       };
       const adPpt = () => `<div class="ad-studio-grid">
         <section class="card ad-ppt"><h3>PPT &amp; Video Drills</h3><p class="muted">Build clean drill slides and timed videos directly from the TARA-LETS question bank. Export as PPTX, PDF, PNG ZIP, or video.</p><button class="btn primary" data-act="pptopen" data-tool="ppt">Open PPT Drills</button></section>
