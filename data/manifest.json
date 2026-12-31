@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-31T03:04:28.000Z",
+  "generated": "2026-12-31T03:22:20.719Z",
   "files": [
     {
       "file": "EngMajor/1-High-Yield-Set-EngMajor/Curriculum-Materials-and-EdTech.tsv",
@@ -2431,109 +2431,32 @@
       "h": "3d693625"
     },
     {
-      "file": "GenEd/Purposive Communication/Academic-Purposes-Research.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "037da88a"
+      "file": "GenEd/Purposive Communication/Academic-Workplace-and-Civic-Writing.tsv",
+      "items": 112,
+      "mn": 5,
+      "tf": 112,
+      "h": "89b3d9d1"
     },
     {
-      "file": "GenEd/Purposive Communication/Advocacy-Civic-Communication.tsv",
-      "items": 22,
-      "mn": 0,
-      "tf": 0,
-      "h": "7f2c5f13"
+      "file": "GenEd/Purposive Communication/Foundations-Models-and-Global-Contexts.tsv",
+      "items": 114,
+      "mn": 7,
+      "tf": 114,
+      "h": "1619cf52"
     },
     {
-      "file": "GenEd/Purposive Communication/Communication-Aids-Technology.tsv",
-      "items": 22,
-      "mn": 0,
-      "tf": 0,
-      "h": "296f83e2"
+      "file": "GenEd/Purposive Communication/Reading-Grammar-and-Multimodal-Analysis.tsv",
+      "items": 94,
+      "mn": 6,
+      "tf": 94,
+      "h": "96ce0333"
     },
     {
-      "file": "GenEd/Purposive Communication/Employment-Communication.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "ddb6f612"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Evaluating-Multimodal-Messages.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "9a613c97"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Foundations-Communication-Ethics.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "18135f43"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Globalization-World-Englishes.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "fdea00d0"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Grammar-Mechanics-Clarity.tsv",
-      "items": 34,
-      "mn": 0,
-      "tf": 0,
-      "h": "b21c853e"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Models-Types-Barriers.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "685134f1"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Multicultural-Communication.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "70434bf0"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Oral-Communication-Public-Speaking.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "09ad2234"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Reading-Vocabulary-Critical.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "4381c8fb"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Rhetorical-Modes-Persuasion.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "47975d71"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Verbal-Nonverbal-Communication.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "d0caa9c2"
-    },
-    {
-      "file": "GenEd/Purposive Communication/Work-Purposes-Correspondence.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "6c0905b5"
+      "file": "GenEd/Purposive Communication/Verbal-Nonverbal-and-Oral-Rhetoric.tsv",
+      "items": 112,
+      "mn": 8,
+      "tf": 112,
+      "h": "f1fa35d1"
     },
     {
       "file": "GenEd/Readings in Philippine History and Society/American-Rule-to-Contemporary-Philippines.tsv",
@@ -2620,214 +2543,60 @@
       "h": "1c9d2288"
     },
     {
-      "file": "GenEd/The Life and Works of Rizal/Education-Binan-Ateneo-UST.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "b9d5a216"
+      "file": "GenEd/The Life and Works of Rizal/Essays-Poems-and-Philosophy.tsv",
+      "items": 108,
+      "mn": 6,
+      "tf": 108,
+      "h": "b67ccb98"
     },
     {
-      "file": "GenEd/The Life and Works of Rizal/El-Filibusterismo.tsv",
-      "items": 36,
-      "mn": 0,
-      "tf": 0,
-      "h": "b3316b74"
+      "file": "GenEd/The Life and Works of Rizal/La-Liga-Martyrdom-and-Controversies.tsv",
+      "items": 120,
+      "mn": 14,
+      "tf": 120,
+      "h": "62de5c6f"
     },
     {
-      "file": "GenEd/The Life and Works of Rizal/Family-Childhood-Influences.tsv",
-      "items": 24,
-      "mn": 0,
-      "tf": 0,
-      "h": "5965833f"
+      "file": "GenEd/The Life and Works of Rizal/Propaganda-Noli-and-El-Fili.tsv",
+      "items": 100,
+      "mn": 22,
+      "tf": 100,
+      "h": "29e070dc"
     },
     {
-      "file": "GenEd/The Life and Works of Rizal/First-Sojourn-Propaganda.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "52c68424"
+      "file": "GenEd/The Life and Works of Rizal/Rizal-Law-Early-Life-and-Education.tsv",
+      "items": 102,
+      "mn": 17,
+      "tf": 102,
+      "h": "76913c44"
     },
     {
-      "file": "GenEd/The Life and Works of Rizal/Influence-Other-Heroes.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "031429c0"
+      "file": "GenEd/Understanding the Self/Material-Spiritual-Political-and-Digital-Self.tsv",
+      "items": 120,
+      "mn": 4,
+      "tf": 120,
+      "h": "c3bce412"
     },
     {
-      "file": "GenEd/The Life and Works of Rizal/La-Liga-Exile-Dapitan.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "0457f0b6"
+      "file": "GenEd/Understanding the Self/Perspectives-on-the-Self.tsv",
+      "items": 120,
+      "mn": 5,
+      "tf": 120,
+      "h": "6c5744f4"
     },
     {
-      "file": "GenEd/The Life and Works of Rizal/Legacy-Contemporary-Relevance.tsv",
-      "items": 24,
-      "mn": 0,
-      "tf": 0,
-      "h": "fd1a7e75"
+      "file": "GenEd/Understanding the Self/Psychological-Dimensions-of-the-Self.tsv",
+      "items": 120,
+      "mn": 8,
+      "tf": 120,
+      "h": "e8c5cf2b"
     },
     {
-      "file": "GenEd/The Life and Works of Rizal/Major-Poems-Letters-Works.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "6ee67a8a"
-    },
-    {
-      "file": "GenEd/The Life and Works of Rizal/Morga-Annotations-Essays.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "69ea477e"
-    },
-    {
-      "file": "GenEd/The Life and Works of Rizal/Noli-Me-Tangere.tsv",
-      "items": 36,
-      "mn": 0,
-      "tf": 0,
-      "h": "4e5ac946"
-    },
-    {
-      "file": "GenEd/The Life and Works of Rizal/Rizal-Controversies-Debates.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "bbe9e1bc"
-    },
-    {
-      "file": "GenEd/The Life and Works of Rizal/Rizal-Law-19th-Century.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "fa8a3707"
-    },
-    {
-      "file": "GenEd/The Life and Works of Rizal/Rizal-Philosophy-Nationalism.tsv",
-      "items": 28,
-      "mn": 0,
-      "tf": 0,
-      "h": "502d2a45"
-    },
-    {
-      "file": "GenEd/The Life and Works of Rizal/Trial-Mi-Ultimo-Adios-Martyrdom.tsv",
-      "items": 32,
-      "mn": 0,
-      "tf": 0,
-      "h": "aa89de38"
-    },
-    {
-      "file": "GenEd/The Life and Works of Rizal/Women-in-Rizals-Life.tsv",
-      "items": 20,
-      "mn": 0,
-      "tf": 0,
-      "h": "736d781b"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Anthropological-Perspectives-Self.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "265292f3"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Cognitive-Humanistic-Self.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "769c8386"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Digital-Self-Online-Identity.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "ed9a0895"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Goals-Mindset-Stress-Management.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "9db60225"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Material-Economic-Self.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "677f446e"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Metacognition-Self-Regulated-Learning.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "9492c052"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Philosophical-Perspectives-Self.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "73525940"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Physical-Self-Body-Image.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "e02c88e1"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Political-Self-Filipino-Identity.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "5614d87d"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Psychological-Psychodynamic-Self.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "d5824f05"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Self-Understanding-Teaching-Career.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "82e72e43"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Sexual-Self-Health-Responsibility.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "0475495d"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Sociological-Perspectives-Self.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "105fb2e0"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Spiritual-Self-Meaning-Faith.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "7cbfdcbd"
-    },
-    {
-      "file": "GenEd/Understanding the Self/Western-vs-Eastern-Self.tsv",
-      "items": 30,
-      "mn": 0,
-      "tf": 0,
-      "h": "b5ebd9a9"
+      "file": "GenEd/Understanding the Self/Self-Regulation-Growth-and-Teaching.tsv",
+      "items": 90,
+      "mn": 5,
+      "tf": 90,
+      "h": "569f5c7a"
     },
     {
       "file": "ProfEd/1-High-Yield-Set-Prof-Ed/Assessment-of-Learning.tsv",
