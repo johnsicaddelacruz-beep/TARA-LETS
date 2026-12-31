@@ -1418,6 +1418,12 @@
 
       /* Mobile only: hide entire footer until scrolled to the very bottom */
       @media (max-width: 640px) {
+        .wrap {
+          padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+        }
+        body:has(.site-foot.at-end) #btnTop {
+          bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+        }
         .site-foot {
           display: none;
           position: fixed;
@@ -2633,7 +2639,6 @@ details.faq-wrap[open] > .faq-list { margin-top: 12px; }
   .card.prog-fade > .pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .card.prog-fade > .pills .pill { justify-content: center; text-align: center; }
 }
-.site-foot { max-width: 1120px; opacity: 1; margin-top: 24px; padding: 16px 18px 24px; }
 .site-foot-brand { white-space: normal; }
 .btn:active:not(:disabled), .pill:active:not(:disabled), .opt:active:not(:disabled), #nav.bottom a:active { transform: scale(0.98); transition: transform 80ms ease-out; }
 .progressbar > i { transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1); }
