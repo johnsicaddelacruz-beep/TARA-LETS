@@ -1491,7 +1491,7 @@ window.__TARA_ADMIN_LOADED = true;
         document.body.appendChild(el); document.body.style.overflow = "hidden"; document.addEventListener("keydown", prKey);
         PR.items = []; prDraw();
       };
-      A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); };
+      A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); if (AD.tab === "access" || AD.tab === "crm") A.adcheckreq(); };
       /* Reads a whole collection in pages, so nothing is cut off */
       async function fetchAll(name, ...filters) {
         const { F, db } = Cloud.fb, out = [];
@@ -1524,12 +1524,27 @@ window.__TARA_ADMIN_LOADED = true;
         return rows;
       }
       const capNote = (n) => (n > 100 ? `<p class="muted">Showing the first 100 of ${n}.</p>` : "");
+      const normReqs = (reqs) => reqs.map((r) => ({ ...r, id: r.uid || r.id })).sort((a, b) => (b.at || 0) - (a.at || 0));
+      A.adcheckreq = async () => {
+        if (!Cloud.fb || !AD.rows || AD.busy || AD.checking) return;
+        if (!navigator.onLine) { AD.accErr = "You're offline. Showing the last loaded requests."; return rerender(); }
+        AD.checking = true;
+        try {
+          const [acc, reqs] = await Promise.all([fetchAll("userAccess"), fetchAll("accessRequests")]);
+          AD.access = {}; acc.forEach((d) => { AD.access[d.id] = !!d.engMajorUnlocked; });
+          AD.requests = normReqs(reqs);
+          AD.accErr = "";
+        } catch (e) { AD.accErr = "Could not check access requests (" + (e.code || e.message) + ")."; }
+        AD.checking = false;
+        if (curRoute() === "admin") rerender();
+      };
       A.adload = async (el) => {
         const forceFull = !!(el && el.dataset && el.dataset.force === "1");
         AD.busy = true; rerender();
         try {
           const { F, db } = Cloud.fb;
-          const safeAll = (col) => fetchAll(col).catch(() => []);
+          const failed = [];
+          const safeAll = (col) => fetchAll(col).catch(() => { failed.push(col); return []; });
           const [statsRows, acc, reqs, reps, pays, mutes, lbRows, blks, errs, logs] = await Promise.all([
             loadStudents(forceFull),
             safeAll("userAccess"),
@@ -1561,9 +1576,10 @@ window.__TARA_ADMIN_LOADED = true;
           lbRows.forEach((l) => upsert(l.id, { name: l.name, a: l.a || 0, c: l.c || 0, streak: l.streak || 0 }));
           acc.forEach((a) => upsert(a.id, { last: a.updatedAt || 0 }));
           AD.rows = [...byId.values()];
+          AD.accErr = failed.includes("accessRequests") || failed.includes("userAccess") ? "Could not load access requests. The list may be incomplete." : "";
           AD.access = {}; acc.forEach((d) => { AD.access[d.id] = !!d.engMajorUnlocked; });
           AD.blocked = {}; blks.forEach((b) => { AD.blocked[b.id] = b; });
-          AD.requests = reqs.sort((a, b) => (b.at || 0) - (a.at || 0));
+          AD.requests = normReqs(reqs);
           AD.reports = reps.sort((a, b) => (b.at || 0) - (a.at || 0));
           AD.errors = errs.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 100);
           AD.logs = logs.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 100);
@@ -1785,7 +1801,7 @@ window.__TARA_ADMIN_LOADED = true;
           rejected: AD.requests.filter((r) => statusOf(r) === "rejected").length,
           all: AD.requests.length,
         };
-        return `<section class="card"><h3>Manual Unlock by UID</h3><form class="row m0" data-submit="adunlockuid"><input id="adUidInp" type="text" style="flex:1;margin:0" placeholder="Paste student UID…"><button class="btn primary sm" type="submit">Unlock EngMajor</button></form></section>
+        return `${AD.accErr ? `<div class="notice" role="alert"><span style="flex:1">${esc(AD.accErr)}</span><button type="button" class="btn sm" data-act="adcheckreq">Retry</button></div>` : ""}<section class="card"><h3>Manual Unlock by UID</h3><form class="row m0" data-submit="adunlockuid"><input id="adUidInp" type="text" style="flex:1;margin:0" placeholder="Paste student UID…"><button class="btn primary sm" type="submit">Unlock EngMajor</button></form></section>
           <section class="card">
             <div class="ad-panel-h"><h3>Payment / Access Requests (${AD.requests.length})</h3><span class="chip sm ${cnt.pending ? "bad" : "ok"}">${cnt.pending} pending</span></div>
             <div class="ad-toolbar" style="margin-bottom:10px">
@@ -1854,11 +1870,32 @@ window.__TARA_ADMIN_LOADED = true;
             ${res.warnings.length ? `<div class="rat"><b>Warnings (${res.warnings.length})</b><ul>${res.warnings.slice(0, 30).map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}` : ""}</section>`;
       };
 
+      const errHit = (e) => !AD.eq || [e.msg, e.name, e.email, e.uid, e.route].join(" ").toLowerCase().includes(AD.eq.trim().toLowerCase());
+      window.adErrSearch = (inp) => {
+        AD.eq = inp.value;
+        [...($("#adErrList")?.children || [])].forEach((el, i) => { el.hidden = !errHit(AD.errors[i]); });
+      };
+      A.aderrclear = async () => {
+        if (!confirm("Delete every entry in the client error log? This cannot be undone.")) return;
+        try {
+          const { F, db } = Cloud.fb, all = await fetchAll("errors");
+          for (let i = 0; i < all.length; i += 400) {
+            const batch = F.writeBatch(db);
+            all.slice(i, i + 400).forEach((e) => batch.delete(F.doc(db, "errors", e.id)));
+            await batch.commit();
+          }
+          AD.errors = []; AD.eq = "";
+          logAdmin("Clear All Errors", "errors", all.length + " entries removed");
+          toast("Error log cleared."); rerender();
+        } catch (e) { toast("Could not clear the log: " + (e.code || e.message)); }
+      };
+
       const adErrors = () => {
         const list = AD.errors || [];
         return `<section class="card">
           <div class="row-h"><h3 class="m0">Client Error Log (${list.length})</h3><small class="muted">Every JS error &amp; who hit it</small></div>
-          ${list.length ? `<div class="scroll-box snap-y mt8">${list.map((e) => `<div class="rowl">
+          ${list.length ? `<div class="row mt8"><input type="search" style="flex:1;margin:0" oninput="adErrSearch(this)" value="${esc(AD.eq || "")}" placeholder="Search message, user, or page" aria-label="Search errors" autocomplete="off"><button type="button" class="btn sm bad" data-act="aderrclear">Clear All</button></div>
+          <div class="scroll-box snap-y mt8" id="adErrList">${list.map((e) => `<div class="rowl"${errHit(e) ? "" : " hidden"}>
             <div style="min-width:0;flex:1">
               <b style="color:var(--bad,#dc2626);word-break:break-word">${esc(e.msg || "Unknown error")}</b>
               <div class="muted" style="font-size:12px">${esc(e.name || e.email || e.uid || "User")} · <code>${esc(e.route || "#/home")}</code> · ${e.at ? new Date(e.at).toLocaleString() : ""}</div>

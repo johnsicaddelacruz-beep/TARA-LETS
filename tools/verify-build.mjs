@@ -80,6 +80,11 @@ if (!html.includes('href="styles.css"') || !html.includes('src="app.js"')) fail(
 else if (html.includes('src="admin.js"')) fail("index.html should NOT eagerly load admin.js (must stay lazy-loaded)");
 else ok("Modular split verified (index.html -> styles.css + app.js; admin.js lazy-loaded)");
 
+// Data folders that differ only by stray spaces show up as duplicate subtopics
+const padded = fs.readdirSync("data", { recursive: true }).filter((p) => String(p).split(/[\\/]/).some((s) => s !== s.trim()));
+if (padded.length) fail(`Data paths with leading/trailing spaces: ${padded.slice(0, 3).join(" | ")}`);
+else ok("No data paths with stray spaces");
+
 // 7. Run TSV Bank Quality Audit
 if (fs.existsSync("tools/audit-banks.mjs")) {
   try {

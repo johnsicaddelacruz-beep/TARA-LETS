@@ -98,7 +98,7 @@
           cloud_off: "Cloud sync is not set up yet.", admin: "Admin", install: "Install app",
           bank: "{q} questions · {t} topics",
           only_have: "Only {n} questions are available for this selection.",
-          load_fail: "Could not load the questions. Check your connection and try again.",
+          now_offline: "You're offline. Saved topics still work.", load_offline: "You're offline. Open this topic once while online to save it for later.", load_fail: "Could not load the questions. Check your connection and try again.",
           account: "Account", close: "Close", share: "Share", journey: "My Journey",
           hero_title: 'From “<span class="y">LPT Cutie!</span>” to<br>Licensed Professional Teacher.',
           hero_sub: "Turn your worries into readiness with realistic, TOS-based LET questions modeled after the actual PRC exam.",
@@ -158,7 +158,7 @@
           cloud_off: "Hindi pa naka-set up ang cloud sync.", admin: "Admin", install: "I-install ang app",
           bank: "{q} tanong · {t} paksa",
           only_have: "{n} tanong lang ang available sa napiling set.",
-          load_fail: "Hindi ma-load ang mga tanong. Suriin ang koneksyon at subukan ulit.",
+          now_offline: "Offline ka. Gumagana pa rin ang mga na-save na paksa.", load_offline: "Offline ka. Buksan ang paksang ito habang online para ma-save.", load_fail: "Hindi ma-load ang mga tanong. Suriin ang koneksyon at subukan ulit.",
           account: "Account", close: "Isara", share: "Ibahagi", journey: "Aking Paglalakbay",
           hero_title: 'Mula sa “<span class="y">LPT Cutie!</span>” hanggang<br>Licensed Professional Teacher.',
           hero_sub: "Gawing kahandaan ang iyong pag-aalala gamit ang makatotohanang, TOS-based na mga tanong sa LET na hango sa aktuwal na PRC exam.",
@@ -299,7 +299,23 @@
         },
       };
 
+      /* A duplicate data folder ended in two spaces. Move progress saved under its keys to the clean keys. */
+      function migrateKeys(d) {
+        const join = { top: (x, y) => x.map((v, i) => v + (y[i] || 0)), wrong: (x, y) => x + y, mis: Math.min, saved: (x, y) => ((y?.t || 0) > (x?.t || 0) ? y : x) };
+        for (const f of ["top", "wrong", "mis", "fc", "fcMeta", "notes", "saved"]) {
+          const o = d?.[f];
+          if (!o) continue;
+          for (const k of Object.keys(o)) {
+            const nk = k.replace(/\s+--/g, "--");
+            if (nk === k) continue;
+            o[nk] = nk in o ? (join[f] ? join[f](o[nk], o[k]) : o[nk]) : o[k];
+            delete o[k];
+          }
+        }
+        return d;
+      }
       function mergeData(a, b, mode) {
+        migrateKeys(a); migrateKeys(b);
         const comb = mode === "sum" ? (x, y) => x + y : Math.max;
         const r = Store.blank();
         for (let i = 0; i < 3; i++) r.tot[i] = comb(a.tot?.[i] || 0, b.tot?.[i] || 0);
@@ -355,7 +371,7 @@
           const legW = lsGet("let_wrong", null); if (legW && !Object.keys(d.wrong || {}).length) { d.wrong = legW; lsDel("let_wrong"); }
           const legG = lsGet("let_daily_goal", null); if (legG && d.dailyGoal === 10) { d.dailyGoal = Number(legG) || 10; lsDel("let_daily_goal"); }
           const legE = lsGet("let_examdate", ""); if (legE && !d.examDate) { d.examDate = legE; lsDel("let_examdate"); }
-          this.d = d;
+          this.d = migrateKeys(d);
           return d;
         },
         persist() { lsSet(this.key(), this.d); },
@@ -628,9 +644,13 @@
         user: null, admin: false, engMajorUnlocked: false, accessReq: null, status: "idle", fb: null, seenRev: 0, last: 0, _t: null, _busy: false,
         enabled() { const f = CFG.firebase; return !!(f && f.apiKey && f.projectId && f.appId); },
         setStatus(s) { this.status = s; const b = $("#btnAcct"); if (b) b.dataset.s = s; },
-        async init() {
-          if (this.fb) return this.fb;
-          if (!this.enabled()) return null;
+        _initP: null,
+        init() {
+          if (this.fb) return Promise.resolve(this.fb);
+          if (!this.enabled() || !navigator.onLine) { if (!navigator.onLine) this.setStatus("off"); return Promise.resolve(null); }
+          return this._initP || (this._initP = this.boot().finally(() => { this._initP = null; }));
+        },
+        async boot() {
           const ver = CFG.firebase.sdkVersion || "10.12.2", base = "https://www.gstatic.com/firebasejs/" + ver + "/";
           try {
             const [A_, Au, F] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
@@ -641,7 +661,7 @@
             return this.fb;
           } catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); return null; }
         },
-        autoInit() { if (this.enabled() && lsGet("let_signed", false)) this.init(); },
+        autoInit() { if (navigator.onLine && this.enabled() && lsGet("let_signed", false)) this.init(); },
         async signIn() {
           const fb = await this.init();
           if (!fb) return toast(t("cloud_off"));
@@ -697,9 +717,12 @@
               modal("Account Blocked", `<p class="muted">${esc(reason)}</p><button type="button" class="btn primary" data-act="mclose">Close</button>`);
               return false;
             }
+            this.accessCheckFailed = !accSnap || !reqSnap;
+            if (this.accessCheckFailed) return this.engMajorUnlocked; // keep the last known state
             const accData = accSnap && accSnap.exists() ? accSnap.data() : null;
             const reqData = reqSnap && reqSnap.exists() ? reqSnap.data() : null;
-            this.engMajorUnlocked = !!(accData?.engMajorUnlocked === true || reqData?.status === "approved");
+            // An explicit userAccess value wins, so an admin revoke is respected.
+            this.engMajorUnlocked = typeof accData?.engMajorUnlocked === "boolean" ? accData.engMajorUnlocked : reqData?.status === "approved";
             this.accessReq = reqData;
             if (accData?.nudge?.id && accData.nudge.id !== lsGet("let_nudge_seen", "")) {
               const nd = accData.nudge;
@@ -708,7 +731,7 @@
                 if (!dlgEl()?.open) modal("Message from Sir JC 💛", `<p style="font-size:14.5px;line-height:1.55;white-space:pre-wrap">${esc(nd.msg || "We miss you! Jump back in with a quick 10-item drill today.")}</p><div class="row mt12"><a class="btn primary" href="#/fast-drills" data-act="mclose">Start Fast Drills</a><button type="button" class="btn" data-act="mclose">Close</button></div>`);
               }, 900);
             }
-          } catch (_) { this.engMajorUnlocked = false; }
+          } catch (_) { this.accessCheckFailed = true; }
           return this.engMajorUnlocked;
         },
         async onUser(u) {
@@ -719,8 +742,9 @@
           lsSet("let_signed", true);
           if (dlgEl()?.open && $("#authForm")) closeModal();
           const guest = Store.peek("guest"); Store.load(); this.setStatus("syncing"); refreshChrome();
+          this.hydrateFailed = false;
           try { await this.pull(guest); await this.checkAdmin(); await this.refreshAccess(); await this.pullConfig(); this.setStatus("ok"); }
-          catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
+          catch (_) { this.hydrateFailed = true; this.setStatus(navigator.onLine ? "err" : "off"); }
           refreshChrome();
           if (typeof maybeShowSignedInPopups === "function") setTimeout(() => maybeShowSignedInPopups(), 250);
         },
@@ -778,6 +802,7 @@
         },
         _errCount: 0,
         logError(msg) {
+          if (/ResizeObserver|^Script error\.?$|(chrome|moz|safari-web)-extension:|Extension context invalidated/i.test(String(msg || ""))) return;
           if (this._errCount >= 3 || !this.uid || !this.fb) return;
           this._errCount++;
           const text = String(msg || "Unknown error").slice(0, 300);
@@ -975,7 +1000,11 @@
         let done = 0;
         const slow = inMem ? 0 : setTimeout(() => { loading(t("loading_n", { a: done, b: keys.length })); }, 150);
         try { await Bank.loadMany(keys, (a, b) => { done = a; setLoad(a, b); }); return keys.map((k) => Bank.cache[k]); }
-        catch (_) { toast(t("load_fail")); route(); return null; }
+        catch (e) {
+          console.warn("Question bank load failed", keys, e);
+          if (navigator.onLine) Cloud.logError("Bank load failed: " + (e?.message || e));
+          toast(t(navigator.onLine ? "load_fail" : "load_offline")); route(); return null;
+        }
         finally { clearTimeout(slow); }
       }
 
@@ -2311,7 +2340,11 @@
             qb.innerHTML = `${ico(this.speaking ? "stop" : "volume", "sm")} ${this.speaking ? "Stop audio" : "Read aloud"}`;
           }
         },
+        runId: 0,
+        timer: 0,
         stop() {
+          this.runId++;
+          clearTimeout(this.timer);
           if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) {
             try { speechSynthesis.cancel(); } catch (_) {}
           }
@@ -2320,31 +2353,48 @@
           this.onState = null;
           this.syncUI();
         },
+        chunks(text, max = 180) {
+          const out = [];
+          let cur = "";
+          for (const sentence of text.match(/[^.!?;]+[.!?;]*\s*/g) || [text]) {
+            const words = (sentence.length > max ? sentence.split(/\s+/) : [sentence.trim()]).filter(Boolean);
+            for (let w of words) {
+              if (cur && cur.length + w.length + 1 > max) { out.push(cur); cur = ""; }
+              while (w.length > max) { out.push(w.slice(0, max)); w = w.slice(max); }
+              cur = cur ? cur + " " + w : w;
+            }
+          }
+          if (cur) out.push(cur);
+          return out;
+        },
         speak(raw, onState) {
           if (!window.speechSynthesis) return toast("Text-to-speech is not supported in this browser.");
           const text = this.cleanText(raw);
           if (!text) return;
+          const busy = speechSynthesis.speaking || speechSynthesis.pending;
           this.stop();
-          const u = new SpeechSynthesisUtterance(text);
-          const v = this.pickVoice();
-          if (v) { u.voice = v; u.lang = v.lang || "en-PH"; }
-          else u.lang = "en-PH";
-          u.rate = this.rate();
-          u.pitch = 1;
+          const run = this.runId, parts = this.chunks(text), v = this.pickVoice();
+          let i = 0;
+          const next = () => {
+            if (run !== this.runId) return;
+            if (i >= parts.length) return this.stop();
+            const u = new SpeechSynthesisUtterance(parts[i++]);
+            if (v) { u.voice = v; u.lang = v.lang || "en-PH"; }
+            else u.lang = "en-PH";
+            u.rate = this.rate();
+            u.pitch = 1;
+            u.onend = next;
+            u.onerror = () => { if (run === this.runId) this.stop(); };
+            this.current = u; // keep a reference so Chrome does not drop the end event
+            speechSynthesis.speak(u);
+          };
           this.speaking = true;
           this.onState = onState || null;
-          const done = () => {
-            if (!this.speaking) return;
-            this.speaking = false;
-            this.onState?.(false);
-            this.onState = null;
-            this.syncUI();
-          };
-          u.onend = done;
-          u.onerror = done;
           this.onState?.(true);
           this.syncUI();
-          speechSynthesis.speak(u);
+          // Chrome needs a short gap after cancel(). Otherwise speak at once, inside the tap (iOS).
+          if (busy) this.timer = setTimeout(next, 70);
+          else next();
         },
         toggle(raw, onState) {
           if (this.speaking) { this.stop(); return false; }
@@ -3143,16 +3193,18 @@
           const s = document.createElement("script");
           s.src = "admin.js";
           s.onload = () => resolve();
-          s.onerror = () => { __adminPromise = null; reject(new Error("Could not load admin.js")); };
+          s.onerror = () => { __adminPromise = null; s.remove(); reject(new Error("Could not load admin.js")); };
           document.head.appendChild(s);
         });
         return __adminPromise;
       }
       VIEWS.admin = () => {
         if (!Cloud.admin) return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only.</p></div>`;
-        loadAdmin().then(() => { if (curRoute() === "admin") rerender(); }).catch((e) => toast(e.message));
+        if (S.adminErr) return `<div class="card center"><h2>Admin Studio did not load</h2><p class="muted">${navigator.onLine ? "Check your connection, then try again." : "You're offline. Reconnect, then try again."}</p><button type="button" class="btn primary" data-act="adretry">Retry</button></div>`;
+        loadAdmin().then(() => { if (curRoute() === "admin") rerender(); }).catch(() => { S.adminErr = true; if (curRoute() === "admin") rerender(); });
         return `<div class="center"><div class="spin"></div><p role="status">Loading Admin Studio…</p></div>`;
       };
+      A.adretry = () => { S.adminErr = false; view(); };
       ["qotdposter", "fbkit", "present", "pptopen", "admute", "adbadge"].forEach((actName) => {
         A[actName] = async (el) => {
           if (!Cloud.admin) return toast("Admins only.");
@@ -3350,7 +3402,7 @@
           : "";
         if (u) return modal(t("account"), `<div class="acct-head">${u.photo ? `<img class="acct-ava" src="${esc(u.photo)}" width="48" height="48" loading="lazy" decoding="async" alt="">` : `<div class="acct-ava">${esc((u.name || "?")[0].toUpperCase())}</div>`}<div><b>${esc(u.name)}</b><div class="muted">${esc(u.email)}</div></div></div>
           <div class="uid-box"><span style="flex:1"><b>UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>
-          <p class="muted" style="font-size:13px">EngMajor status: <b>${canEngMajor() ? "Unlocked" : Cloud.accessReq?.status === "pending" ? "Pending approval" : "Locked"}</b></p>
+          <p class="muted" style="font-size:13px">EngMajor status: <b>${canEngMajor() ? "Unlocked" : Cloud.accessReq?.status === "pending" ? "Pending approval" : Cloud.accessReq?.status === "rejected" ? "Not approved" : "Locked"}</b></p>
           ${engPromo}
           <div class="row"><button class="btn primary" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn tonal" href="${routeHash("admin")}" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>
           ${privacyBox}`);
@@ -3360,10 +3412,31 @@
           ${privacyBox}`);
       };
 
+      function accessStatusHtml() {
+        const req = Cloud.accessReq, st = canEngMajor() ? "approved" : req?.status;
+        const msg = st === "approved" ? "Approved. English Majorship is unlocked."
+          : st === "pending" ? `Request submitted (Ref: ${esc(req.ref)}). Waiting for admin approval.`
+          : st === "rejected" ? "Your request was not approved. Check your reference number, then submit it again."
+          : "";
+        return `${msg ? `<div class="notice" role="status">${ico(st === "approved" ? "unlock" : "clock", "sm")}<span>${msg}</span></div>` : ""}<div class="row m0"><button type="button" class="btn sm tonal" data-act="checkaccess">Check Approval Status</button></div>`;
+      }
+      A.checkaccess = async (el) => {
+        if (!navigator.onLine) return toast(t("now_offline"));
+        if (!Cloud.uid || !Cloud.fb) return toast("Please sign in first.");
+        el.disabled = true;
+        await Cloud.refreshAccess();
+        el.disabled = false;
+        if (!Cloud.uid) return; // blocked accounts are signed out by refreshAccess
+        if (Cloud.accessCheckFailed) return toast("Could not check your status. Please try again.");
+        refreshChrome();
+        A.payqr();
+        const st = Cloud.accessReq?.status;
+        toast(canEngMajor() ? "Approved. English Majorship is unlocked." : st === "pending" ? "Still waiting for admin approval." : st === "rejected" ? "Your request was not approved." : "No active approval found.");
+      };
       A.payqr = () => {
         const reqHtml = Cloud.uid
           ? `<div class="uid-box"><span style="flex:1"><b>Your UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>
-             ${Cloud.accessReq?.status === "pending" ? `<div class="notice">${ico("clock", "sm")}<span>Request submitted (Ref: ${esc(Cloud.accessReq.ref)}). Waiting for admin approval.</span></div>` : `<form class="acct-box" data-submit="submitpay"><h4>Submit Payment Reference</h4><div class="grid2"><label>Method<select id="payMethod"><option>GCash</option><option>Bank Transfer</option></select></label><label>Reference No.<input id="payRef" type="text" required maxlength="60" placeholder="e.g. 1234 5678 9012"></label></div><label class="check mt8"><input type="checkbox" required><span>I agree to the Terms of Service, Privacy Policy (RA 10173), and Refund Policy.</span></label><button class="btn primary sm mt8" type="submit">Submit for Approval</button></form>`}`
+             ${accessStatusHtml()}${canEngMajor() || Cloud.accessReq?.status === "pending" ? "" : `<form class="acct-box" data-submit="submitpay"><h4>Submit Payment Reference</h4><div class="grid2"><label>Method<select id="payMethod"><option>GCash</option><option>Bank Transfer</option></select></label><label>Reference No.<input id="payRef" type="text" required maxlength="60" placeholder="e.g. 1234 5678 9012"></label></div><label class="check mt8"><input type="checkbox" required><span>I agree to the Terms of Service, Privacy Policy (RA 10173), and Refund Policy.</span></label><button class="btn primary sm mt8" type="submit">Submit for Approval</button></form>`}`
           : `<button class="acct-gbtn" data-act="signin">${GOOGLE_G}<span>Sign in with Google first</span></button>`;
         modal("Unlock EngMajor (₱50)", `<p class="muted">1. Sign in with Google · 2. Pay ₱50 via GCash/Bank QR · 3. Submit your reference number below (or email receipt + UID to <b>john.sicad.dela.cruz@gmail.com</b>).</p>
           <div class="row m0" style="justify-content:center;margin-bottom:8px"><button type="button" class="btn sm tonal" data-act="engpreview">${ico("drills", "sm")} Try 10-Item Free Preview First</button></div>
@@ -3523,7 +3596,7 @@
       }
       function markChatSeen() { lsSet(CHAT_SEEN_KEY, Date.now()); renderChatBadge(0); }
       async function initChatBadgeWatcher() {
-        if (chatBadgeUnsub) return;
+        if (chatBadgeUnsub || !navigator.onLine) return;
         const fb = Cloud.fb || (CFG.firebase?.apiKey ? await Cloud.init() : null);
         if (!fb) return;
         const { F, db } = fb;
@@ -3703,8 +3776,15 @@
       });
 
       window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; chrome(); });
-      window.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (S.mock) mSave(); Cloud.flush(); } });
-      window.addEventListener("beforeunload", (e) => { if (S.mock && !S.mock.paused) { mSave(); e.preventDefault(); e.returnValue = ""; } });
+      window.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (S.mock && !S.mock.paused) S.mock.left = mLeft(); Cloud.flush(); } });
+      window.addEventListener("beforeunload", (e) => { if (S.mock && !S.mock.paused) { S.mock.left = mLeft(); e.preventDefault(); e.returnValue = ""; } });
+      window.addEventListener("offline", () => { Cloud.setStatus("off"); toast(t("now_offline")); });
+      window.addEventListener("online", () => {
+        if (!Cloud.fb) return Cloud.autoInit();
+        const u = Cloud.fb.auth.currentUser;
+        if (u && Cloud.hydrateFailed) return Cloud.onUser(u);
+        Cloud.setStatus(u ? "ok" : "idle"); Cloud.flush();
+      });
       window.addEventListener("storage", (e) => { if (e.key === "let_theme") applyTheme(lsGet("let_theme", null)); });
       window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (!lsGet("let_theme", null)) applyTheme(null); });
 
@@ -4151,8 +4231,8 @@
         window.addEventListener("scroll", onWinScroll, { passive: true });
         if (topBtn) topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
         window.addEventListener("hashchange", () => { setMenu(false); route(); onWinScroll(); });
-        window.addEventListener("error", (ev) => { Cloud.logError(ev?.message || "Script error"); });
-        window.addEventListener("unhandledrejection", (ev) => { Cloud.logError(ev?.reason?.message || String(ev?.reason || "Unhandled promise rejection")); });
+        window.addEventListener("error", (ev) => { if (!/-extension:/.test(ev?.filename || "")) Cloud.logError(ev?.message || "Script error"); });
+        window.addEventListener("unhandledrejection", (ev) => { if (!/-extension:/.test(ev?.reason?.stack || "")) Cloud.logError(ev?.reason?.message || String(ev?.reason || "Unhandled promise rejection")); });
         const DRAFT_IDS = new Set(["chatInp", "repNote", "payRef", "chalGroup", "annInp"]);
         document.addEventListener("input", (ev) => {
           const el = ev.target;
