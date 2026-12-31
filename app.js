@@ -1158,11 +1158,11 @@
         if (s.cat === "EngMajor" && !canEngMajor()) return `<section class="card"><b>English Majorship is locked</b><p class="muted">Sign in with Google + ₱50 admin approval.</p><button class="btn sm primary" data-act="payqr">${ico("lock", "sm")} Unlock EngMajor</button></section>`;
         const tp = renderTopicChips(mode);
         return `<section class="card step-c prog-fade">
-          <div class="step-head-row">
+          <div class="step-center">
             <h3 class="step-h"><b>Step 2</b> Topics <small class="muted" id="tpCnt">(${tp.count} · A–Z)</small></h3>
+            <p class="muted m0" style="font-size:12.5px">Choose one or more topics to include in your session.</p>
             <div class="step-actions"><button type="button" class="btn sm" data-act="tpall" data-mode="${mode}">${t("select_all")}</button><button type="button" class="btn sm" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div>
           </div>
-          <p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Choose one or more topics to include in your session.</p>
           ${tp.total ? `<input type="search" class="subtopic-search" data-tpsearch="${mode}" value="${esc(s.tpQuery || "")}" placeholder="Search topics (A–Z)…" autocomplete="off">` : ""}
           <div id="tpPickList" class="chips pick sub-scroll snap-y" data-pscroll="tpSlider">${tp.html}</div>
           ${tp.capped ? `<div class="center" style="padding:4px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:tp">${tp.expanded ? "Show fewer topics" : `Show all ${tp.count} topics`}</button></div>` : ""}
@@ -1175,11 +1175,12 @@
         const sub = renderSubtopicChips(mode);
         if (!sub.activeCount) return "";
         return `<section class="card step-c prog-fade">
-          <div class="step-head-row">
-            <h3 class="step-h"><b>Step 3</b> Subtopics <small class="muted" id="subCnt">(${sub.count} · A–Z)</small></h3>
+          <div class="step-center">
+            <h3 class="step-h"><b>Step 3</b> Subtopics</h3>
+            <p class="muted m0" style="font-size:12.5px">Fine-tune which subtopics appear under your selected topics.</p>
+            <div class="sub-cnt" id="subCnt">(${sub.count} · A–Z)</div>
             <div class="step-actions"><button type="button" class="btn sm" data-act="suball" data-mode="${mode}">${t("select_all")}</button><button type="button" class="btn sm" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>
           </div>
-          <p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Fine-tune which subtopics appear under your selected topics.</p>
           <input type="search" class="subtopic-search" data-subsearch="${mode}" value="${esc(s.subQuery || "")}" placeholder="Search subtopics (A–Z)…" autocomplete="off">
           <div id="subPickList" class="chips pick sub-scroll snap-y" data-pscroll="subSlider">${sub.html}</div>
           ${sub.capped ? `<div class="center" style="padding:4px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:sub">${sub.expanded ? "Show fewer subtopics" : `Show all ${sub.count} subtopics`}</button></div>` : ""}
@@ -1478,14 +1479,15 @@
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
-            wizBody = `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> ${t("category")} &amp; Scope</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">${rnd_ ? "Pick your LET category. Random pulls from all topics &amp; subtopics." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p>${pills("practice", true)}<div class="wiz-divider"></div>${modeSeg("practice")}</section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="practice" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Pace" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>`;
+            wizBody = `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> ${t("category")} &amp; Scope</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Pick your LET category and whether to drill random or specific topics.</p>${pills("practice", true)}<div class="wiz-divider"></div>${modeSeg("practice")}</section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="practice" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Pace" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>
+            <p class="wiz-note prog-fade">${rnd_ ? "Randomly pulls from all topics &amp; subtopics in this category." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p>`;
           } else if (pg === 2) {
             wizBody = `${topicStepCard("practice")}
             <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="practice" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics ${ico("arrowRight", "sm")}</button></div>`;
           } else {
             wizBody = `${rnd_ ? "" : subtopicStepCard("practice")}
-            <section class="card prog-fade"><h3 class="step-h">Cognitive Level &amp; Pace</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Filter cognitive demand, pick session length, and shuffle options.</p>${lvPills("practice")}<div class="wiz-divider"></div>${itemPaceControl("practice", availMax || 300)}<div class="wiz-divider"></div>${shuffleOptCheck("practice")}</section>
+            <section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "3:"} Cognitive Level &amp; Pace</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Filter cognitive demand, set session length, and shuffle answer choices.</p>${lvPills("practice")}<div class="wiz-divider"></div>${itemPaceControl("practice", availMax || 300)}<div class="wiz-divider"></div>${shuffleOptCheck("practice")}</section>
             <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
           }
         }
@@ -1513,14 +1515,15 @@
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
-            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")} &amp; Scope</h3>${pills("drills", true)}<div class="wiz-divider"></div>${modeSeg("drills")}<p class="muted center m0" style="font-size:12.5px;margin-top:8px">${rnd_ ? "Randomly pulls from all topics &amp; subtopics in this category." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p></section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="drills" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Start" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>`;
+            wizBody = `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> ${t("category")} &amp; Scope</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Pick your LET category and whether to drill random or specific topics.</p>${pills("drills", true)}<div class="wiz-divider"></div>${modeSeg("drills")}</section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="drills" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Start" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>
+            <p class="wiz-note prog-fade">${rnd_ ? "Randomly pulls from all topics &amp; subtopics in this category." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p>`;
           } else if (pg === 2) {
             wizBody = `${topicStepCard("drills")}
             <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="drills" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="drills" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Level ${ico("arrowRight", "sm")}</button></div>`;
           } else {
             wizBody = `${rnd_ ? "" : subtopicStepCard("drills")}
-            <section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "3:"} Cognitive Level &amp; Pace</h3>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}> ${t("survival_mode")}</label>${shuffleOptCheck("drills")}</section>
+            <section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "3:"} Cognitive Level &amp; Pace</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Set cognitive level, item count, countdown timer, and optional survival mode.</p>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><div class="check-2col"><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}><span>${t("survival_mode")}</span></label>${shuffleOptCheck("drills")}</div></section>
             <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="drills" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
           }
         }

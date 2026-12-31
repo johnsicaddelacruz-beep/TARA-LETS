@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>/* Student View allowed directly; parent Admin Studio unlocks admin controls */
+  (function(){var p=window.parent,ok=false;try{ok=p!==window&&!!p.TARA_ADMIN&&p.TARA_ADMIN()}catch(e){}window.__TARA_PARENT_ADMIN=ok;if(ok){addEventListener("DOMContentLoaded",function(){var row=document.querySelector("header .row");if(row){var b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Close";b.onclick=function(){p.TARA_CLOSE_PPT&&p.TARA_CLOSE_PPT()};row.appendChild(b)}});}})();
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TARA-LETS! Mnemonic Maker</title>
+  <style>
+    :root {
+      --bg: #0A1128;
+      --card: #121C3A;
+      --soft: #19264D;
+      --border: #28396B;
+      --text: #F1F4FF;
+      --muted: #A3B1D6;
+      --gold: #FACC15;
+      --gold-hover: #FDE047;
+      --ink: #0D1631;
+      --danger: #F87171;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100svh; display: flex; flex-direction: column;
+      font-family: Inter, "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 14px; -webkit-font-smoothing: antialiased;
+    }
+    .stripe { height: 4px; background: var(--gold); }
+    .mono { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(18, 28, 58, 0.96); border-bottom: 1px solid var(--border); padding: 12px 16px;
+    }
+    .head-in {
+      max-width: 1140px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-tag {
+      background: var(--gold); color: var(--ink); font-weight: 900; font-size: 12.5px;
+      padding: 5px 10px; border-radius: 7px; letter-spacing: 0.02em;
+    }
+    h1 { margin: 0; font-size: 15.5px; font-weight: 800; }
+    .count-pill {
+      font-size: 12px; color: var(--muted); background: var(--soft);
+      padding: 3px 9px; border-radius: 999px;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: 12.5px; color: var(--text); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 9px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--soft); cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--gold); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--gold); outline-offset: 2px;
+    }
+    .btn-gold { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 800; }
+    .btn-gold:hover:not(:disabled) { background: var(--gold-hover); border-color: var(--gold-hover); }
+    .btn-danger { background: transparent; color: var(--danger); }
+    .btn-ghost { background: transparent; color: var(--muted); }
+
+    .seg { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border); }
+    .seg button {
+      border: 0; background: transparent; color: var(--text);
+      padding: 6px 12px; border-radius: 7px; font-weight: 700; cursor: pointer;
+    }
+    .pill-active { background: var(--gold) !important; color: var(--ink) !important; border-color: var(--gold) !important; font-weight: 800 !important; }
+
+    main {
+      flex: 1; max-width: 1140px; width: 100%; margin: 0 auto; padding: 18px 16px;
+      display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .sidebar { display: flex; flex-direction: column; max-height: calc(100svh - 104px); position: sticky; top: 76px; }
+    @media (max-width: 900px) { .sidebar { position: static; max-height: 280px; } }
+    .side-head { padding: 12px; border-bottom: 1px solid var(--border); }
+    .field {
+      width: 100%; padding: 7px 10px; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    }
+    .deck-list { margin: 0; padding: 8px; list-style: none; overflow-y: auto; flex: 1; display: grid; gap: 4px; align-content: start; }
+    .deck-btn {
+      width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid transparent; background: transparent; cursor: pointer;
+    }
+    .deck-btn:hover { background: var(--soft); }
+    .deck-btn[aria-current="true"] { background: rgba(250, 204, 21, 0.14); border-color: var(--gold); }
+    .deck-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .deck-mnem { font-weight: 800; color: var(--gold); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .deck-num { font-size: 11px; color: var(--muted); }
+    .deck-title { font-size: 12px; color: var(--text); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .bar {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .sub-bar { background: var(--bg); padding: 9px 16px; }
+    .foot-bar { border-bottom: 0; border-top: 1px solid var(--border); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .stage {
+      padding: 20px; display: flex; align-items: center; justify-content: center;
+      background-image: radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    #slideCanvas {
+      max-width: 100%; max-height: 520px; width: auto; height: auto;
+      border-radius: 10px; border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(5, 10, 30, 0.55);
+    }
+
+    dialog {
+      background-color: #121C3A; background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 16px; padding: 0; margin: auto; width: min(640px, calc(100vw - 24px));
+      max-height: calc(100svh - 32px); overflow: hidden;
+      box-shadow: 0 24px 64px rgba(5, 10, 26, 0.6);
+    }
+    dialog::backdrop { background: rgba(5, 10, 26, 0.72); backdrop-filter: blur(4px); }
+    .dlg-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .dlg-head h2 { margin: 0; font-size: 14.5px; font-weight: 800; }
+    .dlg-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .dlg-body { padding: 16px; overflow-y: auto; max-height: 75svh; display: grid; gap: 12px; }
+    .prompt-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+      font-size: 12px; color: var(--muted);
+    }
+    .tsv-area {
+      width: 100%; padding: 10px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+    .span-2 { grid-column: 1 / -1; }
+    .f-lbl { display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .chk-lbl { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
+    .chk-lbl input { accent-color: var(--gold); }
+    .dlg-foot {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 10px; border-top: 1px solid var(--border);
+    }
+
+    #printContainer { display: none; }
+    @media print {
+      body > *:not(#printContainer) { display: none !important; }
+      #printContainer { display: block !important; margin: 0; padding: 0; }
+      #printContainer img { display: block; width: 100%; height: auto; page-break-after: always; break-after: page; }
+      #printContainer img:last-child { page-break-after: auto; break-after: auto; }
+      @page { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="printContainer" aria-hidden="true"></div>
+  <div class="stripe" aria-hidden="true"></div>
+
+  <header>
+    <div class="head-in">
+      <div class="brand">
+        <span class="brand-tag">TARA-LETS!</span>
+        <h1>Mnemonic Maker</h1>
+        <span id="deckCountPill" class="count-pill mono">74 cards</span>
+      </div>
+      <div class="row">
+        <button type="button" id="btnOpenTsv" class="btn btn-gold" data-admin="1">+ Paste TSV</button>
+        <button type="button" id="btnOpenOptions" class="btn" data-admin="1">Options</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <aside class="panel sidebar">
+      <div class="side-head">
+        <search>
+          <label for="searchInput" class="sr-only">Search cards</label>
+          <input id="searchInput" class="field" type="search" placeholder="Search cards..." />
+        </search>
+      </div>
+      <ul id="deckList" class="deck-list" aria-label="Mnemonic cards"></ul>
+    </aside>
+
+    <section class="panel">
+      <div class="bar">
+        <div class="seg" role="group" aria-label="Layout mode">
+          <button type="button" id="modeSingle" aria-pressed="true" class="pill-active">Single Slide</button>
+          <button type="button" id="modeGrid" aria-pressed="false">Bond Paper</button>
+        </div>
+
+        <div class="row" role="group" aria-label="Color theme">
+          <button type="button" data-theme="navy" aria-pressed="true" class="btn theme-pill pill-active">Navy Gold</button>
+          <button type="button" data-theme="minimal" aria-pressed="false" class="btn theme-pill">Minimal Print</button>
+          <button type="button" data-theme="bw" aria-pressed="false" class="btn theme-pill">B&amp;W</button>
+        </div>
+      </div>
+
+      <div class="bar sub-bar">
+        <div id="singleBar" class="row">
+          <span style="font-size:12px;color:var(--muted);">Size:</span>
+          <select id="aspectSelect" aria-label="Slide size" class="field" style="width:auto;">
+            <option value="4:3" selected>4:3 Slide</option>
+            <option value="4:5">4:5 FB / IG Post</option>
+            <option value="16:9">16:9 Widescreen</option>
+            <option value="1:1">1:1 Square</option>
+          </select>
+        </div>
+
+        <div id="gridBar" class="row hidden">
+          <select id="bondSizeSelect" aria-label="Bond paper size" class="field" style="width:auto;">
+            <option value="short" selected>Short (8.5×11")</option>
+            <option value="a4">A4</option>
+            <option value="long">Long (8.5×13")</option>
+          </select>
+          <select id="bondGridSelect" aria-label="Cards per page" class="field" style="width:auto;">
+            <option value="2x3" selected>6 per page (2×3)</option>
+            <option value="2x4">8 per page (2×4)</option>
+            <option value="2x2">4 per page (2×2)</option>
+            <option value="3x3">9 per page (3×3)</option>
+            <option value="1x2">2 per page (1×2)</option>
+          </select>
+          <select id="bondOrientSelect" aria-label="Page orientation" class="field" style="width:auto;">
+            <option value="portrait" selected>Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <button type="button" id="btnQuizMe" class="btn" aria-pressed="false">Quiz Me</button>
+          <button type="button" id="btnReveal" class="btn btn-gold hidden">Reveal</button>
+          <button type="button" id="btnPrev" class="btn" aria-label="Previous" style="padding:6px 11px;">‹</button>
+          <span id="slideCounter" class="mono" style="font-weight:800;font-size:12.5px;padding:0 4px;">01 / 74</span>
+          <button type="button" id="btnNext" class="btn" aria-label="Next" style="padding:6px 11px;">›</button>
+        </div>
+      </div>
+
+      <div class="stage">
+        <canvas id="slideCanvas" width="1600" height="1200" aria-label="Mnemonic preview"></canvas>
+      </div>
+
+      <div class="bar foot-bar">
+        <div class="row">
+          <button type="button" id="btnDownloadPng" class="btn btn-gold" data-admin="1"><span id="pngBtnLabel">Download PNG</span></button>
+          <button type="button" id="btnDownloadZip" class="btn" data-admin="1"><span id="zipBtnLabel">Download All (.zip)</span></button>
+          <button type="button" id="btnPrintSheets" class="btn hidden">Print / PDF</button>
+        </div>
+        <div class="row">
+          <button type="button" id="btnEditCard" class="btn" data-admin="1">Edit Card</button>
+          <span id="statusMsg" style="font-size:12px;color:var(--muted);" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: Paste TSV & Copy AI Prompt -->
+  <dialog id="tsvDialog" closedby="any" aria-labelledby="tsvDialogTitle">
+    <div class="dlg-head">
+      <div>
+        <h2 id="tsvDialogTitle">Create from TSV</h2>
+        <p class="dlg-sub">Step 1: Copy AI Prompt → Step 2: Paste the TSV result below</p>
+      </div>
+      <form method="dialog"><button type="submit" class="btn" aria-label="Close" style="padding:5px 10px;">✕</button></form>
+    </div>
+    <div class="dlg-body">
+      <div class="prompt-banner">
+        <span>Need TSV text from ChatGPT, Gemini, or Claude?</span>
+        <button type="button" id="btnCopyPrompt" class="btn btn-gold">Copy AI Prompt</button>
+      </div>
+      <label class="f-lbl">
+        <span>Paste TSV here (7 columns: SUB · CHAPTER · TITLE · MNEMONIC · EXPANSION · DESCRIPTION · CUE)</span>
+        <textarea id="tsvInput" class="tsv-area" rows="8" spellcheck="false" placeholder="SUB&#9;CHAPTER&#9;TITLE&#9;MNEMONIC&#9;EXPANSION&#9;DESCRIPTION&#9;CUE&#10;1.4&#9;KABANATA 1 • WIKA&#9;EBOLUSYON NG WIKA&#9;Ta-Pi-Fi&#9;**Ta**galog (1937) – **Pi**lipino (1959) – **Fi**lipino (1987)&#9;Ang tatlong opisyal na pangalan ng pambansang wika ng Pilipinas.&#9;EO 134 (1937) → DO 7 (1959) → 1987 Konstitusyon."></textarea>
+      </label>
+      <div class="dlg-foot">
+        <div class="row">
+          <button type="button" id="btnLoadTsv" class="btn btn-gold">Load TSV (Replace)</button>
+          <button type="button" id="btnAppendTsv" class="btn">Add to Deck</button>
+        </div>
+        <div class="row">
+          <button type="button" id="btnCopyDeckTsv" class="btn btn-ghost">Copy TSV</button>
+          <button type="button" id="btnDownloadTsv" class="btn">Save .tsv for tara-lets.online</button>
+        </div>
+      </div>
+      <p id="tsvMsg" style="margin:0;font-size:12px;color:var(--muted);" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: Edit Selected Card -->
+  <dialog id="editDialog" closedby="any" aria-labelledby="editDialogTitle">
+    <div class="dlg-head">
+      <h2 id="editDialogTitle">Edit Card</h2>
+      <form method="dialog"><button type="submit" class="btn" aria-label="Close" style="padding:5px 10px;">✕</button></form>
+    </div>
+    <div class="dlg-body grid-2">
+      <label class="f-lbl">Subtopic #<input id="editSubtopic" class="field" type="text" /></label>
+      <label class="f-lbl">Chapter Pill<input id="editChapter" class="field" type="text" /></label>
+      <label class="f-lbl">Topic Header<input id="editTitle" class="field" type="text" /></label>
+      <label class="f-lbl">Big Mnemonic<input id="editMnemonic" class="field" type="text" style="font-weight:800;color:var(--gold);" /></label>
+      <label class="f-lbl span-2">Expansion (wrap matching letters in **bold**)<textarea id="editExpansion" class="field" rows="2"></textarea></label>
+      <label class="f-lbl span-2">Description (What it is)<input id="editDesc" class="field" type="text" /></label>
+      <label class="f-lbl span-2">Sir JC Tip (Exam Cue)<input id="editCue" class="field" type="text" /></label>
+      <div class="dlg-foot span-2">
+        <div class="row">
+          <button type="button" id="btnAddCard" class="btn">+ New Card</button>
+          <button type="button" id="btnDeleteCard" class="btn btn-danger">Delete</button>
+        </div>
+        <form method="dialog"><button type="submit" class="btn btn-gold">Done</button></form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 3: Brand & Print Options -->
+  <dialog id="optionsDialog" closedby="any" aria-labelledby="optionsDialogTitle">
+    <div class="dlg-head">
+      <h2 id="optionsDialogTitle">Brand &amp; Print Options</h2>
+      <form method="dialog"><button type="submit" class="btn" aria-label="Close" style="padding:5px 10px;">✕</button></form>
+    </div>
+    <div class="dlg-body">
+      <div class="grid-2">
+        <label class="chk-lbl"><input id="toggleDesc" type="checkbox" checked /><span>Show Description</span></label>
+        <label class="chk-lbl"><input id="toggleWatermark" type="checkbox" checked /><span>Show Watermark</span></label>
+        <label class="chk-lbl"><input id="toggleGrid" type="checkbox" checked /><span>Dot Grid Background</span></label>
+        <label class="chk-lbl"><input id="toggleSubtopic" type="checkbox" checked /><span>Show Subtopic #</span></label>
+        <label class="chk-lbl"><input id="toggleCounter" type="checkbox" checked /><span>Show Slide Counter</span></label>
+        <label class="chk-lbl"><input id="toggleCutLines" type="checkbox" checked /><span>Bond Paper Cut Lines</span></label>
+        <label class="chk-lbl span-2"><input id="toggleSheetHeader" type="checkbox" checked /><span>Bond Paper Sheet Header &amp; Page Number</span></label>
+      </div>
+      <div class="grid-2" style="padding-top:8px;border-top:1px solid var(--border);">
+        <label class="f-lbl">Brand Badge<input id="brandBadgeInput" class="field" type="text" value="TARA-LETS!" /></label>
+        <label class="f-lbl">Footer Label<input id="brandFooterRightInput" class="field" type="text" value="GENED FILIPINO • BY SIR JC" /></label>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" id="btnResetDeck" class="btn">Reset Default 74 Cards</button>
+        <form method="dialog"><button type="submit" class="btn btn-gold">Done</button></form>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const AI_PROMPT_TEMPLATE = `You are a Philippine LET Board Exam Mnemonics Maker for TARA-LETS! (By Sir JC).
+
+TASK:
+Analyze the syllabus / outline / notes I paste below and extract ONLY genuinely buildable, high-yield mnemonics (lists, sequences, classifications, models, laws, contrast pairs). Skip essay-only or generic practice/drill subtopics.
+
+OUTPUT FORMAT (STRICT TSV — TAB-SEPARATED VALUES ONLY):
+Return a single fenced \`\`\`tsv code block with EXACTLY 7 tab-separated columns and a header row:
+SUB	CHAPTER	TITLE	MNEMONIC	EXPANSION	DESCRIPTION	CUE
+
+STRICT RULES:
+1. Use a REAL TAB character between the 7 columns. Never use extra tabs or line breaks inside a cell.
+2. SUB: Short subtopic number or tag (e.g., 1.4, 3.8, U2.1).
+3. CHAPTER: Short uppercase pill label with bullet (e.g., KABANATA 1 • KASAYSAYAN NG WIKA).
+4. TITLE: Clear uppercase topic header (3–7 words, e.g., EBOLUSYON NG WIKANG PAMBANSA).
+5. MNEMONIC: Short, catchy, pronounceable acronym, syllable hook, or crisp contrast cue (e.g., Ta-Pi-Fi, CHOP-PICK, SPEAK, 3 = DPA · 5 = CYBER). Every letter/syllable MUST match EXPANSION 1-to-1 with zero forced or mismatched letters.
+6. EXPANSION: Full breakdown separated by " – " (en-dash) or " · " (middle dot). Wrap the EXACT matching letters or syllables in **double asterisks** so our builder highlights them (e.g., **Ta**galog (1937) – **Pi**lipino (1959) – **Fi**lipino (1987)).
+7. DESCRIPTION: One clear, plain sentence (10–20 words) explaining WHAT the concept actually is (the core meaning/definition so students understand the topic, not just memorize letters).
+8. CUE: One short, punchy exam shortcut or board-exam trick (max 15 words) to avoid confusion during the test.
+9. Output ONLY the \`\`\`tsv code block — no intro text, no markdown pipe tables (|), no extra commentary.
+
+EXAMPLE ROWS:
+SUB	CHAPTER	TITLE	MNEMONIC	EXPANSION	DESCRIPTION	CUE
+1.4	KABANATA 1 • KASAYSAYAN NG WIKA	EBOLUSYON NG WIKANG PAMBANSA	Ta-Pi-Fi	**Ta**galog (1937) – **Pi**lipino (1959) – **Fi**lipino (1987)	Ang tatlong opisyal na pangalan ng pambansang wika ng Pilipinas sa magkakasunod na yugto ng kasaysayan.	EO 134 (1937) → DO 7 (1959) → 1987 Konstitusyon.
+14.6	KABANATA 14 • RETORIKA & TAYUTAY	KOHESYONG GRAMATIKAL	SPEAK	**S**ubstitusyon – **P**ang-ugnay – **E**lipsis – **A**napora – **K**atapora	Mga paraang gramatikal na nag-uugnay ng mga salita upang maiwasan ang paulit-ulit na pangngalan sa teksto.	ANA = nauuna ang pangngalan; KATA = nahuhuli ang pangngalan.
+
+HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
+[PASTE YOUR SYLLABUS / TOPICS / NOTES HERE]`;
+
+    const INITIAL_DECK = [
+      { sub: "1.2", chapter: "KABANATA 1 • KASAYSAYAN NG WIKA", title: "PANAHON NG KASAYSAYAN NG WIKA", mnemonic: "KaKa-AH", expansion: "**Ka**tutubo – **Ka**stila – **A**merikano – **H**apon", desc: "Ang apat na pangunahing yugto ng pag-unlad ng wika at panitikan sa kasaysayan ng Pilipinas.", cue: "Mula Baybayin (Katutubo) hanggang Gintong Panahon ng Panitikan (Hapon)." },
+      { sub: "1.4", chapter: "KABANATA 1 • KASAYSAYAN NG WIKA", title: "EBOLUSYON NG WIKANG PAMBANSA", mnemonic: "Ta-Pi-Fi", expansion: "**Ta**galog (1937) – **Pi**lipino (1959) – **Fi**lipino (1987)", desc: "Ang tatlong opisyal na pangalan ng pambansang wika ng Pilipinas sa bawat makasaysayang yugto.", cue: "EO 134 (1937) → DO 7 (1959) → 1987 Konstitusyon." },
+      { sub: "1.5", chapter: "KABANATA 1 • KASAYSAYAN NG WIKA", title: "AHENSYA NG WIKANG PAMBANSA", mnemonic: "Su-Li-K", expansion: "**Su**rian (CA 184) – **Li**nangan (EO 117) – **K**omisyon (RA 7104)", desc: "Mga ahensya ng pamahalaan na nangasiwa sa pagpapaunlad at pagpapalaganap ng wikang pambansa.", cue: "Sunod-sunod na pagbabago ng ahensya: SWP → LWP → KWF." },
+      { sub: "1.6", chapter: "KABANATA 1 • KASAYSAYAN NG WIKA", title: "TUNGKULIN NG WIKA (HALLIDAY)", mnemonic: "4I – PRH", expansion: "**I**nstrumental – **I**nteraksyonal – **I**mahinatibo – **I**mpormatibo · **P**ersonal – **R**egulatoryo – **H**euristiko", desc: "Pitong gamit ng wika sa lipunan at araw-araw na pakikipag-ugnayan ayon kay M.A.K. Halliday.", cue: "Tandaan ang 4 na 'I' + P-R-H upang walang makaligtaan." },
+      { sub: "1.6", chapter: "KABANATA 1 • KASAYSAYAN NG WIKA", title: "TUNGKULIN NG WIKA (JAKOBSON)", mnemonic: "PERC-PM", expansion: "**P**oetic – **E**motive – **R**eferential – **C**onative – **P**hatic – **M**etalingual", desc: "Anim na tungkulin ng wika na nakabatay sa elemento ng komunikasyon ayon kay Roman Jakobson.", cue: "Emotive = damdamin; Conative = panghihikayat; Phatic = pagsisimula ng usapan." },
+      { sub: "1.7", chapter: "KABANATA 1 • KASAYSAYAN NG WIKA", title: "KATAYUAN NG WIKANG FILIPINO", mnemonic: "POP", expansion: "**P**ambansa – **O**pisyal – **P**anturo", desc: "Tatlong legal na papel ng wikang Filipino sa bansa, pamahalaan, at edukasyon.", cue: "Nakatakda sa 1987 Konstitusyon, Artikulo XIV, Seksyon 6–7." },
+      { sub: "2.1", chapter: "KABANATA 2 • KONSEPTONG PANGWIKA", title: "BILANG NG WIKANG GINAGAMIT", mnemonic: "MBM", expansion: "**M**onolingguwalismo (1) – **B**ilingguwalismo (2) – **M**ultilingguwalismo (3+)", desc: "Pag-uuri ng kakayahan o patakarang pangwika batay sa dami ng wikang ginagamit.", cue: "Mono = isa, Bi = dalawa, Multi = tatlo o higit pa." },
+      { sub: "2.3", chapter: "KABANATA 2 • KONSEPTONG PANGWIKA", title: "BARAYTI NG WIKA", mnemonic: "DISPERCE", expansion: "**D**ayalek – **I**dyolek – **S**osyolek – **P**idgin – **E**tnolek – **R**egister – **C**reole – **E**kolek", desc: "Walong pagkakaiba-iba ng wika bunsod ng lugar, indibidwal, pangkat, tahanan, at propesyon.", cue: "Idyolek = sariling tatak; Ekolek = wika sa bahay; Pidgin → Creole = nagkaroon ng native speaker." },
+      { sub: "2.4", chapter: "KABANATA 2 • KONSEPTONG PANGWIKA", title: "ANTAS NG WIKA (MATAAS → MABABA)", mnemonic: "PaPa – LaKoBa", expansion: "**Pa**mpanitikan – **Pa**mbansa · **La**lawiganin – **Ko**lokyal – **Ba**lbal", desc: "Limang antas ng pormalidad ng wikang ginagamit mula sa akdang pampanitikan hanggang salitang kalye.", cue: "Pinakamataas ang Pampanitikan (Pormal); pinakamababa ang Balbal (Impormal)." },
+      { sub: "2.6", chapter: "KABANATA 2 • KONSEPTONG PANGWIKA", title: "DIMENSYON NG REHISTRO NG WIKA", mnemonic: "LPT", expansion: "**L**arangan (Field) – **P**araan (Mode) – **T**enor (Tenor)", desc: "Tatlong salik na nagtatakda kung anong estilo o rehistro ng wika ang gagamitin sa sitwasyon.", cue: "Larangan = paksa; Paraan = pasalita/pasulat; Tenor = relasyon ng nag-uusap." },
+      { sub: "3.1", chapter: "KABANATA 3 • KOMUNIKASYON", title: "ELEMENTO NG KOMUNIKASYON", mnemonic: "SMCR-FN", expansion: "**S**ender – **M**essage – **C**hannel – **R**eceiver – **F**eedback – **N**oise", desc: "Anim na pangunahing sangkap na bumubuo sa proseso ng paghahatid at pag-unawa ng mensahe.", cue: "Nagpapadala, Mensahe, Tsanel, Tagatanggap, Pidbak, at Ingay." },
+      { sub: "3.2", chapter: "KABANATA 3 • KOMUNIKASYON", title: "URI NG MODELO NG KOMUNIKASYON", mnemonic: "LIT", expansion: "**L**inear (Aristotle, Shannon-Weaver, Berlo) – **I**nteraktibo (Schramm) – **T**ransaksyonal (Dance, Barnlund)", desc: "Tatlong pangunahing kategorya ng mga modelo kung paano dumadaloy ang komunikasyon.", cue: "Isahan (L), may balik-tugon (I), at sabayang palitan ng mensahe (T)." },
+      { sub: "3.4", chapter: "KABANATA 3 • KOMUNIKASYON", title: "ANYO NG DI-VERBAL NA KOMUNIKASYON", mnemonic: "CHOP-PICK", expansion: "**C**hronemics – **H**aptics – **O**culesics – **P**roxemics – **P**aralanguage – **I**conics – **C**olorics – **K**inesics", desc: "Walong paraan ng pagpapahayag ng kahulugan nang hindi gumagamit ng pasalitang salita.", cue: "Oras (C), haplos (H), mata (O), espasyo (P), tono (P), simbolo (I), kulay (C), galaw (K)." },
+      { sub: "3.5", chapter: "KABANATA 3 • KOMUNIKASYON", title: "ANTAS NG KOMUNIKASYON", mnemonic: "3I – 2P – O", expansion: "**I**ntrapersonal – **I**nterpersonal – **I**nterkultural · **P**ampubliko – **P**angmasa · **O**rganisasyonal", desc: "Anim na antas ng pakikipagtalastasan batay sa bilang ng kalahok at konteksto ng ugnayan.", cue: "Intra = sarili; Inter = dalawa o maliit na pangkat; Pangmasa = gamit ang midya." },
+      { sub: "3.6", chapter: "KABANATA 3 • KOMUNIKASYON", title: "SAGABAL SA KOMUNIKASYON", mnemonic: "2P – 2S – K", expansion: "**P**isikal – **P**isyolohikal – **S**ikolohikal – **S**emantiko – **K**ultural", desc: "Limang uri ng hadlang o ingay na nagpapalabo sa tamang pag-unawa ng mensahe.", cue: "Pisikal = paligid; Pisyolohikal = katawan; Sikolohikal = damdamin; Semantiko = salita." },
+      { sub: "3.8", chapter: "KABANATA 3 • KOMUNIKASYON", title: "KAKAYAHANG KOMUNIKATIBO", mnemonic: "DIGS", expansion: "**D**iskorsal – **I**stratehiko – **G**ramatikal – **S**osyolingguwistiko", desc: "Apat na kasanayang kailangan upang magamit ang wika nang wasto at angkop ayon kina Canale at Swain.", cue: "Gramatikal = tuntunin; Istratehiko = remedyo kapag may hadlang sa usapan." },
+      { sub: "3.9", chapter: "KABANATA 3 • KOMUNIKASYON", title: "MODELONG SPEAKING (DELL HYMES)", mnemonic: "SPEAKING", expansion: "**S**etting – **P**articipants – **E**nds – **A**ct Sequence – **K**eys – **I**nstrumentalities – **N**orms – **G**enre", desc: "Walong salik na dapat isaalang-alang upang maging epektibo at angkop ang pakikipagtalastasan.", cue: "S = lugar/panahon; E = layunin; K = tono; I = midyum; G = uri ng diskurso." },
+      { sub: "4.1", chapter: "KABANATA 4 • PONOLOHIYA & MORPOLOHIYA", title: "BAGONG ALPABETONG FILIPINO", mnemonic: "20 + 8 = 28", expansion: "20 Abakada + 8 Hiram na Letra: **C – F – J – Ñ – Q – V – X – Z**", desc: "Ang 28 letrang opisyal na bumubuo sa modernong Alpabetong Filipino ayon sa KWF.", cue: "Walong hiram na titik ang idinagdag sa 20-letrang lumang Abakada." },
+      { sub: "4.3", chapter: "KABANATA 4 • PONOLOHIYA & MORPOLOHIYA", title: "PONEMANG SEGMENTAL", mnemonic: "2K – 2P – D", expansion: "**K**atinig – **K**laster – **P**atinig – **P**ares Minimal – **D**iptonggo", desc: "Mga makabuluhang tunog sa wika na direktang kinakatawan ng mga titik o letra.", cue: "Klaster = kambal-katinig; Diptonggo = patinig + w/y sa iisang pantig." },
+      { sub: "4.4", chapter: "KABANATA 4 • PONOLOHIYA & MORPOLOHIYA", title: "PONEMANG SUPRASEGMENTAL", mnemonic: "DiTo-Hi", expansion: "**Di**in – **To**no/Intonasyon – **Hi**nto/Antala", desc: "Mga katangiang pantunog na nagpapabago ng kahulugan ng pahayag kahit pareho ang baybay.", cue: "Halimbawa: BUhay (life) vs. buHAY (alive); 'Hindi, ako ang gumawa.'" },
+      { sub: "4.5", chapter: "KABANATA 4 • PONOLOHIYA & MORPOLOHIYA", title: "ANYO NG MORPEMA", mnemonic: "SaPaPo", expansion: "**Sa**litang-ugat – **Pa**nlapi – **Po**nema (o/a)", desc: "Tatlong anyo ng morpema o pinakamaliit na yunit ng salita na nagtataglay ng kahulugan.", cue: "Ponemang o/a ay nagpapakita ng kasarian (hal. doktor/doktora)." },
+      { sub: "4.6", chapter: "KABANATA 4 • PONOLOHIYA & MORPOLOHIYA", title: "URI NG PANLAPI", mnemonic: "UG-HuKaL", expansion: "**U**nlapi – **G**itlapi – **Hu**lapi – **Ka**bilaan – **L**aguhan", desc: "Limang uri ng panlapi na inuuri ayon sa kung saan ito ikinakabit sa salitang-ugat.", cue: "Una, gitna, huli, una+huli (Kabilaan), at una+gitna+huli (Laguhan)." },
+      { sub: "4.7", chapter: "KABANATA 4 • PONOLOHIYA & MORPOLOHIYA", title: "PAGBABAGONG MORPOPONEMIKO", mnemonic: "RAM – 3P", expansion: "**R**eduplikasyon – **A**similasyon – **M**etatesis · **P**agpapalit ng Ponema – **P**agkakaltas – **P**aglilipat-diin", desc: "Anim na pagbabago sa anyo ng morpema dahil sa impluwensya ng katabing tunog.", cue: "Metatesis = pagpapalit ng posisyon (hal. lipad → nilipad); Kaltas = nababawasan ng letra." },
+      { sub: "4.8", chapter: "KABANATA 4 • PONOLOHIYA & MORPOLOHIYA", title: "KAYARIAN NG SALITA", mnemonic: "PaMIT", expansion: "**Pa**yak – **M**aylapi – **I**nuulit – **T**ambalan", desc: "Apat na paraan ng pagkakabuo ng mga salita sa wikang Filipino.", cue: "Ugat lang (Pa), may panlapi (M), inuulit (I), o dalawang salitang pinagsama (T)." },
+      { sub: "5.1", chapter: "KABANATA 5 • SINTAKSIS & WASTONG GAMIT", title: "SALITANG PANGNILALAMAN", mnemonic: "Nga-Ha-Di-U-Ab", expansion: "Pang**nga**lan – Pang**ha**lip – Pan**di**wa – Pang-**u**ri – Pang-**ab**ay", desc: "Limang bahagi ng pananalita na may sariling tiyak na kahulugan sa pangungusap.", cue: "Ngalan, Halip, Diwa (kilos), Uri (naglalarawan sa pangngalan), Abay (sa pandiwa)." },
+      { sub: "5.1", chapter: "KABANATA 5 • SINTAKSIS & WASTONG GAMIT", title: "SALITANG PANGKAYARIAN", mnemonic: "At-Ang-Uk-Tuk", expansion: "Pang**at**nig – Pang-**ang**kop – Pang-**uk**ol – Pan**tuk**oy", desc: "Apat na bahagi ng pananalita na nag-uugnay at nagbibigay-ayos sa mga salita sa pangungusap.", cue: "Walang tiyak na kahulugan mag-isa pero mahalaga sa estruktura ng pangungusap." },
+      { sub: "5.3", chapter: "KABANATA 5 • SINTAKSIS & WASTONG GAMIT", title: "AYOS NG PANGUNGUSAP", mnemonic: "KaPa – DiSi-AY", expansion: "**Ka**raniwan = **Pa**naguri muna (walang 'ay') · **Di**-karaniwan = **Si**muno + **'ay'**", desc: "Dalawang ayos ng pangungusap sa Filipino batay sa kung nauuna ang panaguri o ang simuno.", cue: "Kapag may panandang 'ay', laging Di-Karaniwang ayos!" },
+      { sub: "5.4", chapter: "KABANATA 5 • SINTAKSIS & WASTONG GAMIT", title: "KAYARIAN NG PANGUNGUSAP", mnemonic: "PaTaHuLa", expansion: "**Pa**yak – **Ta**mbalan – **Hu**gnayan – **La**ngkapan", desc: "Apat na estruktura ng pangungusap batay sa bilang ng makapag-iisa at di-makapag-iisang sugnay.", cue: "Pa = 1 sugnay; Ta = 2 makapag-iisa; Hu = 1+1; La = 2 makapag-iisa + 1+ di-makapag-iisa." },
+      { sub: "5.5", chapter: "KABANATA 5 • SINTAKSIS & WASTONG GAMIT", title: "URI NG PANGUNGUSAP AYON SA GAMIT", mnemonic: "Sa-Ta-U-Da", expansion: "Pa**sa**laysay – Pa**ta**nong – Pa**u**tos/Pakiusap – Pa**da**mdam", desc: "Apat na uri ng pangungusap batay sa layunin ng nagsasalita at bantas na ginagamit.", cue: "Salaysay (.), Tanong (?), Utos (./!), matinding Damdamin (!)." },
+      { sub: "5.6", chapter: "KABANATA 5 • SINTAKSIS & WASTONG GAMIT", title: "PANGUNGUSAP NA WALANG PAKSA", mnemonic: "STEM – 2P", expansion: "**S**ambitla – **T**emporal – **E**ksistensyal – **M**odal – **P**enomenal – **P**ahanga", desc: "Mga maikling pahayag na may buong diwa kahit walang lantad na simuno o paksa.", cue: "Halimbawa: 'Aray!' (S), 'Tag-init na.' (T), 'May tao.' (E), 'Umuulan!' (P)." },
+      { sub: "5.7", chapter: "KABANATA 5 • SINTAKSIS & WASTONG GAMIT", title: "WASTONG GAMIT: RIN/RAW vs. DIN/DAW", mnemonic: "PWY = R", expansion: "**P**atinig – **W** – **Y** → **R**in / **R**aw · Katinig → **D**in / **D**aw", desc: "Tuntunin sa tamang pagpili ng rin/raw o din/daw batay sa huling tunog ng sinundang salita.", cue: "Kapag nagtatapos sa Patinig, W, o Y (hal. ikaw raw), gamitin ang R." },
+      { sub: "5.7", chapter: "KABANATA 5 • SINTAKSIS & WASTONG GAMIT", title: "WASTONG GAMIT: -IN vs. -AN", mnemonic: "IN = Bagay · AN = Lugar", expansion: "**-IN** = bagay na inaalis/ginagawa · **-AN** = lugar/tao na pinaggagawaan", desc: "Tuntunin sa wastong paggamit ng mga pares na pandiwang tulad ng pahirin/pahiran at operahin/operahan.", cue: "Pahirin ang luha (bagay); pahiran ang mukha (lugar). Operahin ang apendiks; operahan ang pasyente." },
+      { sub: "6.2", chapter: "KABANATA 6 • AKADEMIKONG FILIPINO", title: "HAKBANG SA INTELEKTUWALISASYON", mnemonic: "Sa-Hi-Li", expansion: "Pag**sa**salin – Pang**hi**hiram – Pag**li**kha ng Termino", desc: "Tatlong estratehiya upang mapalawak ang wikang Filipino para sa agham, batas, at akademya.", cue: "Isalin muna; kung wala, hiramin; o lumikha ng bagong teknikal na salita." },
+      { sub: "6.4", chapter: "KABANATA 6 • AKADEMIKONG FILIPINO", title: "KATANGIAN NG AKADEMIKONG FILIPINO", mnemonic: "POT – 2M", expansion: "**P**ormal – **O**bhetibo – **T**iyak – **M**alinaw – **M**ay Paninindigan", desc: "Limang pangunahing katangian ng wikang ginagamit sa kolehiyo, pananaliksik, at opisyal na diskurso.", cue: "Hindi kolokyal, walang kinikilingan, at sinusuportahan ng matibay na ebidensya." },
+      { sub: "7.1", chapter: "KABANATA 7 • MAPAGKRITIKAL NA PAGBASA", title: "MGA TEORYA NG PAGBASA", mnemonic: "BITI", expansion: "**B**ottom-Up – **I**nteraktibo – **T**op-Down – **I**skema", desc: "Apat na teorya na nagpapaliwanag kung paano nagaganap ang pag-unawa habang nagbabasa.", cue: "Teksto muna (B), isip muna (T), pareho (I), dating kaalaman (Iskema)." },
+      { sub: "7.2", chapter: "KABANATA 7 • MAPAGKRITIKAL NA PAGBASA", title: "ANTAS NG PAG-UNAWA SA PAGBASA", mnemonic: "MILK", expansion: "**M**alikhain – **I**nferensyal – **L**iteral – **K**ritikal", desc: "Apat na lalim ng pag-unawa sa tekstong binasa mula sa direktang detalye hanggang paglikha.", cue: "Mula mababa pataas (L-I-K-M): Literal → Inferensyal → Kritikal → Malikhain." },
+      { sub: "7.3", chapter: "KABANATA 7 • MAPAGKRITIKAL NA PAGBASA", title: "ISTRATEHIYA SA PAGBASA", mnemonic: "2S – 3K", expansion: "**S**kimming – **S**canning – **K**aswal – **K**omprehensibo – **K**ritikal", desc: "Limang pamamaraan ng pagbasa na pinipili depende sa layunin at lalim ng impormasyong kailangan.", cue: "Skim = pangunahing ideya (gist); Scan = tiyak na detalye (specific)." },
+      { sub: "7.7", chapter: "KABANATA 7 • MAPAGKRITIKAL NA PAGBASA", title: "HULWARAN NG ORGANISASYON NG TEKSTO", mnemonic: "KS – 3P", expansion: "**K**ronolohikal – **S**anhi at Bunga · **P**ag-iisa-isa – **P**roblema at Solusyon – **P**aghahambing at Kontrast", desc: "Limang karaniwang estruktura kung paano inaayos ng may-akda ang mga impormasyon sa teksto.", cue: "Hanapin ang panandang salita tulad ng 'una', 'dahil', 'ngunit', at 'solusyon'." },
+      { sub: "8.1", chapter: "KABANATA 8 • PROSESO NG PAGSULAT", title: "LAYUNIN NG PAGSULAT", mnemonic: "PETA", expansion: "**P**ersonal – **E**kspresibo – **T**ransaksyonal – **A**kademiko", desc: "Apat na pangunahing dahilan o tunguhin kung bakit lumilikha ng isang sulatin ang manunulat.", cue: "Personal/Ekspresibo = damdamin; Transaksyonal = ugnayan/negosyo; Akademiko = iskolarli." },
+      { sub: "8.2", chapter: "KABANATA 8 • PROSESO NG PAGSULAT", title: "MGA YUGTO NG PAGSULAT", mnemonic: "P-D-R-E-P", expansion: "**P**rewriting – **D**rafting – **R**evising – **E**diting – **P**ublishing", desc: "Limang magkakasunod na hakbang sa paggawa ng maayos at pulidong sulatin.", cue: "Bago sumulat → Burador → Rebisa (ideya) → Edit (gramatika) → Paglalathala." },
+      { sub: "8.3", chapter: "KABANATA 8 • PROSESO NG PAGSULAT", title: "ISTRATEHIYA SA PREWRITING", mnemonic: "BCFO", expansion: "**B**rainstorming – **C**lustering – **F**reewriting – **O**utlining", desc: "Apat na teknik sa pagkalap at pag-aayos ng mga ideya bago simulan ang aktwal na burador.", cue: "Nakaayos nang alphabetical (B-C-F-O) upang mabilis maalala." },
+      { sub: "8.5", chapter: "KABANATA 8 • PROSESO NG PAGSULAT", title: "KATANGIAN NG MABISANG TALATA", mnemonic: "CUE", expansion: "**C**oherence (Kaugnayan) – **U**nity (Kaisahan) – **E**mphasis (Diin)", desc: "Tatlong pamantayan upang maging malinaw, buo, at epektibo ang isang talata.", cue: "Iisang paksa (U), maayos na daloy (C), at litaw ang mahalagang punto (E)." },
+      { sub: "8.6", chapter: "KABANATA 8 • PROSESO NG PAGSULAT", title: "URI NG TALATA AYON SA POSISYON", mnemonic: "Ni-Li-Li-Wa", expansion: "Pa**ni**mula – Pag**li**nang – Pag**li**lipat – Pang**wa**kas", desc: "Apat na uri ng talata batay sa puwesto at tungkulin nito sa kabuuan ng komposisyon.", cue: "Nagsisimula (Ni), nagpapalawak (Li), nag-uugnay ng ideya (Li), nagtatapos (Wa)." },
+      { sub: "8.8", chapter: "KABANATA 8 • PROSESO NG PAGSULAT", title: "REVISING vs. EDITING", mnemonic: "REV = Ideya · ED = Mekaniks", expansion: "**Rev**ising = nilalaman at estruktura · **Ed**iting = gramatika, baybay, at bantas", desc: "Pagkakaiba ng dalawang yugto ng pagpapabuti ng burador bago ito ilathala.", cue: "Malaking larawan at daloy sa Rebisa; detalye ng wika at bantas sa Edit." },
+      { sub: "9.1", chapter: "KABANATA 9 • SULATIN AT DISKURSO", title: "BATAYANG URI NG DISKURSO", mnemonic: "EDNA", expansion: "**E**kspositori (Paglalahad) – **D**eskriptibo (Paglalarawan) – **N**aratibo (Pagsasalaysay) – **A**rgumentatibo (Pangangatwiran)", desc: "Apat na pangunahing paraan ng pagpapahayag ng kaisipan sa pasalita o pasulat na teksto.", cue: "Nagpapaliwanag (E), naglalarawan (D), nagkukuwento (N), nangangatwiran (A)." },
+      { sub: "9.2", chapter: "KABANATA 9 • SULATIN AT DISKURSO", title: "MGA URI NG TEKSTO", mnemonic: "NIPP", expansion: "**N**aratibo – **I**mpormatibo – **P**ersuweysib – **P**rosidyural", desc: "Apat na karaniwang tekstong binabasa ayon sa uri ng impormasyon o layuning hatid nito.", cue: "Kuwento (N), kaalaman (I), panghihikayat (P), at sunod-sunod na hakbang (P)." },
+      { sub: "9.3", chapter: "KABANATA 9 • SULATIN AT DISKURSO", title: "MGA ANYO NG PAGSULAT", mnemonic: "ATM-D", expansion: "**A**kademiko – **T**eknikal – **M**alikhain – **D**yornalistik", desc: "Apat na malalaking larangan ng pagsulat na may magkakaibang tono, estruktura, at awdyens.", cue: "Paaralan (A), trabaho/manwal (T), panitikan (M), at balita/midya (D)." },
+      { sub: "9.6", chapter: "KABANATA 9 • SULATIN AT DISKURSO", title: "APELA SA PANGANGATWIRAN", mnemonic: "LEP", expansion: "**L**ogos (Lohika) – **E**thos (Etika) – **P**athos (Puso)", desc: "Tatlong retorikal na apela ni Aristotle upang makahikayat ng mambabasa o tagapakinig.", cue: "L = Lohika/datos; E = Etika/kredibilidad; P = Puso/emosyon." },
+      { sub: "9.7", chapter: "KABANATA 9 • SULATIN AT DISKURSO", title: "MALING PANGANGATWIRAN (FALLACIES)", mnemonic: "BASH-S", expansion: "**B**andwagon – **A**d Hominem – **S**traw Man – **H**asty Generalization – **S**lippery Slope", desc: "Limang karaniwang kamalian sa lohika na nakasisira sa katatagan ng isang argumento.", cue: "Ad Hominem = atake sa tao; Bandwagon = nakikiuso lang sa karamihan." },
+      { sub: "10.5", chapter: "KABANATA 10 • AKADEMIKONG PAGSULAT", title: "BAHAGI NG POSISYONG PAPEL", mnemonic: "I-PEKS", expansion: "**I**syu – **P**aninindigan – **E**bidensya – **K**ontra-argumento – **S**olusyon", desc: "Limang pangunahing bahagi ng sulating nagtatanggol ng isang malinaw na panig sa kontrobersyal na isyu.", cue: "Laging naglalahad ng kontra-argumento (K) upang mas mapatibay ang sariling panig." },
+      { sub: "10.8", chapter: "KABANATA 10 • AKADEMIKONG PAGSULAT", title: "BAHAGI NG PANUKALANG PROYEKTO", mnemonic: "PaRa-LaPla-BaBe", expansion: "**Pa**magat – **Ra**syonal – **La**yunin – **Pla**no – **Ba**dyet – **Be**nepisyo", desc: "Anim na mahahalagang seksyon ng isang detalyadong dokumento na nagmumungkahi ng proyekto.", cue: "Nakaayos mula Pamagat hanggang Benepisyo (PaRa-LaPla-BaBe)." },
+      { sub: "11.1", chapter: "KABANATA 11 • TEKNIKAL NA SULATIN", title: "KATANGIAN NG TEKNIKAL NA PAGSULAT", mnemonic: "TO – 3M", expansion: "**T**iyak – **O**bhetibo – **M**aikli – **M**alinaw – **M**ay Layunin", desc: "Limang katangian ng mga sulating pang-opisina at pantrabaho tulad ng memo at manwal.", cue: "Direkta, eksakto, at walang emosyonal o maligoy na pahayag." },
+      { sub: "11.2", chapter: "KABANATA 11 • TEKNIKAL NA SULATIN", title: "ANYO NG LIHAM PANGNEGOSYO", mnemonic: "FMS", expansion: "**F**ull Block – **M**odified Block – **S**emi-Block", desc: "Tatlong pormal na pormat ng pag-aayos ng mga bahagi ng isang liham pangnegosyo.", cue: "Full = lahat kaliwa; Modified = petsa/lagda kanan; Semi = may indensyon ang talata." },
+      { sub: "11.4", chapter: "KABANATA 11 • TEKNIKAL NA SULATIN", title: "ULO NG MEMORANDUM", mnemonic: "PaMu-PePa", expansion: "**Pa**ra sa – **Mu**la kay – **Pe**tsa – **Pa**ksa", desc: "Apat na pangunahing detalye sa itaas ng panloob na liham pang-opisina (memo).", cue: "Sunod-sunod mula itaas pababa: Para sa, Mula kay, Petsa, Paksa." },
+      { sub: "12.2", chapter: "KABANATA 12 • MALIKHAING PAGSULAT", title: "ELEMENTO NG TULA", mnemonic: "TIPS + T", expansion: "**T**ugma – **I**mahen – **P**ersona – **S**ukat – **T**alinghaga", desc: "Limang pangunahing sangkap na nagbibigay ng ritmo, larawan, at lalim sa isang tula.", cue: "Persona = nagsasalita sa tula; Sukat = bilang ng pantig bawat taludtod." },
+      { sub: "12.3", chapter: "KABANATA 12 • MALIKHAING PAGSULAT", title: "KATUTUBONG TULA (MAIKLI → MAHABA)", mnemonic: "Ha-Di-Ta-Da", expansion: "**Ha**iku (5-7-5) – **Di**ona (7-7-7) – **Ta**naga (7-7-7-7) – **Da**lit (8-8-8-8)", desc: "Apat na maiikling tradisyonal na anyo ng tula na may tiyak na bilang ng taludtod at pantig.", cue: "Nakaayos mula pinakamaikli (Haiku 17 pantig) hanggang pinakamahaba (Dalit 32 pantig)." },
+      { sub: "12.4", chapter: "KABANATA 12 • MALIKHAING PAGSULAT", title: "ELEMENTO NG MAIKLING KUWENTO", mnemonic: "BP – 4T", expansion: "**B**anghay – **P**unto de Bista · **T**auhan – **T**agpuan – **T**unggalian – **T**ema", desc: "Anim na mahahalagang sangkap na bumubuo sa isang maikling kuwento o dagli.", cue: "BP + apat na T: Banghay = pagkakasunod-sunod ng pangyayari." },
+      { sub: "12.5", chapter: "KABANATA 12 • MALIKHAING PAGSULAT", title: "ELEMENTO NG DULA", mnemonic: "Da-Yu-Ta-Di", expansion: "**Da**yalogo – **Yu**gto – **Ta**gpo – **Di**reksyong Pantanghalan", desc: "Apat na pangunahing bahagi ng akdang pampanitikan na isinusulat upang itanghal sa entablado.", cue: "Yugto = malaking kabanata ng dula; Tagpo = paglabas-masok ng tauhan." },
+      { sub: "12.6", chapter: "KABANATA 12 • MALIKHAING PAGSULAT", title: "MALIKHAING DI-PIKSIYON", mnemonic: "TaTa-Pe", expansion: "**Ta**laarawan – **Ta**la-gunita (Memoir) – **Pe**rsonal na Sanaysay", desc: "Tatlong anyo ng malikhaing sulatin na nakabatay sa totoong buhay at karanasan ng may-akda.", cue: "Totoong pangyayari ngunit isinulat gamit ang mga teknik ng panitikan." },
+      { sub: "13.2", chapter: "KABANATA 13 • PANANALIKSIK & ETIKA", title: "PORMAT NG PANANALIKSIK", mnemonic: "IMRaD", expansion: "**I**ntroduction – **M**ethods – **R**esults – **a**nd **D**iscussion", desc: "Ang makabago at maikling estruktura ng akademikong papel-pananaliksik sa mga dyornal.", cue: "Pinalitan nito ang mahabang tradisyonal na Kabanata 1–5 sa maraming publikasyon." },
+      { sub: "13.5", chapter: "KABANATA 13 • PANANALIKSIK & ETIKA", title: "PAMAMARAAN NG PANANALIKSIK", mnemonic: "KKM", expansion: "**K**uwantitatibo – **K**uwalitatibo – **M**ixed-Methods", desc: "Tatlong pangunahing disenyo o dulog sa pangangalap at pagsusuri ng datos sa pananaliksik.", cue: "Kuwanti = numero/estadistika; Kuwali = karanasan/salita; Mixed = pareho." },
+      { sub: "13.6", chapter: "KABANATA 13 • PANANALIKSIK & ETIKA", title: "PANGANGALAP NG DATOS", mnemonic: "POS", expansion: "**P**anayam – **O**bserbasyon – **S**arbey", desc: "Tatlong pangunahing instrumento o paraan upang makakuha ng pangunahing datos mula sa kalahok.", cue: "Sarbey para sa maramihan; Panayam at Obserbasyon para sa mas malalim na detalye." },
+      { sub: "13.7", chapter: "KABANATA 13 • PANANALIKSIK & ETIKA", title: "ETIKA SA PANANALIKSIK", mnemonic: "2I – 2K", expansion: "**I**nformed Consent – **I**was-Plagiarism – **K**umpidensyalidad – **K**atapatan", desc: "Apat na prinsipyo ng moralidad na nagpoprotekta sa mga kalahok at sa integridad ng pag-aaral.", cue: "Laging humingi ng pahintulot (Informed Consent) at banggitin ang pinagkunang sanggunian." },
+      { sub: "13.9", chapter: "KABANATA 13 • PANANALIKSIK & ETIKA", title: "DOKUMENTASYON: APA vs. MLA", mnemonic: "APA-Taon · MLA-Pahina", expansion: "**APA** (Author, Year) = Agham · **MLA** (Author Page) = Humanidades", desc: "Dalawang pangunahing estilo ng pagsisipi ng sanggunian sa akademikong pagsulat.", cue: "APA = may taon at kuwit (Dela Cruz, 2026); MLA = pahina at walang kuwit (Dela Cruz 45)." },
+      { sub: "14.1", chapter: "KABANATA 14 • RETORIKA & TAYUTAY", title: "SIMULAIN NG RETORIKA", mnemonic: "GDK", expansion: "**G**ramatika – **D**iksyon – **K**asiningan", desc: "Tatlong pundasyon ng mabisa, malinaw, at nakakahikayat na pagpapahayag.", cue: "Tamang balarila (G), angkop na pagpili ng salita (D), at ganda ng estilo (K)." },
+      { sub: "14.2", chapter: "KABANATA 14 • RETORIKA & TAYUTAY", title: "PANGUNAHING TAYUTAY", mnemonic: "SHAMP", expansion: "**S**imile – **H**yperbole – **A**postrophe – **M**etaphor – **P**ersonification", desc: "Limang pangunahing matalinghagang pahayag na naghahambing, nagpapasobra, o nagbibigay-buhay.", cue: "Simile = may 'tulad/parang'; Metaphor = tuwirang paghahambing nang walang pananda." },
+      { sub: "14.3", chapter: "KABANATA 14 • RETORIKA & TAYUTAY", title: "IBA PANG TAYUTAY", mnemonic: "SLIM-PO", expansion: "**S**ynecdoche – **L**itotes – **I**rony – **M**etonymy – **P**aradox – **O**xymoron", desc: "Anim na mas masining na tayutay na gumagamit ng pagpapalit, kabalintunaan, o pagtanggi.", cue: "Synecdoche = bahagi para sa kabuuan; Oxymoron = dalawang magkasalungat na salitang magkatabi." },
+      { sub: "14.4", chapter: "KABANATA 14 • RETORIKA & TAYUTAY", title: "TAYUTAY SA TUNOG", mnemonic: "3A – E – O", expansion: "**A**literasyon – **A**sonans – **A**napora – **E**pipora – **O**nomatopeya", desc: "Limang tayutay na lumilikha ng indayog o epekto sa pamamagitan ng tunog at pag-uulit ng salita.", cue: "Aliterasyon = katinig; Asonans = patinig; ANA = una; EPI = huli." },
+      { sub: "14.6", chapter: "KABANATA 14 • RETORIKA & TAYUTAY", title: "KOHESYONG GRAMATIKAL", mnemonic: "SPEAK", expansion: "**S**ubstitusyon – **P**ang-ugnay – **E**lipsis – **A**napora – **K**atapora", desc: "Mga paraang gramatikal na nag-uugnay ng mga pahayag upang maiwasan ang paulit-ulit na salita.", cue: "ANA = nauuna ang pangngalan; KATA = nahuhuli ang pangngalan; Elipsis = pagkakaltas." },
+      { sub: "14.7", chapter: "KABANATA 14 • RETORIKA & TAYUTAY", title: "KOHESYONG LEKSIKAL", mnemonic: "RK", expansion: "**R**eiterasyon (pag-uulit) – **K**olokasyon (magkakaugnay na salita)", desc: "Dalawang paraan ng pag-uugnay ng mga ideya sa teksto gamit ang ugnayan ng bokabularyo.", cue: "Kolokasyon = mga salitang karaniwang magkasama (hal. nanay–tatay, gabi–araw)." },
+      { sub: "15.1", chapter: "KABANATA 15 • ETIKA & BAGONG MIDYA", title: "ETIKAL NA KOMUNIKASYON", mnemonic: "2K – 2P", expansion: "**K**atapatan – **K**atarungan – **P**aggalang – **P**ananagutan", desc: "Apat na pangunahing prinsipyo ng responsable at makataong pakikipag-ugnayan sa kapwa.", cue: "Magsabi ng totoo, maging patas, rumespeto, at akuin ang epekto ng sariling salita." },
+      { sub: "15.3", chapter: "KABANATA 15 • ETIKA & BAGONG MIDYA", title: "MISIMPORMASYON vs. DISIMPORMASYON", mnemonic: "MIS = Mistake · DIS = Deceive", expansion: "**Mis**impormasyon = mali nang di-sinasadya · **Dis**impormasyon = sinadyang manlinlang", desc: "Pagkakaiba ng dalawang uri ng maling impormasyon na kumakalat sa balita at social media.", cue: "Tingnan ang intensyon: aksidente ang MIS, sinadya upang manlinlang ang DIS." },
+      { sub: "15.4", chapter: "KABANATA 15 • ETIKA & BAGONG MIDYA", title: "MGA BATAS SA DIGITAL", mnemonic: "3 = DPA · 5 = CYBER", expansion: "**RA 8293** (Copyright) – **RA 10173** (**DPA**, 3 letra) – **RA 10175** (**CYBER**, 5 letra)", desc: "Tatlong pangunahing batas sa Pilipinas na nagtatakda ng karapatan at pananagutan sa digital na midya.", cue: "Huling numero ang susi: ...3 = DPA (3 letra), ...5 = CYBER (5 letra)." },
+      { sub: "15.5", chapter: "KABANATA 15 • ETIKA & BAGONG MIDYA", title: "NILALAMAN SA BAGONG MIDYA", mnemonic: "VIP-B", expansion: "**V**log – **I**nfographics – **P**odcast – **B**log", desc: "Apat na modernong pormat ng paghahatid ng impormasyon at mensahe sa internet.", cue: "Video (V), larawan+datos (I), audio (P), at artikulong pasulat online (B)." }
+    ];
+
+    const ASPECTS = { "4:3": { w: 1600, h: 1200 }, "4:5": { w: 1080, h: 1350 }, "16:9": { w: 1920, h: 1080 }, "1:1": { w: 1200, h: 1200 } };
+    const BOND_SIZES = { short: { label: "Short 8.5×11\"", w: 1700, h: 2200 }, a4: { label: "A4", w: 1654, h: 2338 }, long: { label: "Long 8.5×13\"", w: 1700, h: 2600 } };
+    const BOND_GRIDS = { "1x2": { cols: 1, rows: 2 }, "2x2": { cols: 2, rows: 2 }, "2x3": { cols: 2, rows: 3 }, "2x4": { cols: 2, rows: 4 }, "3x3": { cols: 3, rows: 3 } };
+
+    const THEMES = {
+      navy: {
+        sheetBg: "#0A1128", sheetInk: "#FACC15", sheetMuted: "#9FB2D9", cutLine: "rgba(250, 204, 21, 0.45)",
+        bg: "#0D1631", bgRadial: "#16295A", grid: "rgba(255, 255, 255, 0.055)",
+        topBar: "#FACC15", pillBg: "#FACC15", pillInk: "#0D1631",
+        tagBg: "rgba(255, 255, 255, 0.07)", tagBorder: "#2A3F75", tagInk: "#FACC15",
+        cardBg: "#142249", cardBorder: "#2A3F75", titleInk: "#DCE6FA",
+        mnemonicInk: "#FACC15", mnemonicGlow: "rgba(250, 204, 21, 0.16)",
+        expBaseInk: "#FFFFFF", expHiInk: "#FACC15", expUnderline: false,
+        tipBg: "rgba(20, 34, 73, 0.72)", tipBorder: "rgba(250, 204, 21, 0.45)",
+        tipLabelInk: "#FACC15", tipInk: "#E2E8F0",
+        footerLine: "#233666", footerMuted: "#9FB2D9", footerGold: "#FACC15",
+        watermark: "rgba(255, 255, 255, 0.032)", cardOutline: "#2A3F75"
+      },
+      minimal: {
+        sheetBg: "#FFFFFF", sheetInk: "#16327A", sheetMuted: "#111111", cutLine: "#94A3B8",
+        bg: "#FFFFFF", bgRadial: "#FFFFFF", grid: "rgba(22, 50, 122, 0.055)",
+        topBar: "#FACC15", pillBg: "#FACC15", pillInk: "#16327A",
+        tagBg: "#FFFFFF", tagBorder: "#16327A", tagInk: "#16327A",
+        cardBg: "#FFFFFF", cardBorder: "#16327A", titleInk: "#111111",
+        mnemonicInk: "#16327A", mnemonicGlow: "rgba(0, 0, 0, 0)", mnemonicBar: "#FACC15",
+        expBaseInk: "#111111", expHiInk: "#16327A", expUnderline: "#FACC15",
+        tipBg: "#FFFFFF", tipBorder: "#16327A",
+        tipLabelInk: "#16327A", tipInk: "#111111",
+        footerLine: "#16327A", footerMuted: "#111111", footerGold: "#16327A",
+        watermark: "rgba(22, 50, 122, 0.035)", cardOutline: "#16327A"
+      },
+      bw: {
+        sheetBg: "#FFFFFF", sheetInk: "#000000", sheetMuted: "#333333", cutLine: "#555555",
+        bg: "#FFFFFF", bgRadial: "#FFFFFF", grid: "rgba(0, 0, 0, 0.06)",
+        topBar: "#000000", pillBg: "#000000", pillInk: "#FFFFFF",
+        tagBg: "#FFFFFF", tagBorder: "#000000", tagInk: "#000000",
+        cardBg: "#FFFFFF", cardBorder: "#111111", titleInk: "#222222",
+        mnemonicInk: "#000000", mnemonicGlow: "rgba(0, 0, 0, 0)",
+        expBaseInk: "#222222", expHiInk: "#000000", expUnderline: "#000000",
+        tipBg: "#FFFFFF", tipBorder: "#222222",
+        tipLabelInk: "#000000", tipInk: "#111111",
+        footerLine: "#222222", footerMuted: "#333333", footerGold: "#000000",
+        watermark: "rgba(0, 0, 0, 0.04)", cardOutline: "#000000"
+      }
+    };
+
+    let deck = INITIAL_DECK.map((c) => ({ ...c }));
+    let filteredIndices = deck.map((_, i) => i);
+    let currentPos = 0;
+    let viewMode = "single";
+    let quizMe = false;
+    let quizRevealed = false;
+    const IS_ADMIN = Boolean(window.__TARA_PARENT_ADMIN) || new URLSearchParams(location.search).get("admin") === "1";
+    let activeTheme = "navy";
+    let currentSheetPage = 0;
+
+    const canvas = document.getElementById("slideCanvas");
+    const deckListEl = document.getElementById("deckList");
+    const searchInput = document.getElementById("searchInput");
+    const deckCountPill = document.getElementById("deckCountPill");
+    const slideCounter = document.getElementById("slideCounter");
+    const statusMsg = document.getElementById("statusMsg");
+    const tsvMsg = document.getElementById("tsvMsg");
+
+    const modeSingleBtn = document.getElementById("modeSingle");
+    const modeGridBtn = document.getElementById("modeGrid");
+    const singleBar = document.getElementById("singleBar");
+    const gridBar = document.getElementById("gridBar");
+    const btnPrintSheets = document.getElementById("btnPrintSheets");
+    const pngBtnLabel = document.getElementById("pngBtnLabel");
+    const zipBtnLabel = document.getElementById("zipBtnLabel");
+
+    const aspectSelect = document.getElementById("aspectSelect");
+    const bondSizeSelect = document.getElementById("bondSizeSelect");
+    const bondGridSelect = document.getElementById("bondGridSelect");
+    const bondOrientSelect = document.getElementById("bondOrientSelect");
+
+    const tsvDialog = document.getElementById("tsvDialog");
+    const editDialog = document.getElementById("editDialog");
+    const optionsDialog = document.getElementById("optionsDialog");
+    const tsvInput = document.getElementById("tsvInput");
+
+    const editSubtopic = document.getElementById("editSubtopic");
+    const editChapter = document.getElementById("editChapter");
+    const editTitle = document.getElementById("editTitle");
+    const editMnemonic = document.getElementById("editMnemonic");
+    const editExpansion = document.getElementById("editExpansion");
+    const editDesc = document.getElementById("editDesc");
+    const editCue = document.getElementById("editCue");
+
+    const toggleDesc = document.getElementById("toggleDesc");
+    const toggleWatermark = document.getElementById("toggleWatermark");
+    const toggleGrid = document.getElementById("toggleGrid");
+    const toggleSubtopic = document.getElementById("toggleSubtopic");
+    const toggleCounter = document.getElementById("toggleCounter");
+    const toggleCutLines = document.getElementById("toggleCutLines");
+    const toggleSheetHeader = document.getElementById("toggleSheetHeader");
+    const brandBadgeInput = document.getElementById("brandBadgeInput");
+    const brandFooterRightInput = document.getElementById("brandFooterRightInput");
+
+    function parseTsvText(raw) {
+      let cleaned = String(raw || "").trim();
+      cleaned = cleaned.replace(/^```[a-zA-Z0-9_-]*\s*\r?\n/, "").replace(/\r?\n```\s*$/, "").trim();
+      if (!cleaned) return [];
+      const lines = cleaned.split(/\r?\n/).map((l) => l.trimEnd()).filter((l) => l.trim().length > 0);
+      const cards = [];
+      lines.forEach((line, idx) => {
+        const cols = line.split("\t").map((s) => s.trim());
+        if (idx === 0) {
+          const head = cols.map((c) => c.toUpperCase());
+          if (head.includes("MNEMONIC") || head.includes("EXPANSION") || head.includes("DESCRIPTION") || (head[0] === "SUB" && head[1] === "CHAPTER")) return;
+        }
+        if (cols.length >= 7) {
+          cards.push({ sub: cols[0], chapter: cols[1], title: cols[2], mnemonic: cols[3], expansion: cols[4], desc: cols[5], cue: cols.slice(6).join(" ") });
+        } else if (cols.length === 6) {
+          cards.push({ sub: cols[0], chapter: cols[1], title: cols[2], mnemonic: cols[3], expansion: cols[4], desc: "", cue: cols[5] });
+        } else if (cols.length === 5) {
+          cards.push({ sub: String(cards.length + 1), chapter: cols[0], title: cols[1], mnemonic: cols[2], expansion: cols[3], desc: cols[4], cue: "" });
+        } else if (cols.length === 4) {
+          cards.push({ sub: String(cards.length + 1), chapter: "TARA-LETS! REVIEW", title: cols[0], mnemonic: cols[1], expansion: cols[2], desc: cols[3], cue: "" });
+        }
+      });
+      return cards.filter((c) => c.title || c.mnemonic || c.expansion);
+    }
+
+    function deckToTsv(cards) {
+      const header = "SUB\tCHAPTER\tTITLE\tMNEMONIC\tEXPANSION\tDESCRIPTION\tCUE";
+      const rows = cards.map((c) => [c.sub, c.chapter, c.title, c.mnemonic, c.expansion, c.desc || "", c.cue || ""].map((v) => String(v || "").replace(/[\t\r\n]+/g, " ").trim()).join("\t"));
+      return [header, ...rows].join("\n");
+    }
+
+    function parseRichSegments(text) {
+      const segs = [];
+      const regex = /\*\*(.+?)\*\*/g;
+      let last = 0, m;
+      while ((m = regex.exec(text)) !== null) {
+        if (m.index > last) segs.push({ text: text.slice(last, m.index), hi: false });
+        segs.push({ text: m[1], hi: true });
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) segs.push({ text: text.slice(last), hi: false });
+      return segs;
+    }
+
+    function tokenizeWords(segments) {
+      const words = [];
+      let cur = [];
+      for (const seg of segments) {
+        for (const p of seg.text.split(/( +)/)) {
+          if (!p) continue;
+          if (/^ +$/.test(p)) {
+            if (cur.length) { words.push(cur); cur = []; }
+            words.push([{ text: " ", hi: false, isSpace: true }]);
+          } else cur.push({ text: p, hi: seg.hi, isSpace: false });
+        }
+      }
+      if (cur.length) words.push(cur);
+      return words;
+    }
+
+    function measureWord(c, word, baseFont, hiFont) {
+      let w = 0;
+      for (const run of word) { c.font = run.hi ? hiFont : baseFont; w += c.measureText(run.text).width; }
+      return w;
+    }
+
+    function wrapRichLines(c, text, maxWidth, baseFont, hiFont) {
+      const words = tokenizeWords(parseRichSegments(text));
+      const lines = [];
+      let line = [], lw = 0;
+      for (const word of words) {
+        const isSpace = word.length === 1 && word[0].isSpace;
+        const ww = measureWord(c, word, baseFont, hiFont);
+        if (isSpace && line.length === 0) continue;
+        if (!isSpace && line.length > 0 && lw + ww > maxWidth) {
+          if (line.length && line[line.length - 1][0]?.isSpace) line.pop();
+          lines.push(line); line = [word]; lw = ww;
+        } else { line.push(word); lw += ww; }
+      }
+      if (line.length) { if (line[line.length - 1][0]?.isSpace) line.pop(); lines.push(line); }
+      return lines;
+    }
+
+    function wrapPlainLines(c, text, maxWidth, font) {
+      c.font = font;
+      const lines = [];
+      let line = "";
+      for (const w of text.split(/\s+/).filter(Boolean)) {
+        const test = line ? `${line} ${w}` : w;
+        if (line && c.measureText(test).width > maxWidth) { lines.push(line); line = w; }
+        else line = test;
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawRoundRect(c, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + rad, y);
+      c.arcTo(x + w, y, x + w, y + h, rad);
+      c.arcTo(x + w, y + h, x, y + h, rad);
+      c.arcTo(x, y + h, x, y, rad);
+      c.arcTo(x, y, x + w, y, rad);
+      c.closePath();
+    }
+
+    function drawCardToContext(c, card, indexInDeck, totalCount, ox, oy, W, H, isCompact) {
+      const S = Math.min(W, H) / 1000;
+      const T = THEMES[activeTheme] || THEMES.navy;
+      const fontStack = 'Inter, "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+      c.save();
+      c.translate(ox, oy);
+      c.beginPath(); c.rect(0, 0, W, H); c.clip();
+
+      c.fillStyle = T.bg; c.fillRect(0, 0, W, H);
+      if (T.bgRadial !== T.bg) {
+        const grad = c.createRadialGradient(W * 0.5, H * 0.34, 40 * S, W * 0.5, H * 0.42, Math.max(W, H) * 0.72);
+        grad.addColorStop(0, T.bgRadial); grad.addColorStop(1, T.bg);
+        c.fillStyle = grad; c.fillRect(0, 0, W, H);
+      }
+
+      if (toggleGrid.checked) {
+        c.fillStyle = T.grid;
+        const step = Math.max(14, Math.round(36 * S)), dotR = Math.max(1, 1.8 * S);
+        for (let y = step; y < H; y += step)
+          for (let x = step; x < W; x += step) { c.beginPath(); c.arc(x, y, dotR, 0, Math.PI * 2); c.fill(); }
+      }
+
+      if (toggleWatermark.checked) {
+        c.save(); c.translate(W * 0.5, H * 0.5); c.rotate(-Math.PI / 6);
+        c.fillStyle = T.watermark; c.font = `900 ${Math.round(136 * S)}px ${fontStack}`;
+        c.textAlign = "center"; c.textBaseline = "middle";
+        const wm = (brandBadgeInput.value || "TARA-LETS!").trim();
+        c.fillText(wm, 0, -170 * S); c.fillText(wm, 0, 170 * S);
+        c.restore();
+      }
+
+      const topBarH = Math.max(4, Math.round(12 * S));
+      c.fillStyle = T.topBar; c.fillRect(0, 0, W, topBarH);
+
+      const padX = Math.round(W * 0.06), topY = Math.round(topBarH + 38 * S);
+      const brandLabel = (brandBadgeInput.value || "TARA-LETS!").trim();
+      c.font = `900 ${Math.round(28 * S)}px ${fontStack}`;
+      const pillH = Math.round(52 * S), pillW = c.measureText(brandLabel).width + Math.round(44 * S);
+      drawRoundRect(c, padX, topY, pillW, pillH, 12 * S);
+      c.fillStyle = T.pillBg; c.fill();
+      c.fillStyle = T.pillInk; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(brandLabel, padX + pillW / 2, topY + pillH / 2 + 1 * S);
+
+      const chapterLabel = (card.chapter || "TARA-LETS! REVIEW").toUpperCase();
+      c.font = `800 ${Math.round(20 * S)}px ${fontStack}`;
+      const maxChapW = W - padX * 2 - pillW - 18 * S;
+      if (maxChapW > 80 * S) {
+        let chapText = chapterLabel;
+        while (c.measureText(chapText).width > maxChapW - 32 * S && chapText.length > 8) chapText = chapText.slice(0, -2) + "…";
+        const chapW = Math.min(maxChapW, c.measureText(chapText).width + 34 * S);
+        const chapX = W - padX - chapW, chapH = Math.round(44 * S), chapY = topY + (pillH - chapH) / 2;
+        drawRoundRect(c, chapX, chapY, chapW, chapH, chapH / 2);
+        c.fillStyle = T.tagBg; c.fill();
+        c.lineWidth = Math.max(1.2, 2 * S); c.strokeStyle = T.tagBorder; c.stroke();
+        c.fillStyle = T.tagInk; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(chapText, chapX + chapW / 2, chapY + chapH / 2 + 1 * S);
+      }
+
+      const footerH = Math.round(82 * S);
+      const contentTop = topY + pillH + 26 * S;
+      const contentBottom = H - footerH - 18 * S;
+      const contentH = contentBottom - contentTop;
+      const maxTextW = W - padX * 2;
+
+      const hideAnswer = Boolean(quizMe && !quizRevealed && !isCompact);
+      const titlePrefix = toggleSubtopic.checked && card.sub ? `${card.sub}  •  ` : "";
+      const fullTitle = `${titlePrefix}${(card.title || "").toUpperCase()}`;
+      const mnemText = card.mnemonic || "";
+      const rawExpansion = hideAnswer ? "Tap **Reveal** to check the meaning" : (card.expansion || "");
+      const hasDesc = !hideAnswer && toggleDesc.checked && Boolean((card.desc || "").trim());
+      const hasCue = !hideAnswer && Boolean((card.cue || "").trim());
+
+      let fit = 1;
+      let titleFontSize, titleFont, titleLines, titleLH, titleBlockH;
+      let mnemSize, mnemBlockH;
+      let cardPadX, cardPadY, expFontSize, expBaseFont, expHiFont, expLines, expLH, expCardH;
+      let descFontSize, descFont, descLines, descLH, descBlockH;
+      let cueFontSize, cueFont, cuePadX, cuePadY, cueLines, cueLH, cueCardH;
+      let gap1, gap2, gapDesc, gap3, totalBlockH;
+
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const fs = S * fit;
+        titleFontSize = Math.max(11, Math.round(30 * fs));
+        titleFont = `800 ${titleFontSize}px ${fontStack}`;
+        titleLines = wrapPlainLines(c, fullTitle, maxTextW * 0.94, titleFont);
+        titleLH = Math.round(titleFontSize * 1.28);
+        titleBlockH = titleLines.length * titleLH;
+
+        mnemSize = Math.round((W > H ? 130 : 120) * fs);
+        const minMnem = Math.max(18, Math.round(40 * fs));
+        while (mnemSize > minMnem) {
+          c.font = `900 ${mnemSize}px ${fontStack}`;
+          if (c.measureText(mnemText).width <= maxTextW * 0.94) break;
+          mnemSize -= Math.max(2, Math.round(4 * fs));
+        }
+        mnemBlockH = Math.round(mnemSize * 1.14);
+
+        cardPadX = Math.round(36 * fs); cardPadY = Math.round(24 * fs);
+        const expInnerW = Math.max(60, maxTextW - cardPadX * 2);
+        expFontSize = Math.max(11, Math.round(38 * fs));
+        expBaseFont = `500 ${expFontSize}px ${fontStack}`;
+        expHiFont = `900 ${expFontSize}px ${fontStack}`;
+        expLines = wrapRichLines(c, rawExpansion, expInnerW, expBaseFont, expHiFont);
+        while (expLines.length > 4 && expFontSize > Math.max(10, Math.round(22 * fs))) {
+          expFontSize -= Math.max(1, Math.round(3 * fs));
+          expBaseFont = `500 ${expFontSize}px ${fontStack}`;
+          expHiFont = `900 ${expFontSize}px ${fontStack}`;
+          expLines = wrapRichLines(c, rawExpansion, expInnerW, expBaseFont, expHiFont);
+        }
+        expLH = Math.round(expFontSize * 1.4);
+        expCardH = expLines.length * expLH + cardPadY * 2;
+
+        descFontSize = Math.max(10, Math.round(25 * fs));
+        descFont = `500 ${descFontSize}px ${fontStack}`;
+        descLines = hasDesc ? wrapPlainLines(c, card.desc.trim(), maxTextW * 0.92, descFont) : [];
+        descLH = Math.round(descFontSize * 1.36);
+        descBlockH = hasDesc ? descLines.length * descLH : 0;
+
+        cueFontSize = Math.max(10, Math.round(23 * fs));
+        cueFont = `600 ${cueFontSize}px ${fontStack}`;
+        cuePadX = Math.round(24 * fs); cuePadY = Math.round(16 * fs);
+        cueLines = hasCue ? wrapPlainLines(c, `Tip: ${card.cue}`, Math.max(60, maxTextW * 0.94 - cuePadX * 2), cueFont) : [];
+        cueLH = Math.round(cueFontSize * 1.32);
+        cueCardH = hasCue ? cueLines.length * cueLH + cuePadY * 2 : 0;
+
+        gap1 = Math.round(14 * fs); gap2 = Math.round(22 * fs);
+        gapDesc = hasDesc ? Math.round(18 * fs) : 0;
+        gap3 = hasCue ? Math.round(18 * fs) : 0;
+        totalBlockH = titleBlockH + gap1 + mnemBlockH + gap2 + expCardH + gapDesc + descBlockH + gap3 + cueCardH;
+        if (totalBlockH <= contentH || fit <= 0.52) break;
+        fit = Math.max(0.5, fit * 0.9);
+      }
+      let cursorY = contentTop + Math.max(0, (contentH - totalBlockH) / 2);
+
+      c.font = titleFont; c.fillStyle = T.titleInk; c.textAlign = "center"; c.textBaseline = "top";
+      for (const line of titleLines) { c.fillText(line, W / 2, cursorY); cursorY += titleLH; }
+      cursorY += gap1;
+
+      c.save();
+      c.font = `900 ${mnemSize}px ${fontStack}`; c.fillStyle = T.mnemonicInk;
+      c.textAlign = "center"; c.textBaseline = "middle";
+      if (T.mnemonicGlow !== "rgba(0, 0, 0, 0)") { c.shadowColor = T.mnemonicGlow; c.shadowBlur = 22 * S; }
+      c.fillText(mnemText, W / 2, cursorY + mnemBlockH / 2);
+      if (T.mnemonicBar) {
+        const barW = Math.min(maxTextW * 0.68, Math.max(120 * S, c.measureText(mnemText).width * 0.85));
+        const barH = Math.max(3, Math.round(8 * S));
+        drawRoundRect(c, (W - barW) / 2, cursorY + mnemBlockH - barH * 0.4, barW, barH, barH / 2);
+        c.fillStyle = T.mnemonicBar; c.fill();
+      }
+      c.restore();
+      cursorY += mnemBlockH + gap2;
+
+      drawRoundRect(c, padX, cursorY, maxTextW, expCardH, 18 * S);
+      c.fillStyle = T.cardBg; c.fill();
+      c.lineWidth = Math.max(1.4, 2.4 * S); c.strokeStyle = T.cardBorder; c.stroke();
+
+      let lineY = cursorY + cardPadY + expLH / 2;
+      c.textAlign = "left"; c.textBaseline = "middle";
+      for (const lineWords of expLines) {
+        let totalLineW = 0;
+        for (const word of lineWords) totalLineW += measureWord(c, word, expBaseFont, expHiFont);
+        let drawX = (W - totalLineW) / 2;
+        for (const word of lineWords) {
+          for (const run of word) {
+            c.font = run.hi ? expHiFont : expBaseFont;
+            c.fillStyle = run.hi ? T.expHiInk : T.expBaseInk;
+            c.fillText(run.text, drawX, lineY);
+            const rw = c.measureText(run.text).width;
+            if (run.hi && T.expUnderline) {
+              c.fillStyle = typeof T.expUnderline === "string" ? T.expUnderline : T.expHiInk;
+              c.fillRect(drawX, lineY + expFontSize * 0.52, rw, Math.max(2, 4 * S));
+            }
+            drawX += rw;
+          }
+        }
+        lineY += expLH;
+      }
+      cursorY += expCardH + gapDesc;
+
+      if (hasDesc) {
+        c.font = descFont; c.fillStyle = T.tipInk; c.textAlign = "center"; c.textBaseline = "top";
+        for (const line of descLines) { c.fillText(line, W / 2, cursorY); cursorY += descLH; }
+      }
+      cursorY += gap3;
+
+      if (hasCue) {
+        const cueBoxW = Math.round(maxTextW * 0.94), cueBoxX = (W - cueBoxW) / 2;
+        c.save();
+        drawRoundRect(c, cueBoxX, cursorY, cueBoxW, cueCardH, 14 * S);
+        c.fillStyle = T.tipBg; c.fill();
+        c.setLineDash([7 * S, 5 * S]); c.lineWidth = Math.max(1.2, 2 * S); c.strokeStyle = T.tipBorder; c.stroke();
+        c.restore();
+
+        c.textAlign = "center"; c.textBaseline = "middle";
+        let cy = cursorY + cuePadY + cueLH / 2;
+        cueLines.forEach((line, idx) => {
+          if (idx === 0 && line.startsWith("Tip: ")) {
+            const prefix = "Tip from Sir JC: ", rest = line.slice(5);
+            c.font = `800 ${cueFontSize}px ${fontStack}`; const pw = c.measureText(prefix).width;
+            c.font = cueFont; const rw = c.measureText(rest).width;
+            if (pw + rw <= cueBoxW - cuePadX * 1.3) {
+              const startX = W / 2 - (pw + rw) / 2;
+              c.textAlign = "left";
+              c.font = `800 ${cueFontSize}px ${fontStack}`; c.fillStyle = T.tipLabelInk; c.fillText(prefix, startX, cy);
+              c.font = cueFont; c.fillStyle = T.tipInk; c.fillText(rest, startX + pw, cy);
+              c.textAlign = "center";
+            } else { c.font = cueFont; c.fillStyle = T.tipInk; c.fillText(line, W / 2, cy); }
+          } else { c.font = cueFont; c.fillStyle = T.tipInk; c.fillText(line, W / 2, cy); }
+          cy += cueLH;
+        });
+      }
+
+      const footY = H - footerH;
+      c.strokeStyle = T.footerLine; c.lineWidth = Math.max(1.2, 2 * S);
+      c.beginPath(); c.moveTo(padX, footY); c.lineTo(W - padX, footY); c.stroke();
+
+      const footMidY = footY + footerH * 0.52, footSize = Math.round(19 * S);
+      c.textBaseline = "middle";
+      const rightBase = (brandFooterRightInput.value || "GENED FILIPINO • BY SIR JC").trim();
+      const numStr = `${String(indexInDeck + 1).padStart(2, "0")} / ${String(totalCount).padStart(2, "0")}`;
+      const rightText = toggleCounter.checked ? `${rightBase}  •  ${numStr}` : rightBase;
+
+      if (!isCompact || W >= 720) {
+        const tag1 = 'From "LPT Cutie!" to ', tag2 = "Licensed Professional Teacher.";
+        c.textAlign = "left"; c.font = `600 ${footSize}px ${fontStack}`;
+        const tag1W = c.measureText(tag1).width;
+        c.fillStyle = T.footerMuted; c.fillText(tag1, padX, footMidY);
+        c.font = `800 ${footSize}px ${fontStack}`; c.fillStyle = T.footerGold; c.fillText(tag2, padX + tag1W, footMidY);
+        c.textAlign = "right"; c.font = `700 ${Math.round(18 * S)}px ${fontStack}`;
+        c.fillStyle = T.footerMuted; c.fillText(rightText, W - padX, footMidY);
+      } else {
+        c.textAlign = "center"; c.font = `700 ${Math.round(20 * S)}px ${fontStack}`;
+        c.fillStyle = T.footerMuted; c.fillText(rightText, W / 2, footMidY);
+      }
+
+      if (isCompact) {
+        c.strokeStyle = T.cardOutline; c.lineWidth = Math.max(1.5, 2.5 * S);
+        c.strokeRect(0, 0, W, H);
+      }
+      c.restore();
+    }
+
+    function getBondDimensions() {
+      const base = BOND_SIZES[bondSizeSelect.value] || BOND_SIZES.short;
+      const isLand = bondOrientSelect.value === "landscape";
+      return { label: base.label, w: isLand ? base.h : base.w, h: isLand ? base.w : base.h };
+    }
+    function getGridConfig() {
+      const g = BOND_GRIDS[bondGridSelect.value] || BOND_GRIDS["2x3"];
+      return { cols: g.cols, rows: g.rows, perPage: g.cols * g.rows };
+    }
+    function getTotalPages() {
+      return filteredIndices.length ? Math.ceil(filteredIndices.length / getGridConfig().perPage) : 0;
+    }
+
+    function renderBondSheetToCanvas(targetCanvas, pageIndex) {
+      const bond = getBondDimensions(), { cols, rows, perPage } = getGridConfig();
+      const T = THEMES[activeTheme] || THEMES.navy;
+      const fontStack = 'Inter, "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+      if (targetCanvas.width !== bond.w || targetCanvas.height !== bond.h) {
+        targetCanvas.width = bond.w; targetCanvas.height = bond.h;
+      }
+      const c = targetCanvas.getContext("2d");
+      const W = bond.w, H = bond.h;
+      c.fillStyle = T.sheetBg; c.fillRect(0, 0, W, H);
+
+      const marginX = 68;
+      const headerH = toggleSheetHeader.checked ? 76 : 44;
+      const footerH = toggleSheetHeader.checked ? 54 : 44;
+      const gutter = 24;
+
+      if (toggleSheetHeader.checked) {
+        const brandLabel = (brandBadgeInput.value || "TARA-LETS!").trim();
+        const rightBase = (brandFooterRightInput.value || "GENED FILIPINO • BY SIR JC").trim();
+        const totalPages = Math.max(1, getTotalPages());
+        c.fillStyle = T.sheetInk; c.font = `900 26px ${fontStack}`;
+        c.textAlign = "left"; c.textBaseline = "middle";
+        c.fillText(`${brandLabel}  •  ${rightBase}`, marginX, 42);
+        c.fillStyle = T.sheetMuted; c.font = `700 20px ${fontStack}`;
+        c.textAlign = "right";
+        c.fillText(`${bond.label} (${cols}×${rows})  •  Page ${pageIndex + 1} / ${totalPages}`, W - marginX, 42);
+        c.textAlign = "left"; c.font = `600 18px ${fontStack}`;
+        c.fillText('From "LPT Cutie!" to Licensed Professional Teacher.', marginX, H - 28);
+        c.textAlign = "right";
+        c.fillText("Cut along dashed lines for flashcards", W - marginX, H - 28);
+      }
+
+      const cellW = (W - marginX * 2 - gutter * (cols - 1)) / cols;
+      const cellH = (H - headerH - footerH - gutter * (rows - 1)) / rows;
+      const start = pageIndex * perPage;
+      for (let i = 0; i < perPage; i++) {
+        const pos = start + i;
+        if (pos >= filteredIndices.length) break;
+        const deckIdx = filteredIndices[pos];
+        const col = i % cols, row = Math.floor(i / cols);
+        const cx = marginX + col * (cellW + gutter), cy = headerH + row * (cellH + gutter);
+        drawCardToContext(c, deck[deckIdx], deckIdx, deck.length, cx, cy, cellW, cellH, true);
+        if (toggleCutLines.checked) {
+          c.save(); c.strokeStyle = T.cutLine; c.lineWidth = 2; c.setLineDash([10, 8]);
+          c.strokeRect(cx - gutter / 2, cy - gutter / 2, cellW + gutter, cellH + gutter);
+          c.restore();
+        }
+      }
+    }
+
+    function renderSingleSlideToCanvas(targetCanvas, card, idx, total) {
+      const dims = ASPECTS[aspectSelect.value] || ASPECTS["4:3"];
+      if (targetCanvas.width !== dims.w || targetCanvas.height !== dims.h) {
+        targetCanvas.width = dims.w; targetCanvas.height = dims.h;
+      }
+      drawCardToContext(targetCanvas.getContext("2d"), card, idx, total, 0, 0, dims.w, dims.h, false);
+    }
+
+    function getCurrentCardIndex() {
+      if (!filteredIndices.length) return -1;
+      currentPos = Math.max(0, Math.min(currentPos, filteredIndices.length - 1));
+      return filteredIndices[currentPos];
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderList() {
+      const activeIdx = getCurrentCardIndex();
+      deckListEl.innerHTML = "";
+      filteredIndices.forEach((deckIdx, pos) => {
+        const card = deck[deckIdx];
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "deck-btn";
+        if (deckIdx === activeIdx) btn.setAttribute("aria-current", "true");
+        btn.innerHTML = `
+          <div class="deck-top">
+            <span class="deck-mnem">${escapeHtml(card.mnemonic)}</span>
+            <span class="deck-num mono">${String(deckIdx + 1).padStart(2, "0")}</span>
+          </div>
+          <div class="deck-title">${escapeHtml(card.title)}</div>
+        `;
+        btn.addEventListener("click", () => {
+          currentPos = pos;
+          if (viewMode === "grid") currentSheetPage = Math.floor(pos / getGridConfig().perPage);
+          renderCurrent();
+        });
+        li.appendChild(btn); deckListEl.appendChild(li);
+      });
+    }
+
+    function renderCurrent() {
+      const idx = getCurrentCardIndex();
+      deckCountPill.textContent = `${deck.length} cards`;
+      if (!filteredIndices.length) { slideCounter.textContent = "0 / 0"; renderList(); return; }
+      if (viewMode === "grid") {
+        const total = getTotalPages();
+        currentSheetPage = Math.max(0, Math.min(currentSheetPage, total - 1));
+        slideCounter.textContent = `Page ${currentSheetPage + 1} / ${total}`;
+        renderBondSheetToCanvas(canvas, currentSheetPage);
+      } else {
+        slideCounter.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(deck.length).padStart(2, "0")}`;
+        renderSingleSlideToCanvas(canvas, deck[idx], idx, deck.length);
+      }
+      renderList();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const isGrid = mode === "grid";
+      modeSingleBtn.classList.toggle("pill-active", !isGrid);
+      modeGridBtn.classList.toggle("pill-active", isGrid);
+      modeSingleBtn.setAttribute("aria-pressed", String(!isGrid));
+      modeGridBtn.setAttribute("aria-pressed", String(isGrid));
+      singleBar.classList.toggle("hidden", isGrid);
+      gridBar.classList.toggle("hidden", !isGrid);
+      btnPrintSheets.classList.toggle("hidden", !isGrid);
+      pngBtnLabel.textContent = isGrid ? "Download Sheet PNG" : "Download PNG";
+      zipBtnLabel.textContent = isGrid ? "Download All Sheets (.zip)" : "Download All (.zip)";
+      if (isGrid) currentSheetPage = Math.floor(currentPos / getGridConfig().perPage);
+      renderCurrent();
+    }
+
+    function setTheme(theme) {
+      activeTheme = theme;
+      document.querySelectorAll(".theme-pill").forEach((b) => {
+        const active = b.dataset.theme === theme;
+        b.classList.toggle("pill-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      renderCurrent();
+    }
+
+    function applySearch() {
+      const q = searchInput.value.trim().toLowerCase();
+      const prevIdx = getCurrentCardIndex();
+      filteredIndices = [];
+      deck.forEach((c, i) => {
+        const hay = `${c.sub} ${c.chapter} ${c.title} ${c.mnemonic} ${c.expansion} ${c.desc || ""} ${c.cue}`.toLowerCase();
+        if (!q || hay.includes(q)) filteredIndices.push(i);
+      });
+      const newPos = filteredIndices.indexOf(prevIdx);
+      currentPos = newPos >= 0 ? newPos : 0;
+      currentSheetPage = 0;
+      renderCurrent();
+    }
+
+    function slugify(s) {
+      return String(s || "slide").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "card";
+    }
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    function buildZip(files) {
+      const enc = new TextEncoder(), localParts = [], centralParts = [];
+      let offset = 0;
+      for (const f of files) {
+        const nameBytes = enc.encode(f.name), data = f.bytes, crc = crc32(data);
+        const local = new Uint8Array(30 + nameBytes.length), lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true);
+        lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, nameBytes.length, true);
+        local.set(nameBytes, 30); localParts.push(local, data);
+
+        const central = new Uint8Array(46 + nameBytes.length), cv = new DataView(central.buffer);
+        cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
+        cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, offset, true); central.set(nameBytes, 46); centralParts.push(central);
+        offset += local.length + data.length;
+      }
+      const centralSize = centralParts.reduce((a, b) => a + b.length, 0);
+      const eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+      return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
+    }
+    function canvasToUint8Array(c) {
+      return new Promise((resolve) => c.toBlob((b) => b.arrayBuffer().then((buf) => resolve(new Uint8Array(buf))), "image/png"));
+    }
+
+    modeSingleBtn.addEventListener("click", () => setViewMode("single"));
+    modeGridBtn.addEventListener("click", () => setViewMode("grid"));
+    document.querySelectorAll(".theme-pill").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.theme)));
+
+    document.getElementById("btnPrev").addEventListener("click", () => {
+      if (!filteredIndices.length) return;
+      if (viewMode === "grid") currentSheetPage = (currentSheetPage - 1 + getTotalPages()) % getTotalPages();
+      else currentPos = (currentPos - 1 + filteredIndices.length) % filteredIndices.length;
+      renderCurrent();
+    });
+    document.getElementById("btnNext").addEventListener("click", () => {
+      if (!filteredIndices.length) return;
+      if (viewMode === "grid") currentSheetPage = (currentSheetPage + 1) % getTotalPages();
+      else currentPos = (currentPos + 1) % filteredIndices.length;
+      renderCurrent();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (tsvDialog.open || editDialog.open || optionsDialog.open) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft") { e.preventDefault(); document.getElementById("btnPrev").click(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); document.getElementById("btnNext").click(); }
+    });
+
+    searchInput.addEventListener("input", applySearch);
+    [aspectSelect, bondSizeSelect, bondGridSelect, bondOrientSelect, toggleDesc, toggleWatermark, toggleGrid, toggleSubtopic, toggleCounter, toggleCutLines, toggleSheetHeader, brandBadgeInput, brandFooterRightInput].forEach((el) => {
+      el.addEventListener("input", renderCurrent);
+      el.addEventListener("change", renderCurrent);
+    });
+
+    document.getElementById("btnOpenTsv").addEventListener("click", () => { tsvMsg.textContent = ""; tsvDialog.showModal(); tsvInput.focus(); });
+    document.getElementById("btnOpenOptions").addEventListener("click", () => optionsDialog.showModal());
+    document.getElementById("btnEditCard").addEventListener("click", () => {
+      const idx = getCurrentCardIndex();
+      if (idx < 0) return;
+      const c = deck[idx];
+      editSubtopic.value = c.sub; editChapter.value = c.chapter; editTitle.value = c.title;
+      editMnemonic.value = c.mnemonic; editExpansion.value = c.expansion;
+      editDesc.value = c.desc || ""; editCue.value = c.cue || "";
+      editDialog.showModal();
+    });
+
+    const onEdit = () => {
+      const idx = getCurrentCardIndex();
+      if (idx < 0) return;
+      deck[idx].sub = editSubtopic.value; deck[idx].chapter = editChapter.value;
+      deck[idx].title = editTitle.value; deck[idx].mnemonic = editMnemonic.value;
+      deck[idx].expansion = editExpansion.value; deck[idx].desc = editDesc.value; deck[idx].cue = editCue.value;
+      renderCurrent();
+    };
+    [editSubtopic, editChapter, editTitle, editMnemonic, editExpansion, editDesc, editCue].forEach((el) => el.addEventListener("input", onEdit));
+
+    document.getElementById("btnCopyPrompt").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(AI_PROMPT_TEMPLATE); tsvMsg.textContent = "Copied! Paste into any AI + add your syllabus."; }
+      catch { tsvInput.value = AI_PROMPT_TEMPLATE; tsvInput.select(); tsvMsg.textContent = "Prompt placed in box — press Ctrl+C."; }
+    });
+    document.getElementById("btnLoadTsv").addEventListener("click", () => {
+      const parsed = parseTsvText(tsvInput.value);
+      if (!parsed.length) { tsvMsg.textContent = "No valid tab-separated rows found. Make sure columns use TAB."; return; }
+      deck = parsed; searchInput.value = ""; applySearch();
+      tsvDialog.close();
+      statusMsg.textContent = `Loaded ${parsed.length} cards`;
+    });
+    document.getElementById("btnAppendTsv").addEventListener("click", () => {
+      const parsed = parseTsvText(tsvInput.value);
+      if (!parsed.length) { tsvMsg.textContent = "No valid tab-separated rows found."; return; }
+      deck = deck.concat(parsed); applySearch();
+      tsvDialog.close();
+      statusMsg.textContent = `Added ${parsed.length} cards`;
+    });
+    document.getElementById("btnCopyDeckTsv").addEventListener("click", async () => {
+      const tsv = deckToTsv(deck); tsvInput.value = tsv;
+      try { await navigator.clipboard.writeText(tsv); tsvMsg.textContent = `Copied ${deck.length} cards as TSV.`; }
+      catch { tsvMsg.textContent = "TSV loaded in box — press Ctrl+C."; }
+    });
+    document.getElementById("btnDownloadTsv").addEventListener("click", () => {
+      const tsv = deckToTsv(deck);
+      const fname = `TARA-LETS-Mnemonics-${slugify(brandFooterRightInput.value || "deck")}.tsv`;
+      triggerDownload(new Blob([tsv], { type: "text/tab-separated-values;charset=utf-8" }), fname);
+      tsvMsg.textContent = `Saved ${fname} (${deck.length} cards) — drop into mnemonics/ or paste in tara-lets.online.`;
+    });
+
+    document.getElementById("btnAddCard").addEventListener("click", () => {
+      deck.push({
+        sub: `${deck.length + 1}`, chapter: "TARA-LETS! CUSTOM", title: "BAGONG MNEMONIC", mnemonic: "TARA",
+        expansion: "**T**iyak – **A**ngkop – **R**eady – **A**ctive Recall",
+        desc: "Maikling paliwanag kung ano ang ibig sabihin ng paksang ito.",
+        cue: "Maikling tip para sa pagsusulit."
+      });
+      searchInput.value = ""; applySearch();
+      currentPos = filteredIndices.length - 1;
+      renderCurrent();
+      const c = deck[getCurrentCardIndex()];
+      editSubtopic.value = c.sub; editChapter.value = c.chapter; editTitle.value = c.title;
+      editMnemonic.value = c.mnemonic; editExpansion.value = c.expansion; editDesc.value = c.desc; editCue.value = c.cue;
+    });
+
+    document.getElementById("btnDeleteCard").addEventListener("click", () => {
+      const idx = getCurrentCardIndex();
+      if (idx < 0 || deck.length <= 1) return;
+      deck.splice(idx, 1); applySearch(); editDialog.close();
+      statusMsg.textContent = "Deleted card";
+    });
+
+    document.getElementById("btnResetDeck").addEventListener("click", () => {
+      deck = INITIAL_DECK.map((c) => ({ ...c })); searchInput.value = ""; applySearch();
+      optionsDialog.close(); statusMsg.textContent = "Restored 74 cards";
+    });
+
+    document.getElementById("btnDownloadPng").addEventListener("click", () => {
+      if (!filteredIndices.length) return;
+      canvas.toBlob((blob) => {
+        const fname = viewMode === "grid"
+          ? `TARA-LETS-Sheet-${String(currentSheetPage + 1).padStart(2, "0")}-${bondSizeSelect.value}-${bondGridSelect.value}-${activeTheme}.png`
+          : `${String(getCurrentCardIndex() + 1).padStart(2, "0")}-${slugify(deck[getCurrentCardIndex()].mnemonic)}-${activeTheme}.png`;
+        triggerDownload(blob, fname);
+        statusMsg.textContent = `Saved ${fname}`;
+      }, "image/png");
+    });
+
+    document.getElementById("btnDownloadZip").addEventListener("click", async () => {
+      if (!filteredIndices.length) return;
+      const btn = document.getElementById("btnDownloadZip"); btn.disabled = true;
+      const offscreen = document.createElement("canvas"), files = [];
+      if (viewMode === "grid") {
+        const total = getTotalPages();
+        for (let p = 0; p < total; p++) {
+          zipBtnLabel.textContent = `Sheet ${p + 1}/${total}...`;
+          renderBondSheetToCanvas(offscreen, p);
+          files.push({ name: `Sheet-${String(p + 1).padStart(2, "0")}-${bondSizeSelect.value}-${bondGridSelect.value}.png`, bytes: await canvasToUint8Array(offscreen) });
+        }
+        const zipName = `TARA-LETS-Sheets-${bondSizeSelect.value}-${bondGridSelect.value}-${activeTheme}.zip`;
+        triggerDownload(buildZip(files), zipName);
+        zipBtnLabel.textContent = "Download All Sheets (.zip)";
+        statusMsg.textContent = `Saved ${files.length} sheets`;
+      } else {
+        for (let i = 0; i < filteredIndices.length; i++) {
+          const idx = filteredIndices[i];
+          zipBtnLabel.textContent = `Card ${i + 1}/${filteredIndices.length}...`;
+          renderSingleSlideToCanvas(offscreen, deck[idx], idx, deck.length);
+          files.push({ name: `${String(idx + 1).padStart(2, "0")}-${slugify(deck[idx].mnemonic)}.png`, bytes: await canvasToUint8Array(offscreen) });
+        }
+        const zipName = `TARA-LETS-Cards-${aspectSelect.value.replace(":", "x")}-${activeTheme}.zip`;
+        triggerDownload(buildZip(files), zipName);
+        zipBtnLabel.textContent = "Download All (.zip)";
+        statusMsg.textContent = `Saved ${files.length} cards`;
+      }
+      btn.disabled = false;
+    });
+
+    btnPrintSheets.addEventListener("click", () => {
+      if (!filteredIndices.length) return;
+      const printBox = document.getElementById("printContainer");
+      printBox.innerHTML = "";
+      const offscreen = document.createElement("canvas"), total = getTotalPages();
+      for (let p = 0; p < total; p++) {
+        renderBondSheetToCanvas(offscreen, p);
+        const img = document.createElement("img");
+        img.src = offscreen.toDataURL("image/png"); img.alt = `Sheet ${p + 1}`;
+        printBox.appendChild(img);
+      }
+      setTimeout(() => window.print(), 120);
+    });
+
+    const btnQuizMe = document.getElementById("btnQuizMe");
+    const btnReveal = document.getElementById("btnReveal");
+    function syncQuizUi() {
+      btnQuizMe.setAttribute("aria-pressed", String(quizMe));
+      btnQuizMe.classList.toggle("pill-active", quizMe);
+      btnReveal.classList.toggle("hidden", !(quizMe && !quizRevealed && viewMode === "single"));
+    }
+    btnQuizMe.addEventListener("click", () => {
+      quizMe = !quizMe;
+      quizRevealed = false;
+      syncQuizUi();
+      renderCurrent();
+    });
+    btnReveal.addEventListener("click", () => {
+      quizRevealed = true;
+      syncQuizUi();
+      renderCurrent();
+    });
+    document.getElementById("btnPrev").addEventListener("click", () => { quizRevealed = false; syncQuizUi(); renderCurrent(); });
+    document.getElementById("btnNext").addEventListener("click", () => { quizRevealed = false; syncQuizUi(); renderCurrent(); });
+
+    if (!IS_ADMIN) {
+      document.querySelectorAll('[data-admin="1"]').forEach((el) => el.remove());
+      toggleWatermark.checked = true;
+      toggleCounter.checked = true;
+      toggleSheetHeader.checked = true;
+    }
+
+    syncQuizUi();
+    applySearch();
+  </script>
+</body>
+</html>
