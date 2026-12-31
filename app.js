@@ -62,10 +62,12 @@
           drills_t: "Fast Drills", drills_d: "Quick {min}–{max} item sets. Random or selected subtopics.",
           mock_t: "Mock Exam", mock_d: "{n} items, timed, {p}% to pass.",
           cards_t: "Flashcards", cards_d: "LOTS-only cards. Flip to see the answer and keyword.",
+          tf_t: "True or False", tf_d: "Judge tricky LET statements fast with instant rationales and memory tips.",
+          mnem_t: "Mnemonics", mnem_d: "Visual acronym cards, print grids, and full-screen review decks.",
           prog_t: "My Journey", category: "Category", topics: "Topics", select_all: "Select all", clear: "Clear",
           items: "Items", timer: "Timer per item", off: "Off", sec: "{n} sec", start: "Start",
           loading: "Loading…", loading_n: "Loading topics {a}/{b}…", pick_topic: "Pick at least one topic.",
-          random_topics: "Random subtopics", selected_topics: "Selected topics",
+          random_topics: "Random topics", selected_topics: "Selected topics",
           all_cats: "All categories", all_topics: "All topics", search_action: "Search", get_started: "Get Started",
           ready_t: "Exam readiness", ready_gap: "{n} points below the {p}% passing score",
           ready_ok: "At or above the {p}% passing score", ready_none: "Answer some questions to see where you stand.",
@@ -122,7 +124,8 @@
           drills_t: "Mabilisang Drills", drills_d: "Mabilis na set ng {min}–{max} aytem. Random o piling paksa.",
           mock_t: "Mock Exam", mock_d: "{n} aytem, may oras, {p}% para pumasa.",
           cards_t: "Flashcards", cards_d: "Mga LOTS card lang. I-flip para makita ang sagot at keyword.",
-          tf_t: "Tama o Mali", mnem_t: "Mnemonics",
+          tf_t: "Tama o Mali", tf_d: "Suriin nang mabilis ang mga pahayag na may rationale at memory tip.",
+          mnem_t: "Mnemonics", mnem_d: "Mga visual acronym card, print grid, at full-screen review deck.",
           prog_t: "Aking Paglalakbay", category: "Kategorya", topics: "Mga paksa", select_all: "Piliin lahat", clear: "Alisin",
           items: "Bilang ng aytem", timer: "Timer bawat aytem", off: "Wala", sec: "{n} seg", start: "Simulan",
           loading: "Naglo-load…", loading_n: "Naglo-load ng paksa {a}/{b}…", pick_topic: "Pumili ng kahit isang paksa.",
@@ -1026,7 +1029,7 @@
         savePrefs();
       };
       const searchBar = () => `<form class="home-search" data-submit="homeSearch" role="search"><label class="sr-only" for="homeQuestionSearch">${t("search_questions")}</label><svg class="search-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="homeQuestionSearch" type="search" data-chg="searchchange" data-field="query" data-search-query value="${esc(S.search.query)}" placeholder="${t("search_hint")}" autocomplete="off"><button class="btn primary sm" type="submit">${t("search_action")}</button></form>`;
-      const modeTabs = (cur) => `<div class="pills modetabs snap-x">${[["practice", "practice_t"], ["drills", "drills_t"], ["mock", "mock_t"], ["cards", "cards_t"]].map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="${routeHash(r)}">${t(k)}</a>`).join("")}</div>${cur === "search" ? "" : searchBar()}`;
+      const modeTabs = (cur) => `<div class="pills modetabs snap-x">${[["practice", "practice_t"], ["true-or-false", "tf_t"], ["drills", "drills_t"], ["mock", "mock_t"], ["mnemonics", "mnem_t"], ["cards", "cards_t"]].map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="${routeHash(r)}">${t(k)}</a>`).join("")}</div>${cur === "search" ? "" : searchBar()}`;
       const modeSteps = (items) => `<div class="steps-strip snap-x" aria-label="How this mode works">${items.map(([title, desc], i) => `<div class="step-card"><span class="step-num">${i + 1}</span><div class="step-body"><b>${esc(title)}</b><span>${esc(desc)}</span></div></div>`).join("")}</div>`;
       const navbar = (a) => `<div class="navbar"><button class="btn" data-act="${a.back}"${a.noBack ? " disabled" : ""}>${ico("arrowLeft", "sm")} ${t("back")}</button><button class="btn primary" data-act="${a.skip}">${t("skip")}</button><button class="btn${a.flagged ? " on" : ""}" aria-pressed="${!!a.flagged}" data-act="${a.flag}">${ico("flag", "sm")} ${t("flag")}</button></div>`;
       const shufBtn = (act) => `<button class="icbtn" data-act="${act}" aria-label="${t("shuffle")}" title="${t("shuffle")}">${ico("shuffle", "sm")}</button>`;
@@ -1155,11 +1158,14 @@
         if (s.cat === "EngMajor" && !canEngMajor()) return `<section class="card"><b>English Majorship is locked</b><p class="muted">Sign in with Google + ₱50 admin approval.</p><button class="btn sm primary" data-act="payqr">${ico("lock", "sm")} Unlock EngMajor</button></section>`;
         const tp = renderTopicChips(mode);
         return `<section class="card step-c prog-fade">
-          <h3 class="step-h">2: Topics <small class="muted" id="tpCnt">(${tp.count} · A–Z)</small></h3>
-          <div class="step-actions"><button type="button" class="link" data-act="tpall" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div>
+          <div class="step-head-row">
+            <h3 class="step-h"><b>Step 2</b> Topics <small class="muted" id="tpCnt">(${tp.count} · A–Z)</small></h3>
+            <div class="step-actions"><button type="button" class="btn sm" data-act="tpall" data-mode="${mode}">${t("select_all")}</button><button type="button" class="btn sm" data-act="tpnone" data-mode="${mode}">${t("clear")}</button></div>
+          </div>
+          <p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Choose one or more topics to include in your session.</p>
           ${tp.total ? `<input type="search" class="subtopic-search" data-tpsearch="${mode}" value="${esc(s.tpQuery || "")}" placeholder="Search topics (A–Z)…" autocomplete="off">` : ""}
           <div id="tpPickList" class="chips pick sub-scroll snap-y" data-pscroll="tpSlider">${tp.html}</div>
-          ${tp.capped ? `<div class="center" style="padding:2px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:tp">${tp.expanded ? "Show fewer topics" : `Show all ${tp.count} topics`}</button></div>` : ""}
+          ${tp.capped ? `<div class="center" style="padding:4px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:tp">${tp.expanded ? "Show fewer topics" : `Show all ${tp.count} topics`}</button></div>` : ""}
           ${tp.total > 4 && tp.expanded ? `<div class="slider-bar"><span>A</span><input id="tpSlider" type="range" min="0" max="100" value="0" data-pslider="tpPickList" aria-label="Slide through topics A to Z"><span>Z</span></div>` : ""}
         </section>`;
       }
@@ -1169,11 +1175,14 @@
         const sub = renderSubtopicChips(mode);
         if (!sub.activeCount) return "";
         return `<section class="card step-c prog-fade">
-          <h3 class="step-h">3: Subtopics <small class="muted" id="subCnt">(${sub.count} · A–Z)</small></h3>
-          <div class="step-actions"><button type="button" class="link" data-act="suball" data-mode="${mode}">${t("select_all")}</button> · <button type="button" class="link" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>
+          <div class="step-head-row">
+            <h3 class="step-h"><b>Step 3</b> Subtopics <small class="muted" id="subCnt">(${sub.count} · A–Z)</small></h3>
+            <div class="step-actions"><button type="button" class="btn sm" data-act="suball" data-mode="${mode}">${t("select_all")}</button><button type="button" class="btn sm" data-act="subnone" data-mode="${mode}">${t("clear")}</button></div>
+          </div>
+          <p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Fine-tune which subtopics appear under your selected topics.</p>
           <input type="search" class="subtopic-search" data-subsearch="${mode}" value="${esc(s.subQuery || "")}" placeholder="Search subtopics (A–Z)…" autocomplete="off">
           <div id="subPickList" class="chips pick sub-scroll snap-y" data-pscroll="subSlider">${sub.html}</div>
-          ${sub.capped ? `<div class="center" style="padding:2px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:sub">${sub.expanded ? "Show fewer subtopics" : `Show all ${sub.count} subtopics`}</button></div>` : ""}
+          ${sub.capped ? `<div class="center" style="padding:4px 0 0"><button type="button" class="more-chips-btn" data-act="togglemore" data-k="${mode}:sub">${sub.expanded ? "Show fewer subtopics" : `Show all ${sub.count} subtopics`}</button></div>` : ""}
           ${sub.activeCount > 4 && sub.expanded ? `<div class="slider-bar"><span>A</span><input id="subSlider" type="range" min="0" max="100" value="0" data-pslider="subPickList" aria-label="Slide through subtopics A to Z"><span>Z</span></div>` : ""}
         </section>`;
       }
@@ -1438,11 +1447,30 @@
         }).join("")}</div>`;
       };
 
+      const itemPaceControl = (mode, maxAvail) => {
+        const s = S.setup[mode];
+        const maxVal = Math.max(10, Number(maxAvail) || 300);
+        const curVal = Math.min(Number(s.n) || 20, maxVal);
+        const presets = [10, 20, 30, 50, 100, 150, 300];
+        const pillsHtml = [...presets.filter((n) => n <= maxVal).map((n) => `<button type="button" class="pill${curVal === n ? " on" : ""}" data-act="setn" data-mode="${mode}" data-v="${n}">${n}</button>`),
+          `<button type="button" class="pill${curVal === maxVal ? " on" : ""}" data-act="setn" data-mode="${mode}" data-v="${maxVal}">MAX</button>`
+        ].join("");
+        return `<div class="pace-ctl">
+          <div class="step-head-row" style="margin-bottom:4px"><span class="muted">Items</span><b>${curVal}</b></div>
+          <input type="range" class="pace-slider" min="5" max="${maxVal}" step="5" value="${curVal}" data-chg="set" data-path="${mode}.n" data-num aria-label="Number of items">
+          <div class="pills snap-x" style="margin-top:8px">${pillsHtml}</div>
+        </div>`;
+      };
+      A.setn = (el) => { const m = el.dataset.mode; if (!m || !S.setup[m]) return; S.setup[m].n = Number(el.dataset.v) || 20; savePrefs(); rerender(); };
+
       VIEWS.practice = () => {
         if (!Bank.topics.length) return "";
         const s = S.setup.practice, rnd_ = (s.mode || "random") === "random", st = selectedStats("practice");
         const opened = !!S.modeStep.practice;
         const hasTopic = s.topics.length > 0 || (s.groups || []).length > 0;
+        const availMax = rnd_
+          ? Bank.count(Bank.topics.filter((x) => (!s.cat || s.cat === "*" || x.cat === s.cat) && (canEngMajor() || !isEngKey(x.key))))
+          : Bank.count(s.topics.map((k) => Bank.topic(k)).filter(Boolean));
         let pg = S.wizPage.practice || 1;
         if (rnd_ && pg === 2) pg = 3;
         const nextFrom1 = rnd_ ? 3 : 2;
@@ -1450,23 +1478,23 @@
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
-            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")} &amp; Scope</h3>${pills("practice", true)}<div class="wiz-divider"></div>${modeSeg("practice")}<p class="muted center m0" style="font-size:12.5px;margin-top:8px">${rnd_ ? "Randomly pulls from all topics &amp; subtopics in this category." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p></section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="practice" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Start" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>`;
+            wizBody = `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> ${t("category")} &amp; Scope</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">${rnd_ ? "Pick your LET category. Random pulls from all topics &amp; subtopics." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p>${pills("practice", true)}<div class="wiz-divider"></div>${modeSeg("practice")}</section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="practice" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Pace" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>`;
           } else if (pg === 2) {
             wizBody = `${topicStepCard("practice")}
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="practice" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Level ${ico("arrowRight", "sm")}</button></div>`;
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="practice" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics ${ico("arrowRight", "sm")}</button></div>`;
           } else {
             wizBody = `${rnd_ ? "" : subtopicStepCard("practice")}
-            <section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "3:"} Cognitive Level &amp; Items</h3>${lvPills("practice")}<label>${t("items")}${selectNum("practice.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label>${shuffleOptCheck("practice")}</section>
+            <section class="card prog-fade"><h3 class="step-h">Cognitive Level &amp; Pace</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Filter cognitive demand, pick session length, and shuffle options.</p>${lvPills("practice")}<div class="wiz-divider"></div>${itemPaceControl("practice", availMax || 300)}<div class="wiz-divider"></div>${shuffleOptCheck("practice")}</section>
             <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
           }
         }
         return `${modeTabs("practice")}
           <section class="card mode-head"><h1>${t("practice_t")}</h1><p class="muted">${t("practice_d")}</p>
             ${modeSteps([
-              ["Select Scope", "Pick a category and either random or specific topics."],
-              ["Answer & Learn", "Read why the right answer is correct and why wrong picks fail."],
-              ["Save & Note", "Bookmark tricky items or add short personal study notes."],
+              ["Pick Scope", "Choose category and random or specific topics."],
+              ["Answer & Learn", "Read why the right answer works and why wrong picks fail."],
+              ["Save & Note", "Bookmark tricky items or add short study notes."],
             ])}
           </section>
           ${proceedBtn("practice")}
@@ -4357,56 +4385,173 @@
         Cloud.autoInit();
         if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
       }
-      /* True or False mode */
-      const tfTopics = () => Bank.topics.filter((x) => x.tf > 0 && (canEngMajor() || !isEngKey(x.key)));
-      VIEWS["true-or-false"] = () => `<h1>True or False</h1><section class="card"><p>${tfTopics().reduce((n, x) => n + x.tf, 0)} statements available.</p><button type="button" class="btn primary big" data-act="tfstart">Start 20 Items</button></section>`;
+      /* True or False mode (unified 3-step setup + runner) */
+      const tfTopics = (cat = "*") => Bank.topics.filter((x) => x.tf > 0 && (cat === "*" || x.cat === cat) && (canEngMajor() || !isEngKey(x.key)));
+      S.tfSetup = S.tfSetup || { open: false, pg: 1, cat: "*", n: 20, shuffle: true, find: "" };
+      VIEWS["true-or-false"] = () => {
+        const st = S.tfSetup, list = tfTopics(st.cat), total = list.reduce((n, x) => n + x.tf, 0);
+        const catLbl = st.cat === "*" ? "All categories" : Bank.catName(st.cat);
+        const cats = [["*", "All Categories"], ...Bank.cats().map((c) => [c.id, Bank.catName(c.id)])];
+        const catPills = `<div class="pills snap-x">${cats.map(([id, lbl]) => {
+          const dis = id === "EngMajor" && !canEngMajor();
+          return `<button type="button" class="pill${st.cat === id ? " on" : ""}" data-act="tfcat" data-v="${id}"${dis ? " disabled" : ""}>${esc(lbl)}${dis ? " " + ico("lock", "sm") : ""}</button>`;
+        }).join("")}</div>`;
+        const wiz = st.open ? `
+          <div class="flow-steps prog-fade snap-x" aria-label="Setup steps">
+            <button type="button" class="flow-step ${st.pg === 1 ? "cur" : "done"}" data-act="tfpg" data-v="1"><i>${st.pg > 1 ? "✓" : "1"}</i><span>Category</span></button>
+            <div class="flow-line${st.pg > 1 ? " done" : ""}" aria-hidden="true"></div>
+            <button type="button" class="flow-step ${st.pg === 2 ? "cur" : ""}" data-act="tfpg" data-v="2"><i>2</i><span>Size &amp; Start</span></button>
+          </div>
+          ${st.pg === 1
+            ? `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> Category &amp; Scope</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Pick your LET category. ${total} true or false statements available.</p>${catPills}</section>
+               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="tfpg" data-v="2">Next: Size &amp; Start ${ico("arrowRight", "sm")}</button></div>`
+            : `<section class="card prog-fade"><h3 class="step-h"><b>Step 2</b> Session Size</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Choose how many statements to practice from ${esc(catLbl)}.</p>
+               <div class="pills snap-x">${[10, 20, 30, 50, 100].map((n) => `<button type="button" class="pill${st.n === n ? " on" : ""}" data-act="tfn" data-v="${n}">${n}</button>`).join("")}</div>
+               <div class="wiz-divider"></div>
+               <label class="check"><input type="checkbox" data-chg="tfshuf"${st.shuffle ? " checked" : ""}><span>${ico("shuffle", "sm")} Shuffle statements</span></label></section>
+               <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="tfpg" data-v="1">← Back</button><button type="button" class="btn primary big" data-act="tfstart"${total ? "" : " disabled"}>Start (${Math.min(st.n, total)} of ${total} items)</button></div>`
+          }` : "";
+        return `${modeTabs("true-or-false")}
+          <section class="card mode-head"><h1>${t("tf_t")}</h1><p class="muted">${t("tf_d")}</p>
+            ${modeSteps([
+              ["Pick Scope", "Choose category and session size."],
+              ["Judge Fast", "Answer TRUE (T) or FALSE (F) quickly."],
+              ["Master Traps", "Review instant rationales and memory tips."],
+            ])}
+          </section>
+          ${!st.open ? `<div class="quick-row prog-fade"><button type="button" class="btn tonal big m0 quick-btn" data-act="tfopen"><span class="qb-main">${ico("sliders", "sm")} Customize</span><span class="qb-sub">Pick category &amp; size</span></button><button type="button" class="btn primary big m0 quick-btn" data-act="tfstart"${total ? "" : " disabled"}><span class="qb-main">Quick Start ${ico("arrowRight", "sm")}</span><span class="qb-sub">${esc(catLbl)} · ${Math.min(st.n, total)} items</span></button></div>` : ""}
+          ${wiz}`;
+      };
+      A.tfopen = () => { S.tfSetup.open = true; S.tfSetup.pg = 1; view(); };
+      A.tfpg = (el) => { S.tfSetup.pg = Number(el.dataset.v) || 1; view(); };
+      A.tfcat = (el) => { S.tfSetup.cat = el.dataset.v || "*"; view(); };
+      A.tfn = (el) => { S.tfSetup.n = Number(el.dataset.v) || 20; view(); };
+      A.tfshuf = (el) => { S.tfSetup.shuffle = !!el.checked; };
       A.tfstart = async () => {
-        const pools = await gather(tfTopics().map((x) => x.key)); if (!pools) return;
-        S.tf = { items: shuffle(pools.flat().filter((q) => q.tf)).slice(0, 20), i: 0, c: 0, ans: null };
+        const st = S.tfSetup, list = tfTopics(st.cat);
+        if (!list.length) return toast("No True or False statements in this category yet.");
+        const pools = await gather(list.map((x) => x.key)); if (!pools) return;
+        let items = pools.flat().filter((q) => q.tf);
+        if (st.shuffle !== false) items = shuffle(items);
+        S.tf = { items: items.slice(0, st.n || 20), i: 0, c: 0, ans: null, missed: [], started: Date.now() };
         if (curRoute() === "tfrun") view(); else go("tfrun");
       };
       VIEWS.tfrun = () => {
-        const r = S.tf; if (!r) { go("true-or-false"); return ""; }
+        const r = S.tf; if (!r || !r.items.length) { go("true-or-false"); return ""; }
         const q = r.items[r.i];
-        if (!q) return `<h1>Result</h1><section class="card center"><h2>${r.c} / ${r.items.length}</h2><button type="button" class="btn primary" data-act="tfstart">Try again</button></section>`;
+        if (!q) {
+          const secs = Math.max(1, Math.round((Date.now() - (r.started || Date.now())) / 1000));
+          const p = pct(r.c, r.items.length);
+          return `<section class="card center"><h1>Session Complete</h1><h2>${p}% · ${r.c} / ${r.items.length}</h2>
+            <div class="stat-strip"><div class="stat"><b>${secs}s</b><small>Time</small></div><div class="stat"><b>${Math.round(secs / r.items.length)}s</b><small>Avg/Item</small></div><div class="stat"><b>${r.missed.length}</b><small>Missed</small></div></div>
+            <div class="row center"><button type="button" class="btn primary" data-act="tfstart">New Session</button><a class="btn" href="#/true-or-false">Back to Setup</a><a class="btn" href="#/home">Home</a></div></section>`;
+        }
         const done = r.ans !== null;
-        return `<p class="muted">${r.i + 1} / ${r.items.length}</p><section class="q-surface"><h2 class="qtext">${esc(q.tf.s)}</h2><div class="tf-row">${[true, false].map((v) => `<button type="button" class="btn big tf-${v}" data-act="tfpick" data-v="${v}"${done ? " disabled" : ""}>${v ? "TRUE" : "FALSE"}</button>`).join("")}</div></section>${done ? `<div class="rat ${r.ans === q.tf.a ? "ok" : "bad"}" role="status"><b>${r.ans === q.tf.a ? "Correct" : "Incorrect"}. The answer is ${q.tf.a ? "TRUE" : "FALSE"}.</b><p>${esc(q.tf.why)}</p></div><button type="button" class="btn primary" data-act="tfnext">Next</button>` : ""}`;
+        const pctBar = Math.round(((r.i + (done ? 1 : 0)) / r.items.length) * 100);
+        const mnTip = q.mnemonic ? `<div class="kw-box" style="margin-top:8px"><b>Memory Tip:</b> ${esc(q.mnemonic.text || q.mnemonic.title || "")}${q.mnemonic.expansion ? ` — ${esc(q.mnemonic.expansion)}` : ""}</div>` : "";
+        return `<div class="row-h"><a class="btn sm" href="#/true-or-false">× Quit</a><span class="chip sm lv">True or False</span><b>${r.i + 1} / ${r.items.length}</b></div>
+          <div class="progressbar"><i style="width:${pctBar}%"></i></div>
+          <section class="q-surface">
+            <div class="chips">${q.topic ? `<span class="chip sm">${esc(q.topic)}</span>` : ""}${q.lv ? `<span class="chip sm lv">${esc(q.lv)}</span>` : ""}</div>
+            <h2 class="qtext tf-stmt">${esc(q.tf.s)}</h2>
+            <div class="tf-row">${[true, false].map((v) => `<button type="button" class="btn big tf-${v}" data-act="tfpick" data-v="${v}"${done ? " disabled" : ""}>[${v ? "T" : "F"}] ${v ? "TRUE" : "FALSE"}</button>`).join("")}</div>
+          </section>
+          ${done ? `<div class="rat ${r.ans === q.tf.a ? "ok" : "bad"}" role="status"><b>${r.ans === q.tf.a ? "Correct" : "Incorrect"}. The answer is ${q.tf.a ? "TRUE" : "FALSE"}.</b><p>${esc(q.tf.why)}</p>${q.kw ? `<p class="muted m0"><b>Keyword:</b> ${esc(q.kw)}</p>` : ""}${mnTip}</div>
+            <div class="wiz-nav"><button type="button" class="btn primary big" data-act="tfnext">${r.i + 1 < r.items.length ? "Next →" : "Finish"}</button></div>` : ""}`;
       };
-      A.tfpick = (el) => { const r = S.tf; if (!r || r.ans !== null) return; const q = r.items[r.i]; r.ans = el.dataset.v === "true"; const ok = r.ans === q.tf.a; if (ok) r.c++; Store.record(q, ok, 0); view(); };
-      A.tfnext = () => { S.tf.i++; S.tf.ans = null; view(); };
-      document.addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); if (curRoute() === "tfrun" && (k === "t" || k === "f") && !e.ctrlKey && !e.metaKey && !e.target.closest("input,textarea,dialog")) A.tfpick({ dataset: { v: String(k === "t") } }); });
-      const practiceView = VIEWS.practice;
-      VIEWS.practice = () => `<a class="btn tonal" href="#/true-or-false">True or False mode</a>` + practiceView();
-      /* Mnemonics mode */
-      const mnTopics = () => Bank.topics.filter((x) => x.mn > 0 && (canEngMajor() || !isEngKey(x.key)));
+      A.tfpick = (el) => { const r = S.tf; if (!r || r.ans !== null) return; const q = r.items[r.i]; if (!q) return; r.ans = el.dataset.v === "true"; const ok = r.ans === q.tf.a; if (ok) r.c++; else r.missed.push(q); Store.record(q, ok, 0); view(); };
+      A.tfnext = () => { if (!S.tf) return; S.tf.i++; S.tf.ans = null; view(); };
+      document.addEventListener("keydown", (e) => {
+        if (curRoute() !== "tfrun" || e.ctrlKey || e.metaKey || e.target.closest("input,textarea,dialog")) return;
+        const k = e.key.toLowerCase();
+        if (k === "t" || k === "1") A.tfpick({ dataset: { v: "true" } });
+        else if (k === "f" || k === "2") A.tfpick({ dataset: { v: "false" } });
+        else if ((k === "enter" || k === " " || k === "arrowright") && S.tf && S.tf.ans !== null) { e.preventDefault(); A.tfnext(); }
+      });
+
+      /* Mnemonics mode (unified 3-step setup + viewer) */
+      const mnTopics = (cat = "*") => Bank.topics.filter((x) => x.mn > 0 && (cat === "*" || x.cat === cat) && (canEngMajor() || !isEngKey(x.key)));
+      S.mnSetup = S.mnSetup || { open: false, pg: 1, cat: "*", find: "" };
       VIEWS.mnemonics = () => {
-        const list = mnTopics(), groups = [...new Set(list.map((x) => x.cat + "|" + x.group))];
-        const btn = (v, label, n) => `<button type="button" class="btn mn-deck" data-act="mnopen" data-v="${esc(v)}"><span>${esc(label)}</span><span>${n}</span></button>`;
-        return `<h1>Mnemonics</h1><section class="card">${btn("*", "All decks", list.reduce((n, x) => n + x.mn, 0))}${groups.map((g) => { const [cat, name] = g.split("|"); return btn(g, Bank.catName(cat) + " · " + name, list.filter((x) => x.cat + "|" + x.group === g).reduce((n, x) => n + x.mn, 0)); }).join("")}</section>`;
+        const st = S.mnSetup, list = mnTopics(st.cat);
+        const total = list.reduce((n, x) => n + x.mn, 0);
+        const catLbl = st.cat === "*" ? "All categories" : Bank.catName(st.cat);
+        const cats = [["*", "All Categories"], ...Bank.cats().map((c) => [c.id, Bank.catName(c.id)])];
+        const catPills = `<div class="pills snap-x">${cats.map(([id, lbl]) => {
+          const dis = id === "EngMajor" && !canEngMajor();
+          return `<button type="button" class="pill${st.cat === id ? " on" : ""}" data-act="mncat" data-v="${id}"${dis ? " disabled" : ""}>${esc(lbl)}${dis ? " " + ico("lock", "sm") : ""}</button>`;
+        }).join("")}</div>`;
+        const groups = [...new Set(list.map((x) => x.cat + "|" + x.group))];
+        const q = (st.find || "").trim().toLowerCase();
+        const shownGroups = groups.filter((g) => !q || g.toLowerCase().includes(q));
+        const deckBtn = (v, label, n) => `<button type="button" class="btn mn-deck" data-act="mnopen" data-v="${esc(v)}"><span>${esc(label)}</span><span>${n}</span></button>`;
+        const wiz = st.open ? `
+          <div class="flow-steps prog-fade snap-x" aria-label="Setup steps">
+            <button type="button" class="flow-step ${st.pg === 1 ? "cur" : "done"}" data-act="mnpg" data-v="1"><i>${st.pg > 1 ? "✓" : "1"}</i><span>Category</span></button>
+            <div class="flow-line${st.pg > 1 ? " done" : ""}" aria-hidden="true"></div>
+            <button type="button" class="flow-step ${st.pg === 2 ? "cur" : ""}" data-act="mnpg" data-v="2"><i>2</i><span>Deck &amp; Start</span></button>
+          </div>
+          ${st.pg === 1
+            ? `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> Category</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Pick a category to browse ${total} mnemonic cards.</p>${catPills}</section>
+               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="mnpg" data-v="2">Next: Pick Deck ${ico("arrowRight", "sm")}</button></div>`
+            : `<section class="card prog-fade"><h3 class="step-h"><b>Step 2</b> Topic Deck <small class="muted">(${shownGroups.length})</small></h3><p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Pick any topic deck or launch all ${total} cards in ${esc(catLbl)}.</p>
+               <input type="search" class="subtopic-search" data-mndeckfind value="${esc(st.find || "")}" placeholder="Search mnemonic decks…" aria-label="Search mnemonic decks">
+               <div class="mn-deck-list">${deckBtn(st.cat === "*" ? "*" : "cat|" + st.cat, `All ${catLbl} decks`, total)}${shownGroups.map((g) => { const [cat, name] = g.split("|"); return deckBtn(g, `${Bank.catName(cat)} · ${name}`, list.filter((x) => x.cat + "|" + x.group === g).reduce((n, x) => n + x.mn, 0)); }).join("")}</div></section>
+               <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="mnpg" data-v="1">← Back</button></div>`
+          }` : "";
+        return `${modeTabs("mnemonics")}
+          <section class="card mode-head"><h1>${t("mnem_t")}</h1><p class="muted">${t("mnem_d")}</p>
+            ${modeSteps([
+              ["Pick Scope", "Choose category and topic deck."],
+              ["Study & Present", "Flip through cards or launch full-screen."],
+              ["Print to PDF", "Switch to Print Grid for handouts."],
+            ])}
+          </section>
+          ${!st.open ? `<div class="quick-row prog-fade"><button type="button" class="btn tonal big m0 quick-btn" data-act="mnsetupopen"><span class="qb-main">${ico("sliders", "sm")} Customize</span><span class="qb-sub">Pick category &amp; deck</span></button><button type="button" class="btn primary big m0 quick-btn" data-act="mnopen" data-v="${st.cat === "*" ? "*" : "cat|" + st.cat}"${total ? "" : " disabled"}><span class="qb-main">Quick Start ${ico("arrowRight", "sm")}</span><span class="qb-sub">${esc(catLbl)} · ${total} cards</span></button></div>` : ""}
+          ${wiz}`;
       };
+      A.mnsetupopen = () => { S.mnSetup.open = true; S.mnSetup.pg = 1; view(); };
+      A.mnpg = (el) => { S.mnSetup.pg = Number(el.dataset.v) || 1; view(); };
+      A.mncat = (el) => { S.mnSetup.cat = el.dataset.v || "*"; view(); };
       A.mnopen = async (el) => {
-        const v = el.dataset.v, keys = mnTopics().filter((x) => v === "*" || x.cat + "|" + x.group === v).map((x) => x.key);
+        const v = el.dataset.v || "*";
+        const keys = v === "*"
+          ? mnTopics("*").map((x) => x.key)
+          : v.startsWith("cat|")
+            ? mnTopics(v.slice(4)).map((x) => x.key)
+            : mnTopics("*").filter((x) => x.cat + "|" + x.group === v).map((x) => x.key);
+        if (!keys.length) return toast("No mnemonic cards found in this scope.");
         const pools = await gather(keys); if (!pools) return;
-        S.mn = { title: v === "*" ? "All decks" : v.split("|")[1], items: pools.flat().filter((q) => q.mnemonic), i: 0, all: false, find: "" };
+        const title = v === "*" ? "All decks" : v.startsWith("cat|") ? Bank.catName(v.slice(4)) : v.split("|")[1];
+        S.mn = { title, items: pools.flat().filter((q) => q.mnemonic), i: 0, all: false, find: "" };
         go("mnemrun");
       };
       const mnText = (m) => [m.title, m.text, m.expansion, m.description].filter(Boolean).join(". ");
       const mnCard = (q) => { const m = q.mnemonic; return `<article class="card mn-card" data-find="${esc(mnText(m).toLowerCase())}"><p class="muted">${esc(m.title)}</p><h2>${esc(m.text)}</h2><ul>${(m.expansion || "").split(";").filter((x) => x.trim()).map((x) => `<li>${esc(x.trim())}</li>`).join("")}</ul><p>${esc(m.description)}</p></article>`; };
       VIEWS.mnemrun = () => {
         const r = S.mn; if (!r || !r.items.length) { go("mnemonics"); return ""; }
-        const nav = r.all ? "" : `<div class="row"><button type="button" class="btn" data-act="mnstep" data-v="-1">Previous</button><button type="button" class="btn" data-act="mnstep" data-v="1">Next</button></div>`;
-        return `<div class="row-h mn-noprint"><a class="btn sm" href="#/mnemonics">Quit</a><b>${r.all ? r.items.length + " cards" : r.i + 1 + " / " + r.items.length}</b></div><h1 class="center">${esc(r.title)}</h1>
-          <div class="row mn-noprint"><button type="button" class="btn primary" data-act="mnfull">Present</button><button type="button" class="btn" data-act="mnall">${r.all ? "Single card" : `Cards (${r.items.length})`}</button><button type="button" class="btn" data-act="mnspeak">Read aloud</button></div>
-          ${r.all ? `<input type="search" class="mn-noprint" data-mnfind placeholder="Search cards" aria-label="Search cards"><button type="button" class="btn sm mn-noprint" data-act="mnprint">Print or save as PDF</button>` : ""}
-          <div id="mnStage">${(r.all ? r.items : [r.items[r.i]]).map(mnCard).join("")}</div>${nav}`;
+        const pctBar = r.all ? 100 : Math.round(((r.i + 1) / r.items.length) * 100);
+        const nav = r.all ? "" : `<div class="row center mn-noprint"><button type="button" class="btn" data-act="mnstep" data-v="-1">← Back</button><button type="button" class="btn primary" data-act="mnstep" data-v="1">Next →</button></div>`;
+        return `<div class="row-h mn-noprint"><a class="btn sm" href="#/mnemonics">× Quit</a><span class="chip sm lv">${esc(r.title)}</span><b>${r.all ? r.items.length + " cards" : r.i + 1 + " / " + r.items.length}</b></div>
+          <div class="progressbar mn-noprint"><i style="width:${pctBar}%"></i></div>
+          <div class="mnem-toolbar mn-noprint"><button type="button" class="btn sm" data-act="mnall">${r.all ? "Single card" : `Cards (${r.items.length})`}</button><button type="button" class="btn sm primary" data-act="mnfull">Present</button><button type="button" class="btn sm" data-act="mnspeak">Read aloud</button>${r.all ? `<button type="button" class="btn sm" data-act="mnprint">Print PDF</button>` : ""}</div>
+          ${r.all ? `<input type="search" class="subtopic-search mn-noprint" data-mnfind placeholder="Search cards…" aria-label="Search cards">` : ""}
+          <div id="mnStage" class="${r.all ? "mn-grid" : "mn-single"}">${(r.all ? r.items : [r.items[r.i]]).map(mnCard).join("")}</div>${nav}`;
       };
       A.mnstep = (el) => { const r = S.mn; r.i = (r.i + Number(el.dataset.v) + r.items.length) % r.items.length; view(); };
       A.mnall = () => { S.mn.all = !S.mn.all; view(); };
       A.mnspeak = () => TTS.toggle($$("#mnStage .mn-card").filter((c) => !c.hidden).map((c) => c.innerText).join(". "));
       A.mnfull = () => { const el = $("#mnStage"); if (el.requestFullscreen) el.requestFullscreen().catch(() => toast("Full screen is not available.")); else toast("Full screen is not available on this device."); };
       A.mnprint = () => window.print();
-      document.addEventListener("input", (e) => { if (!e.target.matches?.("[data-mnfind]")) return; const q = e.target.value.trim().toLowerCase(); $$("#mnStage .mn-card").forEach((c) => { c.hidden = !c.dataset.find.includes(q); }); });
-      const practiceView2 = VIEWS.practice;
-      VIEWS.practice = () => `<a class="btn tonal" href="#/mnemonics">Mnemonics mode</a> ` + practiceView2();
+      document.addEventListener("input", (e) => {
+        if (e.target.matches?.("[data-mnfind]")) {
+          const q = e.target.value.trim().toLowerCase();
+          $$("#mnStage .mn-card").forEach((c) => { c.hidden = !c.dataset.find.includes(q); });
+        } else if (e.target.matches?.("[data-mndeckfind]")) {
+          S.mnSetup.find = e.target.value || "";
+          const q = S.mnSetup.find.trim().toLowerCase();
+          $$(".mn-deck-list .mn-deck").forEach((b) => { b.hidden = q && !b.innerText.toLowerCase().includes(q); });
+        }
+      });
       boot();
 ;
