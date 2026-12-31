@@ -1344,24 +1344,32 @@
         const q = XT.qotd;
         const picked = typeof XT.qotdPick === "number" ? XT.qotdPick : -1;
         const qotdHtml = q
-          ? `<div class="card qotd-home-card">
-              <div class="home-utility-head"><h3>Question of the Day</h3><span class="home-utility-tag">Daily</span></div>
-              <p class="qtext sm">${esc(q.q)}</p>
-              <div class="qotd-opts">
-                ${(q.o || []).slice(0, 4).map((opt, idx) => {
-                  const answered = picked >= 0;
-                  const cls = answered ? (idx === q.a ? " ok" : idx === picked ? " bad" : "") : "";
-                  return `<button type="button" class="qotd-opt${cls}" data-act="qotdpick" data-i="${idx}"${answered ? " disabled" : ""}><span class="qotd-ltr">${letter(idx)}</span><span>${esc(opt)}</span></button>`;
-                }).join("")}
+          ? `<details class="card qotd-home-card faq-wrap" open>
+              <summary class="faq-title"><div class="home-utility-head" style="flex:1"><h3 class="m0">Question of the Day</h3><span class="home-utility-tag">Daily</span></div></summary>
+              <div class="mt12">
+                <p class="qtext sm">${esc(q.q)}</p>
+                <div class="qotd-opts">
+                  ${(q.o || []).slice(0, 4).map((opt, idx) => {
+                    const answered = picked >= 0;
+                    const cls = answered ? (idx === q.a ? " ok" : idx === picked ? " bad" : "") : "";
+                    return `<button type="button" class="qotd-opt${cls}" data-act="qotdpick" data-i="${idx}"${answered ? " disabled" : ""}><span class="qotd-ltr">${letter(idx)}</span><span>${esc(opt)}</span></button>`;
+                  }).join("")}
+                </div>
+                ${picked >= 0 ? `<div class="rat ${picked === q.a ? "ok" : "bad"} mt12">
+                  <b>${picked === q.a ? "✓ Correct!" : `✗ Correct Answer: ${letter(q.a)}. ${esc(q.o[q.a])}`}</b>
+                  <p>${esc((q.r?.[q.a] || t("no_rat")).replace(/^correct[.:]\s*/i, ""))}</p>
+                  ${q.kw ? `<p class="muted m0" style="font-size:12.5px"><b>Keyword:</b> ${esc(q.kw)}</p>` : ""}
+                  <div class="row m0 mt8"><button type="button" class="btn sm accent" data-act="streakcard">${ico("share", "sm")} Share Daily Streak Card</button></div>
+                </div>` : ""}
               </div>
-              ${picked >= 0 ? `<div class="rat ${picked === q.a ? "ok" : "bad"} mt12">
-                <b>${picked === q.a ? "✓ Correct!" : `✗ Correct Answer: ${letter(q.a)}. ${esc(q.o[q.a])}`}</b>
-                <p>${esc((q.r?.[q.a] || t("no_rat")).replace(/^correct[.:]\s*/i, ""))}</p>
-                ${q.kw ? `<p class="muted m0" style="font-size:12.5px"><b>Keyword:</b> ${esc(q.kw)}</p>` : ""}
-                <div class="row m0 mt8"><button type="button" class="btn sm accent" data-act="streakcard">${ico("share", "sm")} Share Daily Streak Card</button></div>
-              </div>` : ""}
-            </div>`
-          : `<div class="card qotd-home-card"><div class="home-utility-head"><h3>Question of the Day</h3><span class="home-utility-tag">Daily</span></div><p class="muted">Answer one fresh LET item every day with instant rationalization.</p><div class="row m0"><button class="btn primary sm" data-act="qotd">Load Today’s Question</button></div></div>`;
+            </details>`
+          : `<details class="card qotd-home-card faq-wrap" open>
+              <summary class="faq-title"><div class="home-utility-head" style="flex:1"><h3 class="m0">Question of the Day</h3><span class="home-utility-tag">Daily</span></div></summary>
+              <div class="mt12">
+                <p class="muted">Answer one fresh LET item every day with instant rationalization.</p>
+                <div class="row m0"><button class="btn primary sm" data-act="qotd">Load Today’s Question</button></div>
+              </div>
+            </details>`;
         if (!q && Bank.topics.length && !XT._qotdLoading) { XT._qotdLoading = true; setTimeout(() => A.qotd(), 60); }
         const topicCnt = new Set(Bank.topics.filter((tp) => canEngMajor() || !isEngKey(tp.key)).map((tp) => tp.group || tp.label)).size;
         const showDiag = (Store.d.tot[0] || 0) === 0 && !lsGet("let_diag_done", false);
@@ -2353,7 +2361,7 @@
         const myAdmBadges = Cloud.uid ? renderAdminBadges(Cloud.uid) : "";
         return `<div class="j-page"><header class="jhero">
             <div class="jhero-top">
-              <div><h1>${t("prog_t")}</h1><p>${left ? `${left} more to reach today’s goal of ${goal}.` : "Today’s goal is complete."}</p><div class="chips mt8" style="gap:6px"><span class="chip sm ${sk.freezeLeft ? "ok" : ""}">❄ Streak Freeze: ${sk.frozen ? "Protected today!" : sk.freezeLeft ? "Ready (1/wk)" : "Used this week"}</span><button type="button" class="chip sm" style="cursor:pointer" data-act="streakcard">${ico("share", "sm")} Share Streak Card</button></div>${myAdmBadges ? `<div class="adm-badges-wrap">${myAdmBadges}</div>` : ""}</div>
+              <div><h1>${t("prog_t")}</h1><p>${left ? `${left} more to reach today’s goal of ${goal}.` : "Today’s goal is complete."}</p>${myAdmBadges ? `<div class="adm-badges-wrap">${myAdmBadges}</div>` : ""}</div>
             </div>
             <div class="jhero-actions jhero-actions-3">
               <button type="button" class="btn accent sm" data-act="smartdaily">${ico("drills", "sm")} Smart Review</button>
@@ -2364,7 +2372,12 @@
             <div class="jweek snap-x">${week}</div>
             <p class="jhelp">The strip shows your last 7 days: the letter is the weekday, the number is how many questions you answered. <b>Smart Review</b> builds a short set from your missed, due and weak items.</p>
           </header>
-          <div class="stats4 snap-x"><div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
+          <div class="chips jhero-chips">
+            <span class="chip sm ${sk.freezeLeft ? "ok" : ""}">❄ Streak Freeze: ${sk.frozen ? "Protected today!" : sk.freezeLeft ? "Ready (1/wk)" : "Used this week"}</span>
+            <button type="button" class="chip sm" style="cursor:pointer" data-act="streakcard">${ico("share", "sm")} Share Streak Card</button>
+          </div>
+          <div class="stats4 snap-x">
+<div><b>${d.tot[0]}</b><span>${t("answers")}</span></div><div><b>${pct(d.tot[1], d.tot[0])}%</b><span>${t("accuracy")}</span></div><div><b>${d.tot[0] ? (d.tot[2] / d.tot[0] / 1000).toFixed(1) + "s" : "—"}</b><span>${t("avg_time")}</span></div><div><b>${sk.cur}</b><span>${t("streak")} · ${t("best")} ${sk.best}</span></div></div>
           ${tabsHtml}
           ${S.jtab !== "map" ? `<div class="jacc-bar"><span class="jacc-bar-tip">All cards open · Tap any header to toggle</span><div class="jacc-seg" role="group" aria-label="Expand or collapse all cards"><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="1">Expand all</button><button type="button" class="jacc-ctl" data-act="jtoggleall" data-open="0">Collapse all</button></div></div>` : ""}
           ${tabBody}</div>`;

@@ -190,35 +190,32 @@
           <input id="searchInput" class="field" type="search" placeholder="Search cards..." />
         </search>
       </div>
-      <ul id="deckList" class="deck-list" aria-label="Mnemonic cards"></ul>
+      <details class="deck-toggle" open>
+        <summary class="deck-sum">Deck List</summary>
+        <ul id="deckList" class="deck-list" aria-label="Mnemonic cards"></ul>
+      </details>
+
     </aside>
 
     <section class="panel">
       <div class="bar">
-        <div class="seg" role="group" aria-label="Layout mode">
-          <button type="button" id="modeSingle" aria-pressed="true" class="pill-active">Single Slide</button>
-          <button type="button" id="modeGrid" aria-pressed="false">Bond Paper</button>
+        <div class="row" style="flex:1;justify-content:space-between;width:100%;">
+          <div class="seg" role="group" aria-label="Display mode">
+            <button type="button" id="modeSingle" aria-pressed="true" class="pill-active">Single Slide</button>
+            <button type="button" id="modeGrid" aria-pressed="false">Print Out</button>
+          </div>
+          <div id="singleBar" class="row" style="margin-left:auto;">
+            <span style="font-size:12px;color:var(--muted);">Size:</span>
+            <select id="aspectSelect" aria-label="Slide size" class="field" style="width:auto;">
+              <option value="4:3" selected>4:3 Slide</option>
+              <option value="4:5">4:5 FB / IG Post</option>
+              <option value="16:9">16:9 Widescreen</option>
+              <option value="1:1">1:1 Square</option>
+            </select>
+          </div>
         </div>
 
-        <div class="row" role="group" aria-label="Color theme">
-          <button type="button" data-theme="navy" aria-pressed="true" class="btn theme-pill pill-active">Navy Gold</button>
-          <button type="button" data-theme="minimal" aria-pressed="false" class="btn theme-pill">Minimal Print</button>
-          <button type="button" data-theme="bw" aria-pressed="false" class="btn theme-pill">B&amp;W</button>
-        </div>
-      </div>
-
-      <div class="bar sub-bar">
-        <div id="singleBar" class="row">
-          <span style="font-size:12px;color:var(--muted);">Size:</span>
-          <select id="aspectSelect" aria-label="Slide size" class="field" style="width:auto;">
-            <option value="4:3" selected>4:3 Slide</option>
-            <option value="4:5">4:5 FB / IG Post</option>
-            <option value="16:9">16:9 Widescreen</option>
-            <option value="1:1">1:1 Square</option>
-          </select>
-        </div>
-
-        <div id="gridBar" class="row hidden">
+        <div id="gridBar" class="row hidden" style="width:100%;">
           <select id="bondSizeSelect" aria-label="Bond paper size" class="field" style="width:auto;">
             <option value="short" selected>Short (8.5×11")</option>
             <option value="a4">A4</option>
@@ -237,17 +234,27 @@
           </select>
         </div>
 
-        <div class="row">
+        <div class="row" role="group" aria-label="Color theme" style="width:100%;">
+          <span style="font-size:12px;color:var(--muted);">Theme:</span>
+          <button type="button" data-theme="navy" aria-pressed="true" class="btn theme-pill pill-active">Navy Gold</button>
+          <button type="button" data-theme="minimal" aria-pressed="false" class="btn theme-pill">Minimalist</button>
+          <button type="button" data-theme="bw" aria-pressed="false" class="btn theme-pill">B&amp;W</button>
+        </div>
+      </div>
+
+      <div class="stage" id="mnStageBox">
+        <canvas id="slideCanvas" width="1600" height="1200" aria-label="Mnemonic preview"></canvas>
+      </div>
+
+      <div class="bar sub-bar" style="border-top:1px solid var(--border);justify-content:center;">
+        <div class="row" style="justify-content:center;width:100%;">
           <button type="button" id="btnQuizMe" class="btn" aria-pressed="false">Quiz Me</button>
           <button type="button" id="btnReveal" class="btn btn-gold hidden">Reveal</button>
           <button type="button" id="btnPrev" class="btn" aria-label="Previous" style="padding:6px 11px;">‹</button>
           <span id="slideCounter" class="mono" style="font-weight:800;font-size:12.5px;padding:0 4px;">01 / 74</span>
           <button type="button" id="btnNext" class="btn" aria-label="Next" style="padding:6px 11px;">›</button>
+          <button type="button" id="btnFullStage" class="btn">Full Screen</button>
         </div>
-      </div>
-
-      <div class="stage">
-        <canvas id="slideCanvas" width="1600" height="1200" aria-label="Mnemonic preview"></canvas>
       </div>
 
       <div class="bar foot-bar">
@@ -1310,6 +1317,15 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
       toggleWatermark.checked = true;
       toggleCounter.checked = true;
       toggleSheetHeader.checked = true;
+    }
+
+    const btnFullStage = document.getElementById("btnFullStage");
+    if (btnFullStage) {
+      btnFullStage.addEventListener("click", () => {
+        const el = document.getElementById("mnStageBox");
+        if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      });
     }
 
     syncQuizUi();
