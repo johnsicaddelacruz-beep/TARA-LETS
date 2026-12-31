@@ -1483,8 +1483,96 @@
       };
       A.setn = (el) => { const m = el.dataset.mode; if (!m || !S.setup[m]) return; S.setup[m].n = Number(el.dataset.v) || 20; savePrefs(); rerender(); };
 
-      VIEWS.practice = () => {
-        if (!Bank.topics.length) return "";
+      /* Shared Step 1: Category -> Topic -> Subtopic dropdowns for all modes */
+      function modeTopicsFor(mode, cat = "*") {
+        const base = Bank.byCat(cat).filter((tp) => canEngMajor() || !isEngKey(tp.key));
+        if (mode === "tf") return base.filter((tp) => tp.tf > 0);
+        if (mode === "mn") return base.filter((tp) => tp.mn > 0);
+        return base;
+      }
+      function scopeDropdownsCard(mode, countFn = (tp) => tp.n || 0, extraHtml = "") {
+        const st = mode === "tf" ? S.tfSetup : mode === "mn" ? S.mnSetup : S.setup[mode];
+        st.cat = st.cat || "*";
+        st.group = st.group || "*";
+        st.sub = st.sub || "*";
+        const unlocked = canEngMajor();
+        if (st.cat === "EngMajor" && !unlocked) { st.cat = "*"; st.group = "*"; st.sub = "*"; }
+        const catList = modeTopicsFor(mode, st.cat);
+        const groups = [...new Set(catList.map((tp) => tp.group || tp.label))].sort(azSort);
+        if (st.group !== "*" && !groups.includes(st.group)) { st.group = "*"; st.sub = "*"; }
+        const grpList = st.group !== "*" ? catList.filter((tp) => (tp.group || tp.label) === st.group) : catList;
+        const subList = st.sub !== "*" ? grpList.filter((tp) => tp.key === st.sub) : grpList;
+        const total = subList.reduce((sum, tp) => sum + countFn(tp), 0);
+        const catOpts = `<option value="*"${sel(st.cat, "*")}>${t("all_cats")}</option>` +
+          Bank.cats().map((c) => {
+            const dis = c.id === "EngMajor" && !unlocked;
+            return `<option value="${esc(c.id)}"${sel(st.cat, c.id)}${dis ? " disabled" : ""}>${esc(Bank.catName(c.id))}${dis ? " (Locked)" : ""}</option>`;
+          }).join("");
+        const grpOpts = `<option value="*"${sel(st.group, "*")}>All topics (${groups.length})</option>` +
+          groups.map((g) => `<option value="${esc(g)}"${sel(st.group, g)}>${esc(g)}</option>`).join("");
+        const subOpts = `<option value="*"${sel(st.sub, "*")}>All subtopics (${grpList.length})</option>` +
+          grpList.sort((a, b) => azSort(a.label, b.label)).map((tp) => `<option value="${esc(tp.key)}"${sel(st.sub, tp.key)}>${esc(tp.label)} (${countFn(tp)})</option>`).join("");
+        const unit = mode === "tf" ? "true or false statements" : mode === "mn" ? "mnemonic cards" : "items";
+        return `<section class="card prog-fade scope-card">
+          <h3 class="step-h"><b>Step 1</b> Category, Topic &amp; Subtopic</h3>
+          <p class="scope-count">${total.toLocaleString()} ${unit} available in this selection.</p>
+          <div class="scope-fields">
+            <label class="scope-field">Category<select data-chg="scopecat" data-mode="${mode}">${catOpts}</select></label>
+            <label class="scope-field">Topic<select data-chg="scopegrp" data-mode="${mode}">${grpOpts}</select></label>
+            <label class="scope-field">Subtopic<select data-chg="scopesub" data-mode="${mode}">${subOpts}</select></label>
+          </div>
+          ${extraHtml}
+        </section>`;
+      }
+      function syncSetupFromScope(mode) {
+        if (mode === "tf" || mode === "mn") return;
+        const st = S.setup[mode];
+        if (!st) return;
+        const list = modeTopicsFor(mode, st.cat);
+        if (st.sub && st.sub !== "*") {
+          st.mode = "selected";
+          st.groups = st.group && st.group !== "*" ? [st.group] : [];
+          st.topics = [st.sub];
+          if (mode === "cards") st.pool = "sel";
+        } else if (st.group && st.group !== "*") {
+          st.mode = "selected";
+          st.groups = [st.group];
+          st.topics = list.filter((tp) => (tp.group || tp.label) === st.group).map((tp) => tp.key);
+          if (mode === "cards") st.pool = "sel";
+        } else {
+          st.mode = "random";
+          st.groups = [];
+          st.topics = [];
+          if (mode === "cards" && st.pool === "sel") st.pool = "all";
+        }
+        savePrefs();
+      }
+      A.scopecat = (el) => {
+        const m = el.dataset.mode, v = el.value || "*";
+        const st = m === "tf" ? S.tfSetup : m === "mn" ? S.mnSetup : S.setup[m];
+        if (!st) return;
+        st.cat = v; st.group = "*"; st.sub = "*";
+        syncSetupFromScope(m);
+        rerender();
+      };
+      A.scopegrp = (el) => {
+        const m = el.dataset.mode, v = el.value || "*";
+        const st = m === "tf" ? S.tfSetup : m === "mn" ? S.mnSetup : S.setup[m];
+        if (!st) return;
+        st.group = v; st.sub = "*";
+        syncSetupFromScope(m);
+        rerender();
+      };
+      A.scopesub = (el) => {
+        const m = el.dataset.mode, v = el.value || "*";
+        const st = m === "tf" ? S.tfSetup : m === "mn" ? S.mnSetup : S.setup[m];
+        if (!st) return;
+        st.sub = v;
+        syncSetupFromScope(m);
+        rerender();
+      };
+
+      VIEWS.practice = () => {        if (!Bank.topics.length) return "";
         const s = S.setup.practice, rnd_ = (s.mode || "random") === "random", st = selectedStats("practice");
         const opened = !!S.modeStep.practice;
         const hasTopic = s.topics.length > 0 || (s.groups || []).length > 0;
@@ -1498,9 +1586,8 @@
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
-            wizBody = `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> ${t("category")} &amp; Scope</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Pick your LET category and whether to drill random or specific topics.</p>${pills("practice", true)}<div class="wiz-divider"></div>${modeSeg("practice")}</section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="practice" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Pace" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>
-            <p class="wiz-note prog-fade">${rnd_ ? "Randomly pulls from all topics &amp; subtopics in this category." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p>`;
+            wizBody = `${scopeDropdownsCard("practice")}
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="practice" data-page="3">Next: Level &amp; Pace ${ico("arrowRight", "sm")}</button></div>`;
           } else if (pg === 2) {
             wizBody = `${topicStepCard("practice")}
             <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="practice" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics ${ico("arrowRight", "sm")}</button></div>`;
@@ -1534,9 +1621,8 @@
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
-            wizBody = `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> ${t("category")} &amp; Scope</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Pick your LET category and whether to drill random or specific topics.</p>${pills("drills", true)}<div class="wiz-divider"></div>${modeSeg("drills")}</section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="drills" data-page="${nextFrom1}">${rnd_ ? "Next: Level &amp; Start" : "Next: Select Topics"} ${ico("arrowRight", "sm")}</button></div>
-            <p class="wiz-note prog-fade">${rnd_ ? "Randomly pulls from all topics &amp; subtopics in this category." : "Choose specific Topics on Step 2, then Subtopics &amp; Level on Step 3."}</p>`;
+            wizBody = `${scopeDropdownsCard("drills")}
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="drills" data-page="3">Next: Level &amp; Pace ${ico("arrowRight", "sm")}</button></div>`;
           } else if (pg === 2) {
             wizBody = `${topicStepCard("drills")}
             <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="drills" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="drills" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Level ${ico("arrowRight", "sm")}</button></div>`;
@@ -1566,7 +1652,8 @@
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
-            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")}</h3>${pills("mock", true)}${s.cat === "*" ? `<label>Track (mix for All categories)<select data-chg="set" data-path="mock.track"><option value="secondary"${sel(s.track || "secondary", "secondary")}>Secondary, English: 20 / 40 / 40</option><option value="elementary"${sel(s.track, "elementary")}>Elementary: GenEd 40 / ProfEd 60</option></select></label>` : ""}</section>
+            const trackHtml = s.cat === "*" && (!s.group || s.group === "*") ? `<div class="wiz-divider"></div><label>Track (mix for All categories)<select data-chg="set" data-path="mock.track"><option value="secondary"${sel(s.track || "secondary", "secondary")}>Secondary, English: 20 / 40 / 40</option><option value="elementary"${sel(s.track, "elementary")}>Elementary: GenEd 40 / ProfEd 60</option></select></label>` : "";
+            wizBody = `${scopeDropdownsCard("mock", (tp) => tp.n || 0, trackHtml)}
             <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="mock" data-page="2">Next: Review &amp; Start ${ico("arrowRight", "sm")}</button></div>`;
           } else {
             wizBody = `<section class="card prog-fade"><h3 class="step-h">2: Exam Summary</h3><div class="stats3"><div><b>${CFG.mock.items}</b><span>${t("items")}</span></div><div><b>${t("minutes", { n: CFG.mock.minutes })}</b><span>${t("time")}</span></div><div><b>${CFG.passingScore}%</b><span>${t("pass_mark")}</span></div></div><p class="muted center">${t("bank", { q: Bank.count(list) || "—", t: list.length })}</p>${shuffleOptCheck("mock")}</section>
@@ -1598,8 +1685,9 @@
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
-            wizBody = `<section class="card prog-fade"><h3 class="step-h">1: ${t("category")} &amp; Deck</h3>${s.pool === "mis" ? "" : pills("cards", true)}<div class="wiz-divider"></div><div class="seg">${radio("all", t("random_topics"))}${radio("sel", t("selected_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div></section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="cards" data-page="${nextFrom1}">${isSel ? "Next: Select Topics" : "Next: Deck Options"} ${ico("arrowRight", "sm")}</button></div>`;
+            const poolHtml = `<div class="wiz-divider"></div><div class="seg">${radio("all", t("random_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div>`;
+            wizBody = `${s.pool === "mis" ? `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> Deck Source</h3>${poolHtml}</section>` : scopeDropdownsCard("cards", (tp) => tp.n || 0, poolHtml)}
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="cards" data-page="3">Next: Deck Options ${ico("arrowRight", "sm")}</button></div>`;
           } else if (pg === 2) {
             wizBody = `${topicStepCard("cards")}
             <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="cards" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="cards" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Start ${ico("arrowRight", "sm")}</button></div>`;
@@ -4450,16 +4538,7 @@
             <button type="button" class="flow-step ${st.pg === 2 ? "cur" : ""}" data-act="tfpg" data-v="2"><i>2</i><span>Level &amp; Size</span></button>
           </div>
           ${st.pg === 1
-            ? `<section class="card prog-fade">
-                 <h3 class="step-h"><b>Step 1</b> Category, Topic &amp; Subtopic</h3>
-                 <p class="muted m0" style="font-size:12.5px;margin-bottom:10px">${total} true or false statements available in this selection.</p>
-                 ${catPills}
-                 <div class="wiz-divider"></div>
-                 <div class="grid2">
-                   <label>Topic<select data-chg="tfgrp">${grpOpts}</select></label>
-                   <label>Subtopic<select data-chg="tfsub">${subOpts}</select></label>
-                 </div>
-               </section>
+            ? `${scopeDropdownsCard("tf", (tp) => tp.tf || 0)}
                <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="tfpg" data-v="2">Next: Level &amp; Size ${ico("arrowRight", "sm")}</button></div>`
             : `<section class="card prog-fade">
                  <h3 class="step-h"><b>Step 2</b> Cognitive Level &amp; Session Size</h3>
@@ -4566,7 +4645,7 @@
             <button type="button" class="flow-step ${st.pg === 2 ? "cur" : ""}" data-act="mnpg" data-v="2"><i>2</i><span>Deck &amp; Start</span></button>
           </div>
           ${st.pg === 1
-            ? `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> Category</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Pick a category to browse ${total} mnemonic cards.</p>${catPills}</section>
+            ? `${scopeDropdownsCard("mn", (tp) => tp.mn || 0)}
                <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="mnpg" data-v="2">Next: Pick Deck ${ico("arrowRight", "sm")}</button></div>`
             : `<section class="card prog-fade"><h3 class="step-h"><b>Step 2</b> Topic Deck <small class="muted">(${groups.length})</small></h3><p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Pick any topic deck or launch all ${total} cards in ${esc(catLbl)}.</p>
                <input type="search" class="subtopic-search" data-mndeckfind value="${esc(st.find || "")}" placeholder="Search mnemonic decks…" aria-label="Search mnemonic decks">
