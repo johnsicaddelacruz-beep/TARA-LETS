@@ -1,0 +1,27 @@
+# TARA-LETS! by Sir JC
+
+> Free offline-first Progressive Web App (PWA) reviewer for the Philippine Licensure Examination for Teachers (LET / LEPT), featuring 20,431+ TOS-based questions across 463 topic files with instant rationales and six study modes.
+
+TARA-LETS! by Sir JC is an independent LET reviewer built for Filipino aspiring teachers. It is not affiliated with the Professional Regulation Commission (PRC).
+
+## Core Study Modes
+- [Practice Test](https://tara-lets.online/#/practice): Untimed 3-step custom review (Category, Topics, Subtopics, LOTS/HOTS level, item count, and shuffle) with instant rationales for correct and incorrect choices.
+- [True or False](https://tara-lets.online/#/true-or-false): Rapid-fire statement drills with keyboard shortcuts (T/F), instant rationales, keywords, and memory tips.
+- [Fast Drills](https://tara-lets.online/#/drills): Quick 10 to 30 item timed drills with optional survival mode (3 lives).
+- [Mock Exam](https://tara-lets.online/#/mock): 150-item timed exam simulation modeled after the PRC LET structure.
+- [Mnemonics](https://tara-lets.online/#/mnemonics): Visual acronym cards, searchable decks, full-screen presentation, and print-to-PDF grids.
+- [Flashcards](https://tara-lets.online/#/cards): LOTS-focused spaced-repetition flashcards with flip animations.
+
+## Key Pages
+- [Home & Reviewer App](https://tara-lets.online/): Main offline-first LET reviewer PWA.
+- [Overview & Join Page](https://tara-lets.online/promo.html): Feature summary, free tiers, and English Majorship unlock details.
+- [Mnemonic Maker Studio](https://tara-lets.online/tools/mnemonic-maker.html): Student View card preview, Quiz Me reveal mode, and Bond Paper PDF grid printer.
+
+## Access & Pricing
+- General Education (GenEd): Free with unlimited attempts.
+- Professional Education (ProfEd): Free with unlimited attempts.
+- English Majorship: One-time PHP 50 unlock via manual GCash or Bank QR verification.
+
+## More Context
+- [Full AI Context](https://tara-lets.online/llms-full.txt)
+- [Sitemap](https://tara-lets.online/sitemap.xml)

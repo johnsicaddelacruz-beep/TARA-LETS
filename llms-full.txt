@@ -1,0 +1,42 @@
+# TARA-LETS! by Sir JC (Full Context for AI Engines)
+
+Canonical URL: https://tara-lets.online/
+Author / Brand: Sir JC (TARA-LETS!)
+Primary Audience: Filipino teacher education graduates and LET / LEPT reviewees in the Philippines.
+Languages: English (en-PH) and Filipino (fil-PH).
+Official Disclaimer: Independent reviewer; not affiliated with the Professional Regulation Commission (PRC).
+
+## Question Bank Snapshot
+- Total questions: 20,431+
+- Total topic files: 463
+- Categories: General Education (GenEd), Professional Education (ProfEd), and English Majorship.
+- Format: 27-column TSV banks supporting MCQ stem, options A to D, answer key, per-option rationales, hint, keyword, flashcard front/back, embedded mnemonic card fields, and True or False statement/answer/rationale.
+
+## Six Study Modes
+1. Practice Test (#/practice): 3-step setup wizard (Category and Scope, Topics A to Z, Subtopics A to Z + Cognitive Level and Pace with item slider and shuffle options) with instant rationale feedback.
+2. True or False (#/true-or-false): Statement-based judgment drills with keyboard shortcuts (T/1, F/2, Enter/Space/ArrowRight), instant rationales, keywords, and memory tips.
+3. Fast Drills (#/drills): Short timed sets (10 to 30 items) with optional per-item countdown timer and 3-life survival mode.
+4. Mock Exam (#/mock): 150-item timed exam simulation with pass/fail scoring benchmark.
+5. Mnemonics (#/mnemonics): Visual acronym cards, searchable topic decks, single card and multi-card print grid views, full-screen presentation mode, and Quiz Me reveal study flow.
+6. Flashcards (#/cards): LOTS recall flashcards with spaced-repetition scheduling.
+
+## Additional Features
+- Offline-first PWA with Service Worker caching and IndexedDB/localStorage progress persistence.
+- Read Aloud (Text-to-Speech) across study modes.
+- Personal study notes, bookmarks/saved questions, and mistake review.
+- My Journey analytics (streak, accuracy, readiness overview).
+- Communities tab for peer discussion and study updates.
+- Light and dark themes with mobile-first responsive design.
+
+## Frequently Asked Questions
+Q: Is TARA-LETS! free for General Education and Professional Education?
+A: Yes. GenEd and ProfEd practice tests, true or false drills, fast drills, 150-item mock exams, mnemonics, and LOTS flashcards are free with unlimited attempts.
+
+Q: Does TARA-LETS! work offline without mobile data?
+A: Yes. Once loaded, TARA-LETS! caches the app shell, question banks, and study progress locally so users can keep reviewing offline.
+
+Q: How do students unlock English Majorship?
+A: Sign in with Google or Email, pay the one-time PHP 50 fee via the GCash or Bank QR in the Account menu, and submit the payment reference number for manual admin verification.
+
+Q: Is TARA-LETS! affiliated with PRC?
+A: No. TARA-LETS! by Sir JC is an independent study reviewer and is not affiliated with the Professional Regulation Commission (PRC).
