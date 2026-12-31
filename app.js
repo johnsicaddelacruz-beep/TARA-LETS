@@ -4424,53 +4424,82 @@
         Cloud.autoInit();
         if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
       }
-      /* True or False mode (unified 3-step setup + runner) */
+      /* True or False mode (unified 3-step setup with Topics, Subtopics & Level + runner) */
       const tfTopics = (cat = "*") => Bank.topics.filter((x) => x.tf > 0 && (cat === "*" || x.cat === cat) && (canEngMajor() || !isEngKey(x.key)));
-      S.tfSetup = S.tfSetup || { open: false, pg: 1, cat: "*", n: 20, shuffle: true, find: "" };
+      S.tfSetup = S.tfSetup || { open: false, pg: 1, cat: "*", group: "*", sub: "*", lv: "ALL", n: 20, shuffle: true, find: "" };
       VIEWS["true-or-false"] = () => {
-        const st = S.tfSetup, list = tfTopics(st.cat), total = list.reduce((n, x) => n + x.tf, 0);
+        const st = S.tfSetup;
+        const catList = tfTopics(st.cat);
+        const groups = [...new Set(catList.map((x) => x.group).filter(Boolean))].sort();
+        const grpList = st.group && st.group !== "*" ? catList.filter((x) => x.group === st.group) : catList;
+        const subList = st.sub && st.sub !== "*" ? grpList.filter((x) => x.key === st.sub) : grpList;
+        const total = subList.reduce((n, x) => n + x.tf, 0);
         const catLbl = st.cat === "*" ? "All categories" : Bank.catName(st.cat);
         const cats = [["*", "All Categories"], ...Bank.cats().map((c) => [c.id, Bank.catName(c.id)])];
         const catPills = `<div class="pills snap-x">${cats.map(([id, lbl]) => {
           const dis = id === "EngMajor" && !canEngMajor();
           return `<button type="button" class="pill${st.cat === id ? " on" : ""}" data-act="tfcat" data-v="${id}"${dis ? " disabled" : ""}>${esc(lbl)}${dis ? " " + ico("lock", "sm") : ""}</button>`;
         }).join("")}</div>`;
+        const lvPillsHtml = `<div class="pills snap-x">${["ALL", "LOTS", "HOTS"].map((v) => `<button type="button" class="pill${(st.lv || "ALL") === v ? " on" : ""}" data-act="tflv" data-v="${v}">${v === "ALL" ? "All levels" : v}</button>`).join("")}</div>`;
+        const grpOpts = `<option value="*"${sel(st.group || "*", "*")}>All topics (${groups.length})</option>` + groups.map((g) => `<option value="${esc(g)}"${sel(st.group, g)}>${esc(g)}</option>`).join("");
+        const subOpts = `<option value="*"${sel(st.sub || "*", "*")}>All subtopics (${grpList.length})</option>` + grpList.map((x) => `<option value="${esc(x.key)}"${sel(st.sub, x.key)}>${esc(x.label)} (${x.tf})</option>`).join("");
         const wiz = st.open ? `
           <div class="flow-steps prog-fade snap-x" aria-label="Setup steps">
-            <button type="button" class="flow-step ${st.pg === 1 ? "cur" : "done"}" data-act="tfpg" data-v="1"><i>${st.pg > 1 ? "✓" : "1"}</i><span>Category</span></button>
+            <button type="button" class="flow-step ${st.pg === 1 ? "cur" : "done"}" data-act="tfpg" data-v="1"><i>${st.pg > 1 ? "✓" : "1"}</i><span>Category &amp; Topics</span></button>
             <div class="flow-line${st.pg > 1 ? " done" : ""}" aria-hidden="true"></div>
-            <button type="button" class="flow-step ${st.pg === 2 ? "cur" : ""}" data-act="tfpg" data-v="2"><i>2</i><span>Size &amp; Start</span></button>
+            <button type="button" class="flow-step ${st.pg === 2 ? "cur" : ""}" data-act="tfpg" data-v="2"><i>2</i><span>Level &amp; Size</span></button>
           </div>
           ${st.pg === 1
-            ? `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> Category &amp; Scope</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Pick your LET category. ${total} true or false statements available.</p>${catPills}</section>
-               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="tfpg" data-v="2">Next: Size &amp; Start ${ico("arrowRight", "sm")}</button></div>`
-            : `<section class="card prog-fade"><h3 class="step-h"><b>Step 2</b> Session Size</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Choose how many statements to practice from ${esc(catLbl)}.</p>
-               <div class="pills snap-x">${[10, 20, 30, 50, 100].map((n) => `<button type="button" class="pill${st.n === n ? " on" : ""}" data-act="tfn" data-v="${n}">${n}</button>`).join("")}</div>
-               <div class="wiz-divider"></div>
-               <label class="check"><input type="checkbox" data-chg="tfshuf"${st.shuffle ? " checked" : ""}><span>${ico("shuffle", "sm")} Shuffle statements</span></label></section>
+            ? `<section class="card prog-fade">
+                 <h3 class="step-h"><b>Step 1</b> Category, Topic &amp; Subtopic</h3>
+                 <p class="muted m0" style="font-size:12.5px;margin-bottom:10px">${total} true or false statements available in this selection.</p>
+                 ${catPills}
+                 <div class="wiz-divider"></div>
+                 <div class="grid2">
+                   <label>Topic<select data-chg="tfgrp">${grpOpts}</select></label>
+                   <label>Subtopic<select data-chg="tfsub">${subOpts}</select></label>
+                 </div>
+               </section>
+               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="tfpg" data-v="2">Next: Level &amp; Size ${ico("arrowRight", "sm")}</button></div>`
+            : `<section class="card prog-fade">
+                 <h3 class="step-h"><b>Step 2</b> Cognitive Level &amp; Session Size</h3>
+                 <p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Filter level and choose how many statements to practice from ${esc(catLbl)}.</p>
+                 ${lvPillsHtml}
+                 <div class="wiz-divider"></div>
+                 <div class="pills snap-x">${[10, 20, 30, 50, 100].map((n) => `<button type="button" class="pill${st.n === n ? " on" : ""}" data-act="tfn" data-v="${n}">${n}</button>`).join("")}</div>
+                 <div class="wiz-divider"></div>
+                 <label class="check"><input type="checkbox" data-chg="tfshuf"${st.shuffle ? " checked" : ""}><span>${ico("shuffle", "sm")} Shuffle statements</span></label>
+               </section>
                <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="tfpg" data-v="1">← Back</button><button type="button" class="btn primary big" data-act="tfstart"${total ? "" : " disabled"}>Start (${Math.min(st.n, total)} of ${total} items)</button></div>`
           }` : "";
         return `${modeTabs("true-or-false")}
           <section class="card mode-head"><h1>${t("tf_t")}</h1><p class="muted">${t("tf_d")}</p>
             ${modeSteps([
-              ["Pick Scope", "Choose category and session size."],
+              ["Pick Scope", "Choose category, topic, subtopic, and level."],
               ["Judge Fast", "Answer TRUE (T) or FALSE (F) quickly."],
               ["Master Traps", "Review instant rationales and memory tips."],
             ])}
           </section>
-          ${!st.open ? `<div class="quick-row prog-fade"><button type="button" class="btn tonal big m0 quick-btn" data-act="tfopen"><span class="qb-main">${ico("sliders", "sm")} Customize</span><span class="qb-sub">Pick category &amp; size</span></button><button type="button" class="btn primary big m0 quick-btn" data-act="tfstart"${total ? "" : " disabled"}><span class="qb-main">Quick Start ${ico("arrowRight", "sm")}</span><span class="qb-sub">${esc(catLbl)} · ${Math.min(st.n, total)} items</span></button></div>` : ""}
+          ${!st.open ? `<div class="quick-row prog-fade"><button type="button" class="btn tonal big m0 quick-btn" data-act="tfopen"><span class="qb-main">${ico("sliders", "sm")} Customize</span><span class="qb-sub">Pick topic, subtopic &amp; level</span></button><button type="button" class="btn primary big m0 quick-btn" data-act="tfstart"${total ? "" : " disabled"}><span class="qb-main">Quick Start ${ico("arrowRight", "sm")}</span><span class="qb-sub">${esc(catLbl)} · ${Math.min(st.n, total)} items</span></button></div>` : ""}
           ${wiz}`;
       };
       A.tfopen = () => { S.tfSetup.open = true; S.tfSetup.pg = 1; view(); };
       A.tfpg = (el) => { S.tfSetup.pg = Number(el.dataset.v) || 1; view(); };
-      A.tfcat = (el) => { S.tfSetup.cat = el.dataset.v || "*"; view(); };
+      A.tfcat = (el) => { S.tfSetup.cat = el.dataset.v || "*"; S.tfSetup.group = "*"; S.tfSetup.sub = "*"; view(); };
+      A.tfgrp = (el) => { S.tfSetup.group = el.value || "*"; S.tfSetup.sub = "*"; view(); };
+      A.tfsub = (el) => { S.tfSetup.sub = el.value || "*"; view(); };
+      A.tflv = (el) => { S.tfSetup.lv = el.dataset.v || "ALL"; view(); };
       A.tfn = (el) => { S.tfSetup.n = Number(el.dataset.v) || 20; view(); };
       A.tfshuf = (el) => { S.tfSetup.shuffle = !!el.checked; };
       A.tfstart = async () => {
-        const st = S.tfSetup, list = tfTopics(st.cat);
-        if (!list.length) return toast("No True or False statements in this category yet.");
+        const st = S.tfSetup;
+        let list = tfTopics(st.cat);
+        if (st.group && st.group !== "*") list = list.filter((x) => x.group === st.group);
+        if (st.sub && st.sub !== "*") list = list.filter((x) => x.key === st.sub);
+        if (!list.length) return toast("No True or False statements in this selection yet.");
         const pools = await gather(list.map((x) => x.key)); if (!pools) return;
-        let items = pools.flat().filter((q) => q.tf);
+        let items = pools.flat().filter((q) => q.tf && (!st.lv || st.lv === "ALL" || q.lv === st.lv));
+        if (!items.length) return toast("No statements match that level filter.");
         if (st.shuffle !== false) items = shuffle(items);
         S.tf = { items: items.slice(0, st.n || 20), i: 0, c: 0, ans: null, hinted: false, flags: {}, missed: [], started: Date.now() };
         if (curRoute() === "tfrun") view(); else go("tfrun");
