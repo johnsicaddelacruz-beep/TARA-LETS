@@ -299,6 +299,38 @@
         },
       };
 
+      /* Topic files that were merged into the upgraded 27-column banks. */
+      const MOVED_TOPICS = {
+        "GenEd-Science and Technology--Cell-Biology-Biomolecules": "GenEd-Science and Technology--Biology-Health-and-Ecology",
+        "GenEd-Science and Technology--Genetics-Evolution-Biotech": "GenEd-Science and Technology--Biology-Health-and-Ecology",
+        "GenEd-Science and Technology--Human-Anatomy-Health-Disease": "GenEd-Science and Technology--Biology-Health-and-Ecology",
+        "GenEd-Science and Technology--Ecology-Biodiversity-Conservation": "GenEd-Science and Technology--Biology-Health-and-Ecology",
+        "GenEd-Science and Technology--Earth-Science-Geology-Hazards": "GenEd-Science and Technology--Earth-Space-and-Sustainability",
+        "GenEd-Science and Technology--Meteorology-Climate-Change": "GenEd-Science and Technology--Earth-Space-and-Sustainability",
+        "GenEd-Science and Technology--Astronomy-Space-Exploration": "GenEd-Science and Technology--Earth-Space-and-Sustainability",
+        "GenEd-Science and Technology--STS-Sustainable-Development": "GenEd-Science and Technology--Earth-Space-and-Sustainability",
+        "GenEd-Science and Technology--Nature-of-Science-Measurement": "GenEd-Science and Technology--Nature-of-Science-and-Chemistry",
+        "GenEd-Science and Technology--Matter-Properties-Changes": "GenEd-Science and Technology--Nature-of-Science-and-Chemistry",
+        "GenEd-Science and Technology--Atomic-Structure-Periodic-Table": "GenEd-Science and Technology--Nature-of-Science-and-Chemistry",
+        "GenEd-Science and Technology--Chemical-Reactions-Solutions": "GenEd-Science and Technology--Nature-of-Science-and-Chemistry",
+        "GenEd-Science and Technology--Force-Motion-Newtons-Laws": "GenEd-Science and Technology--Physics-Motion-Energy-and-Waves",
+        "GenEd-Science and Technology--Energy-Work-Heat-Thermo": "GenEd-Science and Technology--Physics-Motion-Energy-and-Waves",
+        "GenEd-Science and Technology--Waves-Light-Electricity": "GenEd-Science and Technology--Physics-Motion-Energy-and-Waves",
+        "GenEd-Art Appreciation--Architecture-Principles-Heritage": "GenEd-Art Appreciation--Architecture-and-Performing-Arts",
+        "GenEd-Art Appreciation--Music-Elements-Filipino-Traditions": "GenEd-Art Appreciation--Architecture-and-Performing-Arts",
+        "GenEd-Art Appreciation--Dance-Theater-Film-Performing": "GenEd-Art Appreciation--Architecture-and-Performing-Arts",
+      };
+      /* Eight of those questions had a dash retyped, which changes their id. */
+      const MOVED_IDS = {
+        "GenEd-Art Appreciation--Dance-Theater-Film-Performing.1bsbe3n": "6x0xh0",
+        "GenEd-Art Appreciation--Dance-Theater-Film-Performing.7hw0gk": "27o3xv",
+        "GenEd-Art Appreciation--Dance-Theater-Film-Performing.1dlwzue": "1d6zcak",
+        "GenEd-Art Appreciation--Music-Elements-Filipino-Traditions.xh7skt": "yo26kv",
+        "GenEd-Art Appreciation--Music-Elements-Filipino-Traditions.fkuabg": "1xq1oy2",
+        "GenEd-Art Appreciation--Music-Elements-Filipino-Traditions.hiay6": "bkzxh8",
+        "GenEd-Art Appreciation--Music-Elements-Filipino-Traditions.11xpr4y": "3ij5f4",
+        "GenEd-Art Appreciation--Music-Elements-Filipino-Traditions.4ze1ay": "a4yhyw",
+      };
       /* A duplicate data folder ended in two spaces. Move progress saved under its keys to the clean keys. */
       function migrateKeys(d) {
         const join = { top: (x, y) => x.map((v, i) => v + (y[i] || 0)), wrong: (x, y) => x + y, mis: Math.min, saved: (x, y) => ((y?.t || 0) > (x?.t || 0) ? y : x) };
@@ -306,7 +338,9 @@
           const o = d?.[f];
           if (!o) continue;
           for (const k of Object.keys(o)) {
-            const nk = k.replace(/\s+--/g, "--");
+            const clean = k.replace(/\s+--/g, "--"), dot = clean.lastIndexOf("."), base = dot < 0 ? clean : clean.slice(0, dot);
+            const tail = dot < 0 ? "" : "." + (MOVED_IDS[clean] || clean.slice(dot + 1));
+            const nk = (MOVED_TOPICS[base] || base) + tail;
             if (nk === k) continue;
             o[nk] = nk in o ? (join[f] ? join[f](o[nk], o[k]) : o[nk]) : o[k];
             delete o[k];
@@ -489,7 +523,9 @@
         const L = ["a", "b", "c", "d"];
         const ix = {
           q: find(/^question/), kw: find(/^(keyword|formula)/), lv: find(/^(cognitive|level)/), sub: find(/^(subject|topic)$/),
-          ans: find(/^correct answer$/, /^answer$/, /^correct$/), cardFront: find(/^flashcard front$/), hint: find(/^(hint|clue)/), cardBack: find(/^flashcard back$/),
+          ans: find(/^correct answer$/, /^answer$/, /^correct$/), cardFront: find(/^flashcard\s*front\b/), hint: find(/^(hint|clue)/), cardBack: find(/^flashcard\s*back\b/),
+          mnSub: find(/^sub$/), mnChapter: find(/^chapter$/), mnTitle: find(/^title$/), mn: find(/^mnemonic$/), mnExp: find(/^expansion$/), mnDesc: find(/^description$/), mnCue: find(/^cue$/),
+          tfS: find(/^tf statement$/), tfA: find(/^tf answer$/), tfR: find(/^tf rationale$/),
           o: L.map((l) => find(new RegExp("^option\\s*" + l + "\\b"))),
           r: L.map((l) => find(new RegExp("^rationale.*\\b" + l + "\\b"))),
         };
@@ -498,8 +534,8 @@
         if (out.errors.length) return out;
         const seen = new Set();
         for (let n = 1; n < rows.length; n++) {
-          const r = rows[n], g = (i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : "");
-          const rawQ = g(ix.q), o = ix.o.map(g), ra = ix.r.map(g);
+          const r = rows[n], g = (i) => (i >= 0 && r[i] != null ? String(r[i]).replace(/\\"/g, '"').trim() : "");
+          const rawQ = g(ix.q), idQ = String(r[ix.q] ?? "").trim(), o = ix.o.map(g), ra = ix.r.map(g);
           if (!rawQ) { out.errors.push("Row " + n + ": missing question"); continue; }
           if (o.some((x) => !x)) { out.errors.push("Row " + n + ": missing option"); continue; }
           let a = /^[A-D]/i.test(g(ix.ans)) ? "ABCD".indexOf(g(ix.ans)[0].toUpperCase()) : -1;
@@ -509,12 +545,23 @@
           const q = maskAnswerLeak(rawQ, o[a]);
           const kw = g(ix.kw), cardFront = maskAnswerLeak(g(ix.cardFront) || q, o[a]);
           const cardBack = g(ix.cardBack) || [o[a], (ra[a] || kw).replace(/^\s*correct\s*[.:!-]\s*/i, "")].filter(Boolean).join(" — ");
-          let id = f + "." + h32(rawQ.toLowerCase().replace(/\s+/g, " "));
+          let id = f + "." + h32(idQ.toLowerCase().replace(/\s+/g, " "));
           if (seen.has(id)) { out.warnings.push("Row " + n + ": duplicate question"); id += "_" + n; }
           seen.add(id);
-          out.qs.push({ id, f, n, q, kw, hint: g(ix.hint), cardFront, cardBack, lv: lvl(g(ix.lv)), sub: g(ix.sub), o, r: ra, a, fixed: o.some((x) => FIXED.test(x)) });
+          const mnemonic = g(ix.mn) ? { text: g(ix.mn), title: g(ix.mnTitle), expansion: g(ix.mnExp), description: g(ix.mnDesc), cue: g(ix.mnCue), sub: g(ix.mnSub), chapter: g(ix.mnChapter) } : null;
+          const tfA = g(ix.tfA).toUpperCase();
+          const tf = g(ix.tfS) && (tfA === "TRUE" || tfA === "FALSE") ? { s: g(ix.tfS), a: tfA === "TRUE", why: g(ix.tfR) } : null;
+          out.qs.push({ id, f, n, q, kw, hint: g(ix.hint), cardFront, cardBack, lv: lvl(g(ix.lv)), sub: g(ix.sub), o, r: ra, a, fixed: o.some((x) => FIXED.test(x)), mnemonic, tf });
         }
         return out;
+      }
+      /* True or False item for a question: the authored one, else one built from the question and an option. */
+      function getTfObj(q) {
+        if (q.tf) return q.tf;
+        const seed = parseInt(h32(q.id), 36), truth = q.fixed || seed % 2 === 0;
+        const wrong = [0, 1, 2, 3].filter((i) => i !== q.a);
+        const pick = truth ? q.a : wrong[(seed >>> 1) % wrong.length];
+        return { s: `${q.q} Answer: ${q.o[pick]}`, a: truth, why: (q.r[q.a] || "").replace(/^\s*correct\s*[.:!-]\s*/i, "").trim() };
       }
       const makeItem = (q, shufOpts = true) => ({ q, ord: (!shufOpts || q.fixed) ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]) });
 
@@ -550,7 +597,7 @@
             const i = key.indexOf("-"), pre = i > 0 ? key.slice(0, i) : key;
             let cat = map.get(pre.toLowerCase());
             if (!cat) { cat = { id: pre, weight: 0.5, name: { en: pre, fil: pre }, alias: [] }; CFG.categories.push(cat); map.set(pre.toLowerCase(), cat); }
-            return { key, file: f.file, cat: cat.id, ...topicName(names.length > 1 ? names.join("--") : i > 0 ? key.slice(i + 1) : key), n: f.items || 0, h: f.h || "" };
+            return { key, file: f.file, cat: cat.id, ...topicName(names.length > 1 ? names.join("--") : i > 0 ? key.slice(i + 1) : key), n: f.items || 0, mn: f.mn || 0, tf: f.tf || 0, h: f.h || "" };
           });
           const ci = (id) => CFG.categories.findIndex((c) => c.id === id);
           this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || a.label.localeCompare(b.label, undefined, { numeric: true }));
@@ -1616,6 +1663,17 @@
         }, 200);
       }
 
+      S.whyOpen = {};
+      document.addEventListener("toggle", (e) => { const id = e.target?.dataset?.why; if (id) S.whyOpen[id] = e.target.open; }, true);
+      /* The other wrong options and their rationales. The picked one is already shown above, so it is left out. */
+      function whyNot(it, res) {
+        const q = it.q;
+        const rows = it.ord.filter((i) => i !== q.a && !(!res.ok && i === res.oi))
+          .map((i) => ({ i, why: (q.r[i] || "").replace(/^\s*(incorrect|wrong|mali)\s*[.:!-]\s*/i, "").trim() }))
+          .filter((x) => x.why);
+        if (!rows.length) return "";
+        return `<details class="why-not" data-why="${esc(q.id)}"${S.whyOpen[q.id] ? " open" : ""}><summary>Why other options are incorrect (${rows.length})</summary>${rows.map((x) => `<div class="rat"><b>${esc(q.o[x.i])}</b><p>${esc(x.why)}</p></div>`).join("")}</details>`;
+      }
       function feedback(it, res) {
         const q = it.q;
         const cleanRat = (txt) => (txt || "").replace(/^\s*(correct|incorrect|wrong|tama|mali|tumpak)\s*[.:!-]\s*/i, "").trim();
@@ -1626,6 +1684,8 @@
           <div class="row-h"><h3 class="m0 ic-inline">${res.to ? ico("clock", "sm") + " " + t("times_up") : res.ok ? ico("check", "sm") + " " + t("correct") : ico("x", "sm") + " " + t("incorrect")}</h3><button type="button" class="link" style="font-size:12px" data-act="reportq" data-id="${esc(q.id)}">${ico("alert", "sm")} ${t("report_q")}</button></div>
           ${!res.ok && res.oi >= 0 ? box("bad", t("your_answer"), res.oi, whyWrong ? `<p>${esc(whyWrong)}</p>` : "") : ""}
           ${box("ok", t("correct_answer"), q.a, `<p>${whyOk ? esc(whyOk) : `<i>${t("no_rat")}</i>`}</p>`)}
+          ${whyNot(it, res)}
+          ${q.mnemonic ? `<div class="kw"><b>Memory tip:</b> ${esc(q.mnemonic.text)}${q.mnemonic.expansion ? `<br>${esc(q.mnemonic.expansion)}` : ""}</div>` : ""}
           ${q.kw ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(q.kw)}</div>` : ""}
           <input type="text" data-chg="savenote" data-id="${esc(q.id)}" value="${esc(Store.d.notes?.[q.id] || "")}" placeholder="Quick note or tag…">
         </div>`;
@@ -4147,7 +4207,7 @@
   const init = Bank.init, load = Bank.load, many = Bank.loadMany;
   Bank.init = async function () {
     await init.call(this);
-    this.version += "+f17+mask1"; // re-parse cached banks with answer-leak masker
+    this.version += "+f27+mask1"; // re-parse cached banks with answer-leak masker
     this.topics.forEach((tp) => { if (titles[tp.key]) tp.label = titles[tp.key]; });
   };
   Bank.load = async function (k, n) { const r = await load.call(this, k, n); retitle(k); return r; };

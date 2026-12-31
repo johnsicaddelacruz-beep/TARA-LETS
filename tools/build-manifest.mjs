@@ -35,7 +35,11 @@ for (const file of files) {
   const items = missing ? 0 : rows.slice(1).filter(r => (r[qi] || '').trim()).length;
   if (missing) { warnings++; console.log(`::warning file=data/${file}::Missing required columns (Question, Option A-D). File ignored.`); }
   else if (!/^[^-]+-.+/.test(file.replace(/\.tsv$/i, '').replaceAll('/', '-'))) console.log(`::notice file=data/${file}::Name should look like Category-Topic.tsv (e.g. GenEd-Rizal.tsv).`);
-  out.push({ file, items, h: createHash('sha1').update(readFileSync(join(dir, file))).digest('hex').slice(0, 8) }); total += items;
+  const col = name => hs.indexOf(name), mi = col('mnemonic'), ts = col('tf statement'), ta = col('tf answer');
+  const body = missing ? [] : rows.slice(1).filter(r => (r[qi] || '').trim());
+  const mn = mi < 0 ? 0 : body.filter(r => (r[mi] || '').trim()).length;
+  const tf = ts < 0 || ta < 0 ? 0 : body.filter(r => (r[ts] || '').trim() && /^(true|false)$/i.test((r[ta] || '').trim())).length;
+  out.push({ file, items, mn, tf, h: createHash('sha1').update(readFileSync(join(dir, file))).digest('hex').slice(0, 8) }); total += items;
 }
 writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ generated: new Date().toISOString(), files: out.filter(f => f.items > 0) }, null, 2) + '\n');
 console.log(`manifest.json: ${out.filter(f => f.items > 0).length} topic file(s), ${total} question(s), ${warnings} warning(s)`);

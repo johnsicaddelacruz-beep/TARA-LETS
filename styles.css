@@ -545,6 +545,10 @@
       .rat { padding: 10px 12px; border-radius: 10px; margin: 8px 0; background: var(--flat-soft); font-size: 14.5px; }
       .rat.ok { background: var(--okbg); }
       .rat.bad { background: var(--badbg); }
+      .why-not summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; font-weight: 700; font-size: 14px; list-style: none; }
+      .why-not summary::-webkit-details-marker { display: none; }
+      .why-not summary::after { content: "+"; font-size: 18px; }
+      .why-not[open] summary::after { content: "\2212"; }
       .kw { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--flat-border); font-size: 14px; }
       .navbar { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; margin: 14px 0 6px; }
       .sticky-next { position: sticky; bottom: 66px; z-index: 20; padding-top: 6px; }
