@@ -994,18 +994,21 @@
         const tp = Bank.topics.find((x) => x.key === q.f);
         const catLbl = tp?.cat ? Bank.catName(tp.cat) : "";
         const subLbl = Bank.label(q.f);
-        return `<div class="chips play-chips snap-x">${catLbl ? `<span class="chip sm">${esc(catLbl)}</span>` : ""}${tp?.group ? `<span class="chip sm">${esc(tp.group)}</span>` : ""}${subLbl ? `<span class="chip sm">${esc(subLbl)}</span>` : ""}${q.lv ? `<span class="chip sm lv">${q.lv}</span>` : ""}</div>`;
+        return `<div class="chips play-chips snap-x">${q.lv ? `<span class="chip sm lv">${q.lv}</span>` : ""}${catLbl ? `<span class="chip sm">${esc(catLbl)}</span>` : ""}${tp?.group ? `<span class="chip sm">${esc(tp.group)}</span>` : ""}${subLbl ? `<span class="chip sm">${esc(subLbl)}</span>` : ""}</div>`;
       };
-      const playTop = ({ quitAct, quitHref, centerHtml = "<span></span>", i, n, qid, pctBar, extraBar = "" }) => {
-        const quitEl = quitAct
-          ? `<button type="button" class="link" data-act="${quitAct}">${ico("x", "sm")} ${t("quit")}</button>`
-          : `<a class="link" href="${quitHref || "#/home"}">${ico("x", "sm")} ${t("quit")}</a>`;
+      const playTop = ({ quitAct, quitHref, centerHtml = "", i, n, qid, pctBar, extraBar = "" }) => {
+        const backEl = quitAct
+          ? `<button type="button" class="play-back" data-act="${quitAct}">${ico("arrowLeft", "sm")} ${t("back")}</button>`
+          : `<a class="play-back" href="${quitHref || "#/drills"}">${ico("arrowLeft", "sm")} ${t("back")}</a>`;
         const saved = qid ? isSaved(qid) : false;
-        return `<div class="topbar">${quitEl}${centerHtml}<span class="tcount">${t("q_of", { i, n })}</span></div>
-          <div class="study-actions"><button type="button" class="btn sm${S.focusMode ? " accent" : ""}" aria-pressed="${S.focusMode}" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button>${qid ? `<button type="button" class="btn sm${saved ? " on" : ""}" aria-pressed="${saved}" data-act="saveq" data-id="${esc(qid)}">${ico("bookmark", "sm")} ${saved ? t("saved_review") : t("save_review")}</button>` : ""}</div>
+        return `<div class="play-top">${backEl}<div class="play-top-center">${centerHtml}</div></div>
+          <div class="play-ctrl-grid">
+            <button type="button" class="btn sm${S.focusMode ? " accent" : ""}" aria-pressed="${S.focusMode}" data-act="focus">${t(S.focusMode ? "focus_exit" : "focus_mode")}</button>
+            ${qid ? `<button type="button" class="btn sm${saved ? " on" : ""}" aria-pressed="${saved}" data-act="saveq" data-id="${esc(qid)}">${ico("bookmark", "sm")} ${saved ? t("saved_review") : t("save_review")}</button>` : `<span></span>`}
+            <span class="play-ctrl-count">${t("q_of", { i, n })}</span>
+          </div>
           <div class="progressbar"><i style="width:${pctBar}%"></i></div>${extraBar}`;
-      };
-      const letter = (i) => "ABCD"[i];
+      };      const letter = (i) => "ABCD"[i];
       const isSaved = (id) => { const v = Store.d.saved?.[id]; return typeof v === "object" && v !== null ? !!v.value : !!v; };
       const canEngMajor = () => !!(Cloud.uid && (Cloud.admin || Cloud.engMajorUnlocked));
       const isEngKey = (k) => /^EngMajor(?:-|$)/i.test(String(k || ""));
@@ -1355,11 +1358,14 @@
                     return `<button type="button" class="qotd-opt${cls}" data-act="qotdpick" data-i="${idx}"${answered ? " disabled" : ""}><span class="qotd-ltr">${letter(idx)}</span><span>${esc(opt)}</span></button>`;
                   }).join("")}
                 </div>
-                ${picked >= 0 ? `<div class="rat ${picked === q.a ? "ok" : "bad"} mt12">
-                  <b>${picked === q.a ? "✓ Correct!" : `✗ Correct Answer: ${letter(q.a)}. ${esc(q.o[q.a])}`}</b>
-                  <p>${esc((q.r?.[q.a] || t("no_rat")).replace(/^correct[.:]\s*/i, ""))}</p>
-                  ${q.kw ? `<p class="muted m0" style="font-size:12.5px"><b>Keyword:</b> ${esc(q.kw)}</p>` : ""}
-                  <div class="row m0 mt8"><button type="button" class="btn sm accent" data-act="streakcard">${ico("share", "sm")} Share Daily Streak Card</button></div>
+                ${picked >= 0 ? `<div class="qotd-fb ${picked === q.a ? "ok" : "bad"}">
+                  <div class="qotd-fb-head">
+                    <span class="qotd-fb-badge">${picked === q.a ? ico("check", "sm") + " Correct" : ico("x", "sm") + " Incorrect"}</span>
+                    ${picked !== q.a ? `<span class="qotd-fb-ans">Answer: <b>${letter(q.a)}. ${esc(q.o[q.a])}</b></span>` : ""}
+                  </div>
+                  <p class="qotd-fb-rat">${esc((q.r?.[q.a] || t("no_rat")).replace(/^correct[.:]\s*/i, ""))}</p>
+                  ${q.kw ? `<div class="qotd-fb-kw"><span>Keyword</span><b>${esc(q.kw)}</b></div>` : ""}
+                  <button type="button" class="btn sm qotd-share-btn" data-act="streakcard">${ico("share", "sm")} Share Daily Streak Card</button>
                 </div>` : ""}
               </div>
             </details>`
@@ -1417,9 +1423,13 @@
                     ${card("mnemonics", "bulb", "mnem_t", "Memory tricks to help you recall key lists and terms.")}
                     ${card("cards", "cards", "cards_t", t("card_desc"))}
                   </div>
+                  <div class="carousel-dots" data-carousel-dots aria-label="Study mode slides">
+                    <button type="button" class="active" data-slide="0" aria-label="Slide 1"></button>
+                    <button type="button" data-slide="1" aria-label="Slide 2"></button>
+                    <button type="button" data-slide="2" aria-label="Slide 3"></button>
+                  </div>
                 </div>
-              </section>
-              <div class="home-qotd-col">
+              </section>              <div class="home-qotd-col">
                 <div class="home-utility-row">
                   ${qotdHtml}
                 </div>
@@ -1449,16 +1459,13 @@
           ? `<div class="quick-row prog-fade"><button type="button" class="btn tonal big m0 quick-btn" data-act="modeproceed" data-mode="${mode}"><span class="qb-main">${ico("sliders", "sm")} Customize</span><span class="qb-sub">${customSub}</span></button><button type="button" class="btn primary big m0 quick-btn" data-act="start" data-mode="${mode}"><span class="qb-main">Quick Start ${ico("arrowRight", "sm")}</span><span class="qb-sub">${esc(quickSub)}</span></button></div>`
           : `<button type="button" class="btn primary big prog-fade" data-act="modeproceed" data-mode="${mode}">Proceed ${ico("arrowRight", "sm")}</button>`;
       };
-      const shuffleOptCheck = (mode, label = "Shuffle options (A–D)") => {
+      const shuffleOptCheck = (mode, title = "Shuffle Options", sub = "(A–D)") => {
         const on = S.setup[mode]?.shuffleOpts !== false;
-        return `<label class="check"><input type="checkbox" data-chg="set" data-path="${mode}.shuffleOpts"${on ? " checked" : ""}><span>${ico("shuffle", "sm")} ${label}</span></label>`;
-      };
-      const flowSteps = (mode, curPage, isRandom) => {
+        return `<label class="check"><input type="checkbox" data-chg="set" data-path="${mode}.shuffleOpts"${on ? " checked" : ""}><span class="chk-txt"><b>${esc(title)}</b><small>${esc(sub)}</small></span></label>`;
+      };      const flowSteps = (mode, curPage) => {
         const items = mode === "mock"
-          ? [[1, "Category"], [2, "Review & Start"]]
-          : isRandom
-            ? [[1, "Category & Scope"], [3, "Level & Start"]]
-            : [[1, "Category"], [2, "Topics"], [3, "Subtopics & Level"]];
+          ? [[1, "Category & Scope"], [2, "Review & Start"]]
+          : [[1, "Category & Scope"], [2, "Level & Pace"]];
         return `<div id="modeWizard" class="flow-steps prog-fade snap-x" aria-label="Setup steps">${items.map(([pg, lbl], i) => {
           const done = curPage > pg, cur = curPage === pg;
           const cls = done ? "done" : cur ? "cur" : "";
@@ -1468,20 +1475,27 @@
       };
 
       const itemPaceControl = (mode, maxAvail) => {
-        const s = S.setup[mode];
+        const s = mode === "tf" ? S.tfSetup : S.setup[mode];
         const maxVal = Math.max(10, Number(maxAvail) || 300);
-        const curVal = Math.min(Number(s.n) || 20, maxVal);
-        const presets = [10, 20, 30, 50, 100, 150, 300];
+        const curVal = Math.min(Number(s.n) || 10, maxVal);
+        const presets = [10, 30, 50, 150, 300];
         const pillsHtml = [...presets.filter((n) => n <= maxVal).map((n) => `<button type="button" class="pill${curVal === n ? " on" : ""}" data-act="setn" data-mode="${mode}" data-v="${n}">${n}</button>`),
           `<button type="button" class="pill${curVal === maxVal ? " on" : ""}" data-act="setn" data-mode="${mode}" data-v="${maxVal}">MAX</button>`
         ].join("");
+        const chg = mode === "tf" ? `data-chg="tfnset"` : `data-chg="set" data-path="${mode}.n" data-num`;
         return `<div class="pace-ctl">
-          <div class="step-head-row" style="margin-bottom:4px"><span class="muted">Items</span><b>${curVal}</b></div>
-          <input type="range" class="pace-slider" min="5" max="${maxVal}" step="5" value="${curVal}" data-chg="set" data-path="${mode}.n" data-num aria-label="Number of items">
+          <div class="step-head-row" style="margin-bottom:4px"><span class="muted">Item</span><b>${curVal}</b></div>
+          <input type="range" class="pace-slider" min="10" max="${maxVal}" step="5" value="${curVal}" ${chg} aria-label="Number of items">
           <div class="pills snap-x" style="margin-top:8px">${pillsHtml}</div>
         </div>`;
       };
-      A.setn = (el) => { const m = el.dataset.mode; if (!m || !S.setup[m]) return; S.setup[m].n = Number(el.dataset.v) || 20; savePrefs(); rerender(); };
+      A.setn = (el) => {
+        const m = el.dataset.mode, v = Number(el.dataset.v) || 10;
+        if (m === "tf") { S.tfSetup.n = v; return view(); }
+        if (!m || !S.setup[m]) return;
+        S.setup[m].n = v; savePrefs(); rerender();
+      };
+      A.tfnset = (el) => { S.tfSetup.n = Number(el.value) || 10; view(); };
 
       /* Shared Step 1: Category -> Topic -> Subtopic dropdowns for all modes */
       function modeTopicsFor(mode, cat = "*") {
@@ -1490,88 +1504,178 @@
         if (mode === "mn") return base.filter((tp) => tp.mn > 0);
         return base;
       }
-      function scopeDropdownsCard(mode, countFn = (tp) => tp.n || 0, extraHtml = "") {
+      
+      
+      function getScopeState(mode) {
         const st = mode === "tf" ? S.tfSetup : mode === "mn" ? S.mnSetup : S.setup[mode];
-        st.cat = st.cat || "*";
-        st.group = st.group || "*";
-        st.sub = st.sub || "*";
+        st.cats = Array.isArray(st.cats) ? st.cats : (st.cat && st.cat !== "*" ? [st.cat] : []);
+        st.groups = Array.isArray(st.groups) ? st.groups : (st.group && st.group !== "*" ? [st.group] : []);
+        st.subs = Array.isArray(st.subs) ? st.subs : (st.sub && st.sub !== "*" ? [st.sub] : []);
+        if (!canEngMajor()) st.cats = st.cats.filter((c) => c !== "EngMajor");
+        return st;
+      }
+
+      function scopeDropdownsCard(mode, countFn = (tp) => tp.n || 0, extraHtml = "") {
+        const st = getScopeState(mode);
         const unlocked = canEngMajor();
-        if (st.cat === "EngMajor" && !unlocked) { st.cat = "*"; st.group = "*"; st.sub = "*"; }
-        const catList = modeTopicsFor(mode, st.cat);
+        const isMn = mode === "mn";
+        const unit = mode === "tf" ? "statements" : isMn ? "cards" : "items";
+
+        const allTopics = modeTopicsFor(mode, "*");
+        const allCatTotal = allTopics.reduce((sum, tp) => sum + countFn(tp), 0);
+
+        const catList = st.cats.length
+          ? allTopics.filter((tp) => st.cats.includes(tp.cat))
+          : allTopics;
         const groups = [...new Set(catList.map((tp) => tp.group || tp.label))].sort(azSort);
-        if (st.group !== "*" && !groups.includes(st.group)) { st.group = "*"; st.sub = "*"; }
-        const grpList = st.group !== "*" ? catList.filter((tp) => (tp.group || tp.label) === st.group) : catList;
-        const subList = st.sub !== "*" ? grpList.filter((tp) => tp.key === st.sub) : grpList;
+        st.groups = st.groups.filter((g) => groups.includes(g));
+
+        const grpList = st.groups.length
+          ? catList.filter((tp) => st.groups.includes(tp.group || tp.label))
+          : catList;
+        const validSubKeys = new Set(grpList.map((tp) => tp.key));
+        st.subs = st.subs.filter((k) => validSubKeys.has(k));
+
+        const subList = st.subs.length
+          ? grpList.filter((tp) => st.subs.includes(tp.key))
+          : grpList;
         const total = subList.reduce((sum, tp) => sum + countFn(tp), 0);
-        const catOpts = `<option value="*"${sel(st.cat, "*")}>${t("all_cats")}</option>` +
-          Bank.cats().map((c) => {
+
+        const catBtns = [
+          `<button type="button" class="scope-cat-btn${!st.cats.length ? " on" : ""}" data-act="scopecatbtn" data-mode="${mode}" data-v="*"><span>All</span><span class="scope-cat-cnt">${allCatTotal.toLocaleString()}</span></button>`,
+          ...Bank.cats().map((c) => {
             const dis = c.id === "EngMajor" && !unlocked;
-            return `<option value="${esc(c.id)}"${sel(st.cat, c.id)}${dis ? " disabled" : ""}>${esc(Bank.catName(c.id))}${dis ? " (Locked)" : ""}</option>`;
-          }).join("");
-        const grpOpts = `<option value="*"${sel(st.group, "*")}>All topics (${groups.length})</option>` +
-          groups.map((g) => `<option value="${esc(g)}"${sel(st.group, g)}>${esc(g)}</option>`).join("");
-        const subOpts = `<option value="*"${sel(st.sub, "*")}>All subtopics (${grpList.length})</option>` +
-          grpList.sort((a, b) => azSort(a.label, b.label)).map((tp) => `<option value="${esc(tp.key)}"${sel(st.sub, tp.key)}>${esc(tp.label)} (${countFn(tp)})</option>`).join("");
-        const unit = mode === "tf" ? "true or false statements" : mode === "mn" ? "mnemonic cards" : "items";
+            const cTotal = modeTopicsFor(mode, c.id).reduce((sum, tp) => sum + countFn(tp), 0);
+            const shortName = c.id === "GenEd" ? "GenEd" : c.id === "ProfEd" ? "ProfEd" : c.id === "EngMajor" ? "EngMajor" : Bank.catName(c.id);
+            const on = st.cats.includes(c.id);
+            return `<button type="button" class="scope-cat-btn${on ? " on" : ""}" aria-pressed="${on}" data-act="scopecatbtn" data-mode="${mode}" data-v="${esc(c.id)}"${dis ? " disabled" : ""}><span>${esc(shortName)}</span><span class="scope-cat-cnt">${dis ? ico("lock", "sm") : cTotal.toLocaleString()}</span></button>`;
+          }),
+        ].join("");
+
+        const grpBtns = [
+          `<button type="button" class="scope-chip-btn${!st.groups.length ? " on" : ""}" data-act="scopegrpbtn" data-mode="${mode}" data-v="*"><span>All topics</span><span class="scope-chip-cnt">${groups.length}</span></button>`,
+          ...groups.map((g) => {
+            const on = st.groups.includes(g);
+            const gCnt = catList.filter((tp) => (tp.group || tp.label) === g).reduce((sum, tp) => sum + countFn(tp), 0);
+            return `<button type="button" class="scope-chip-btn${on ? " on" : ""}" aria-pressed="${on}" data-act="scopegrpbtn" data-mode="${mode}" data-v="${esc(g)}"><span>${esc(g)}</span><span class="scope-chip-cnt">${gCnt.toLocaleString()}</span></button>`;
+          }),
+        ].join("");
+
+        const sortedSubs = grpList.slice().sort((a, b) => azSort(a.label, b.label));
+        const subBtns = [
+          `<button type="button" class="scope-chip-btn${!st.subs.length ? " on" : ""}" data-act="scopesubbtn" data-mode="${mode}" data-v="*"><span>All subtopics</span><span class="scope-chip-cnt">${sortedSubs.length}</span></button>`,
+          ...sortedSubs.map((tp) => {
+            const on = st.subs.includes(tp.key);
+            return `<button type="button" class="scope-chip-btn${on ? " on" : ""}" aria-pressed="${on}" data-act="scopesubbtn" data-mode="${mode}" data-v="${esc(tp.key)}"><span>${esc(tp.label)}</span><span class="scope-chip-cnt">${countFn(tp).toLocaleString()}</span></button>`;
+          }),
+        ].join("");
+
+        const hasFilter = st.cats.length > 0 || st.groups.length > 0 || st.subs.length > 0;
         return `<section class="card prog-fade scope-card">
-          <h3 class="step-h"><b>Step 1</b> Category, Topic &amp; Subtopic</h3>
-          <p class="scope-count">${total.toLocaleString()} ${unit} available in this selection.</p>
-          <div class="scope-fields">
-            <label class="scope-field">Category<select data-chg="scopecat" data-mode="${mode}">${catOpts}</select></label>
-            <label class="scope-field">Topic<select data-chg="scopegrp" data-mode="${mode}">${grpOpts}</select></label>
-            <label class="scope-field">Subtopic<select data-chg="scopesub" data-mode="${mode}">${subOpts}</select></label>
+          <div class="scope-head">
+            <span class="scope-kicker">Step 1:</span>
+            <h3 class="step-h">${isMn ? "Category &amp; Topic" : "Category, Topic &amp; Subtopic"}</h3>
+            <p class="muted m0">${isMn ? "Tap one or more categories and topics to focus your mnemonic review." : "Tap one or more categories, topics, and subtopics to build your session."}</p>
+          </div>
+          <div class="scope-box${st.cats.length ? " has-selection" : ""}">
+            <div class="scope-lbl-row">
+              <span class="scope-lbl">Category</span>
+              <span class="scope-box-cnt">${st.cats.length ? `${st.cats.length} selected` : Bank.cats().length}</span>
+            </div>
+            <div class="scope-cat-grid">${catBtns}</div>
+          </div>
+          <div class="scope-selects${isMn ? " single" : ""}">
+            <div class="scope-box${st.groups.length ? " has-selection" : ""}">
+              <div class="scope-lbl-row">
+                <span class="scope-lbl">Topic</span>
+                <div class="scope-box-actions">
+                  ${st.groups.length ? `<button type="button" class="scope-mini-act" data-act="scopegrpbtn" data-mode="${mode}" data-v="*">Clear</button>` : ""}
+                  <span class="scope-box-cnt">${st.groups.length ? `${st.groups.length} selected` : groups.length}</span>
+                </div>
+              </div>
+              <div class="scope-chip-list snap-y">${grpBtns}</div>
+            </div>
+            ${isMn ? "" : `<div class="scope-box${st.subs.length ? " has-selection" : ""}">
+              <div class="scope-lbl-row">
+                <span class="scope-lbl">Subtopic</span>
+                <div class="scope-box-actions">
+                  ${st.subs.length ? `<button type="button" class="scope-mini-act" data-act="scopesubbtn" data-mode="${mode}" data-v="*">Clear</button>` : ""}
+                  <span class="scope-box-cnt">${st.subs.length ? `${st.subs.length} selected` : sortedSubs.length}</span>
+                </div>
+              </div>
+              <div class="scope-chip-list snap-y">${subBtns}</div>
+            </div>`}
+          </div>
+          <div class="scope-summary-wrap">
+            <span class="scope-summary-pill">${total.toLocaleString()} ${unit} ready</span>
+            ${hasFilter ? `<button type="button" class="scope-reset" data-act="scopereset" data-mode="${mode}">Reset filters</button>` : ""}
           </div>
           ${extraHtml}
         </section>`;
       }
+
       function syncSetupFromScope(mode) {
+        const st = getScopeState(mode);
+        st.cat = st.cats.length === 1 ? st.cats[0] : "*";
+        st.group = st.groups.length === 1 ? st.groups[0] : "*";
+        st.sub = st.subs.length === 1 ? st.subs[0] : "*";
         if (mode === "tf" || mode === "mn") return;
-        const st = S.setup[mode];
-        if (!st) return;
-        const list = modeTopicsFor(mode, st.cat);
-        if (st.sub && st.sub !== "*") {
+
+        const allTopics = modeTopicsFor(mode, "*");
+        const catList = st.cats.length ? allTopics.filter((tp) => st.cats.includes(tp.cat)) : allTopics;
+        if (st.subs.length) {
           st.mode = "selected";
-          st.groups = st.group && st.group !== "*" ? [st.group] : [];
-          st.topics = [st.sub];
+          st.topics = st.subs.slice();
           if (mode === "cards") st.pool = "sel";
-        } else if (st.group && st.group !== "*") {
+        } else if (st.groups.length) {
           st.mode = "selected";
-          st.groups = [st.group];
-          st.topics = list.filter((tp) => (tp.group || tp.label) === st.group).map((tp) => tp.key);
+          st.topics = catList.filter((tp) => st.groups.includes(tp.group || tp.label)).map((tp) => tp.key);
+          if (mode === "cards") st.pool = "sel";
+        } else if (st.cats.length) {
+          st.mode = "selected";
+          st.topics = catList.map((tp) => tp.key);
           if (mode === "cards") st.pool = "sel";
         } else {
           st.mode = "random";
-          st.groups = [];
           st.topics = [];
           if (mode === "cards" && st.pool === "sel") st.pool = "all";
         }
         savePrefs();
       }
-      A.scopecat = (el) => {
-        const m = el.dataset.mode, v = el.value || "*";
-        const st = m === "tf" ? S.tfSetup : m === "mn" ? S.mnSetup : S.setup[m];
-        if (!st) return;
-        st.cat = v; st.group = "*"; st.sub = "*";
-        syncSetupFromScope(m);
-        rerender();
-      };
-      A.scopegrp = (el) => {
-        const m = el.dataset.mode, v = el.value || "*";
-        const st = m === "tf" ? S.tfSetup : m === "mn" ? S.mnSetup : S.setup[m];
-        if (!st) return;
-        st.group = v; st.sub = "*";
-        syncSetupFromScope(m);
-        rerender();
-      };
-      A.scopesub = (el) => {
-        const m = el.dataset.mode, v = el.value || "*";
-        const st = m === "tf" ? S.tfSetup : m === "mn" ? S.mnSetup : S.setup[m];
-        if (!st) return;
-        st.sub = v;
-        syncSetupFromScope(m);
-        rerender();
-      };
 
+      const toggleArr = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+
+      A.scopecatbtn = (el) => {
+        const m = el.dataset.mode, v = el.dataset.v || "*";
+        const st = getScopeState(m);
+        st.cats = v === "*" ? [] : toggleArr(st.cats, v);
+        st.groups = [];
+        st.subs = [];
+        syncSetupFromScope(m);
+        rerender();
+      };
+      A.scopegrpbtn = (el) => {
+        const m = el.dataset.mode, v = el.dataset.v || "*";
+        const st = getScopeState(m);
+        st.groups = v === "*" ? [] : toggleArr(st.groups, v);
+        st.subs = [];
+        syncSetupFromScope(m);
+        rerender();
+      };
+      A.scopesubbtn = (el) => {
+        const m = el.dataset.mode, v = el.dataset.v || "*";
+        const st = getScopeState(m);
+        st.subs = v === "*" ? [] : toggleArr(st.subs, v);
+        syncSetupFromScope(m);
+        rerender();
+      };
+      A.scopereset = (el) => {
+        const m = el.dataset.mode;
+        const st = getScopeState(m);
+        st.cats = []; st.groups = []; st.subs = [];
+        syncSetupFromScope(m);
+        rerender();
+      };
       VIEWS.practice = () => {        if (!Bank.topics.length) return "";
         const s = S.setup.practice, rnd_ = (s.mode || "random") === "random", st = selectedStats("practice");
         const opened = !!S.modeStep.practice;
@@ -1579,22 +1683,15 @@
         const availMax = rnd_
           ? Bank.count(Bank.topics.filter((x) => (!s.cat || s.cat === "*" || x.cat === s.cat) && (canEngMajor() || !isEngKey(x.key))))
           : Bank.count(s.topics.map((k) => Bank.topic(k)).filter(Boolean));
-        let pg = S.wizPage.practice || 1;
-        if (rnd_ && pg === 2) pg = 3;
-        const nextFrom1 = rnd_ ? 3 : 2;
-        const backFrom3 = rnd_ ? 1 : 2;
+        const pg = S.wizPage.practice === 2 ? 2 : 1;
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
             wizBody = `${scopeDropdownsCard("practice")}
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="practice" data-page="3">Next: Level &amp; Pace ${ico("arrowRight", "sm")}</button></div>`;
-          } else if (pg === 2) {
-            wizBody = `${topicStepCard("practice")}
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="practice" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics ${ico("arrowRight", "sm")}</button></div>`;
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="practice" data-page="2">Choose Level ${ico("arrowRight", "sm")}</button></div>`;
           } else {
-            wizBody = `${rnd_ ? "" : subtopicStepCard("practice")}
-            <section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "3:"} Cognitive Level &amp; Pace</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Filter cognitive demand, set session length, and shuffle answer choices.</p>${lvPills("practice")}<div class="wiz-divider"></div>${itemPaceControl("practice", availMax || 300)}<div class="wiz-divider"></div>${shuffleOptCheck("practice")}</section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
+            wizBody = `<section class="card prog-fade"><h3 class="step-h"><b>Step 2:</b> Cognitive Level &amp; Pace</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Filter cognitive demand, set session length, and shuffle answer choices.</p>${lvPills("practice")}<div class="wiz-divider"></div>${itemPaceControl("practice", availMax || 300)}<div class="wiz-divider"></div>${shuffleOptCheck("practice", "Shuffle Options", "(A–D)")}</section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="practice" data-page="1">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="practice"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
           }
         }
         return `${modeTabs("practice")}
@@ -1614,24 +1711,21 @@
         const s = S.setup.drills, rnd_ = (s.mode || "random") === "random", st = selectedStats("drills");
         const opened = !!S.modeStep.drills;
         const hasTopic = s.topics.length > 0 || (s.groups || []).length > 0;
-        let pg = S.wizPage.drills || 1;
-        if (rnd_ && pg === 2) pg = 3;
-        const nextFrom1 = rnd_ ? 3 : 2;
-        const backFrom3 = rnd_ ? 1 : 2;
+        const pg = S.wizPage.drills === 2 ? 2 : 1;
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
             wizBody = `${scopeDropdownsCard("drills")}
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="drills" data-page="3">Next: Level &amp; Pace ${ico("arrowRight", "sm")}</button></div>`;
-          } else if (pg === 2) {
-            wizBody = `${topicStepCard("drills")}
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="drills" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="drills" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Level ${ico("arrowRight", "sm")}</button></div>`;
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="drills" data-page="2">Choose Level ${ico("arrowRight", "sm")}</button></div>`;
           } else {
-            wizBody = `${rnd_ ? "" : subtopicStepCard("drills")}
-            <section class="card prog-fade"><h3 class="step-h">${rnd_ ? "2:" : "3:"} Cognitive Level &amp; Pace</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Set cognitive level, item count, countdown timer, and optional survival mode.</p>${lvPills("drills")}<label>${t("items")}: <b id="dn">${s.n}</b><input type="range" min="${CFG.drill.min}" max="${CFG.drill.max}" value="${s.n}" data-inp="dn" data-path="drills.n"></label><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><div class="check-2col"><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}><span>${t("survival_mode")}</span></label>${shuffleOptCheck("drills")}</div></section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="drills" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
+            const availMax = rnd_
+              ? Bank.count(Bank.topics.filter((x) => (!s.cat || s.cat === "*" || x.cat === s.cat) && (canEngMajor() || !isEngKey(x.key))))
+              : Bank.count(s.topics.map((k) => Bank.topic(k)).filter(Boolean));
+            wizBody = `<section class="card prog-fade"><h3 class="step-h"><b>Step 2:</b> Cognitive Level &amp; Pace</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Set cognitive level, item count, and shuffle answer choices.</p>${lvPills("drills")}<div class="wiz-divider"></div>${itemPaceControl("drills", availMax || 300)}<div class="wiz-divider"></div><label>${t("timer")}${selectNum("drills.timer", [0, 30, 45, 60, 90], s.timer, (v) => (v ? t("sec", { n: v }) : t("off")))}</label><div class="check-2col"><label class="check"><input type="checkbox" data-chg="set" data-path="drills.survival"${s.survival ? " checked" : ""}><span class="chk-txt"><b>Survival Mode</b><small>(3 Lives, Ends on 0)</small></span></label>${shuffleOptCheck("drills", "Shuffle Options", "(A–D)")}</div></section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="drills" data-page="1">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="drills"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
           }
         }
+
         return `${modeTabs("drills")}
           <section class="card mode-head"><h1>${t("drills_t")}</h1><p class="muted">${t("drills_d", { min: CFG.drill.min, max: CFG.drill.max })}</p>
             ${modeSteps([
@@ -1672,35 +1766,30 @@
           ${opened ? `${flowSteps("mock", pg, false)}${wizBody}` : ""}`;
       };
 
-      VIEWS.cards = () => {
+ VIEWS.cards = () => {
         if (!Bank.topics.length) return "";
-        const s = S.setup.cards, mis = Object.keys(Store.d.mis).length, st = selectedStats("cards");
+        const s = S.setup.cards, st = selectedStats("cards");
+        if (s.pool === "mis") s.pool = "all";
         const opened = !!S.modeStep.cards, isSel = s.pool === "sel";
         const hasTopic = s.topics.length > 0 || (s.groups || []).length > 0;
-        let pg = S.wizPage.cards || 1;
-        if (!isSel && pg === 2) pg = 3;
-        const nextFrom1 = isSel ? 2 : 3;
-        const backFrom3 = isSel ? 2 : 1;
-        const radio = (v, lab) => `<label class="${s.pool === v ? "on" : ""}"><input type="radio" name="cp" data-chg="set" data-path="cards.pool" value="${v}"${s.pool === v ? " checked" : ""}>${lab}</label>`;
+        const pg = S.wizPage.cards === 2 ? 2 : 1;
         let wizBody = "";
         if (opened) {
           if (pg === 1) {
-            const poolHtml = `<div class="wiz-divider"></div><div class="seg">${radio("all", t("random_topics"))}${radio("mis", `${t("pool_mis")} (${mis})`)}</div>`;
-            wizBody = `${s.pool === "mis" ? `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> Deck Source</h3>${poolHtml}</section>` : scopeDropdownsCard("cards", (tp) => tp.n || 0, poolHtml)}
-            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="cards" data-page="3">Next: Deck Options ${ico("arrowRight", "sm")}</button></div>`;
-          } else if (pg === 2) {
-            wizBody = `${topicStepCard("cards")}
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="cards" data-page="1">← Back</button><button type="button" class="btn primary" data-act="wizgo" data-mode="cards" data-page="3"${hasTopic ? "" : " disabled"}>Next: Subtopics &amp; Start ${ico("arrowRight", "sm")}</button></div>`;
+            wizBody = `${scopeDropdownsCard("cards", (tp) => tp.n || 0)}
+            <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="wizgo" data-mode="cards" data-page="2">Choose Level ${ico("arrowRight", "sm")}</button></div>`;
           } else {
-            wizBody = `${isSel ? subtopicStepCard("cards") : ""}
-            <section class="card grid2 prog-fade"><label>${t("cards_n")}${selectNum("cards.n", [10, 20, 30, 50, 100, 150, 300], s.n)}</label><div><label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}> ${t("only_unknown")}</label>${shuffleOptCheck("cards", "Shuffle cards")}</div></section>
-            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="cards" data-page="${backFrom3}">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="cards"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
+            const availMax = isSel
+              ? Bank.count(s.topics.map((k) => Bank.topic(k)).filter(Boolean))
+              : Bank.count(Bank.topics.filter((x) => (!s.cat || s.cat === "*" || x.cat === s.cat) && (canEngMajor() || !isEngKey(x.key))));
+            wizBody = `<section class="card prog-fade"><h3 class="step-h"><b>Step 2:</b> Cognitive Level &amp; Pace</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Filter cognitive demand, set deck length, and shuffle options.</p>${lvPills("cards")}<div class="wiz-divider"></div>${itemPaceControl("cards", availMax || 300)}<div class="wiz-divider"></div><div class="check-2col"><label class="check"><input type="checkbox" data-chg="set" data-path="cards.unknown"${s.unknown ? " checked" : ""}><span class="chk-txt"><b>Only Unknown</b><small>(Cards I didn't know)</small></span></label>${shuffleOptCheck("cards", "Shuffle Cards", "(Random order)")}</div></section>
+            <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="wizgo" data-mode="cards" data-page="1">← Back</button><button type="button" class="btn primary big" data-act="start" data-mode="cards"${st.ok ? "" : " disabled"}>${st.label}</button></div>`;
           }
         }
         return `${modeTabs("cards")}
           <section class="card mode-head"><h1>${t("cards_t")}</h1><p class="muted">${t("cards_d")}</p>
             ${modeSteps([
-              ["Pick Deck", "Study random LOTS topics, selected topics, or your Mistakes Bank."],
+              ["Pick Scope", "Choose category, topic, and subtopic."],
               ["Tap to Flip", "Recall the answer first, then flip to check the answer and keyword."],
               ["Spaced Review", "Grade Again, Hard, or Got it so weak cards return sooner."],
             ])}
@@ -1875,7 +1964,7 @@
         const it = r.items[r.i], q = it.q, res = r.res[r.i], n = r.items.length, canHint = !res && (r.mode === "practice" || r.mode === "drills"), hinted = canHint && !!it.hinted, cut = hinted && !q.hint ? it.cut : -1;
         const pbKey = r.mode === "drills" ? (q.f || "drills") : "";
         const pb = pbKey ? Store.d.pb?.[pbKey] : null;
-        const confHtml = res ? `<div class="conf-row"><span class="muted">Confidence:</span><button type="button" class="pill${res.conf === "sure" ? " on" : ""}" data-act="tagconf" data-v="sure">Sure ✓</button><button type="button" class="pill${res.conf === "guess" ? " on" : ""}" data-act="tagconf" data-v="guess">Guessed ? (Smart Review)</button></div>` : "";
+        const confHtml = res ? `<div class="conf-row"><span class="conf-lbl">Confidence Level</span><button type="button" class="pill${res.conf === "sure" ? " on" : ""}" data-act="tagconf" data-v="sure">Sure ✓</button><button type="button" class="pill${res.conf === "guess" ? " on" : ""}" data-act="tagconf" data-v="guess">Guessed? (Smart Review)</button></div>` : "";
         const centerHtml = r.survival ? `<span class="life-hud">${ico("heart", "sm")} ${r.lives}/3</span>` : pb ? `<span class="ghost-pb">Best: ${pb.acc}% · ${(pb.avgMs / 1000).toFixed(1)}s/q</span>` : "<span></span>";
         const extraBar = r.timer && !res ? `<div class="tline"><div class="tbar"><i id="tbar" style="width:100%"></i></div><b id="tnum">${r.timer}</b></div>` : "";
         return `${playTop({ quitAct: "quit", centerHtml, i: r.i + 1, n, qid: q.id, pctBar: (r.i / n) * 100, extraBar })}
@@ -1925,9 +2014,15 @@
       A.qflag = () => { const id = S.run.items[S.run.i].q.id; if (S.run.flags[id]) delete S.run.flags[id]; else S.run.flags[id] = 1; rerender(); };
       A.shuf = () => { const r = S.run, o = shufOrder(r.i, r.items.length); r.items = reorder(r.items, o); r.res = reorder(r.res, o); rerender(); };
       A.quit = () => {
+        const m = S.run?.mode || "drills";
+        const dest = m === "mistakes" || m === "saved" ? "progress" : m === "challenge" ? "challenge" : m === "daily" || m === "smart" || m === "engpreview" ? "drills" : m;
         const answered = S.run?.res.filter(Boolean).length || 0;
-        if (answered) { if (confirm("Finish and view summary for answered items?")) finishRun(); }
-        else { S.run = null; go("home"); }
+        if (answered) {
+          if (confirm("Exit this session and view your summary?")) finishRun();
+        } else {
+          S.run = null;
+          go(dest);
+        }
       };
       function finishRun() {
         const r = S.run; stopTimer(); r.done = true; 
@@ -2549,10 +2644,10 @@
           return all.slice().sort((a, b) => score(b) - score(a))[0] || null;
         },
         rate() {
-          const r = Number(lsGet("let_tts_rate", 1));
-          return Number.isFinite(r) && r >= 0.7 && r <= 1.5 ? r : 1;
+          const r = Number(lsGet("let_tts_rate", 1.7));
+          return Number.isFinite(r) && r >= 0.7 && r <= 2.0 ? r : 1.7;
         },
-        setRate(r) { lsSet("let_tts_rate", Math.max(0.75, Math.min(1.4, Number(r) || 1))); },
+        setRate(r) { lsSet("let_tts_rate", Math.max(0.75, Math.min(2.0, Number(r) || 1.7))); },
         setVoice(uri) { if (uri) lsSet("let_tts_voice", uri); else lsDel("let_tts_voice"); },
         cleanText(raw) {
           return String(raw || "")
@@ -2698,7 +2793,7 @@
             <div>
               <span style="display:block;font-weight:700;font-size:13.5px;margin-bottom:6px">Reading Speed</span>
               <div class="tts-rate-row">
-                ${[0.85, 1, 1.15, 1.3].map((r) => `<button type="button" class="pill${Math.abs(rate - r) < 0.02 ? " on" : ""}" style="justify-content:center" data-act="ttsrate" data-v="${r}">${r}×</button>`).join("")}
+                ${[1, 1.4, 1.7, 2].map((r) => `<button type="button" class="pill${Math.abs(rate - r) < 0.02 ? " on" : ""}" style="justify-content:center" data-act="ttsrate" data-v="${r}">${r}×</button>`).join("")}
               </div>
             </div>
             <p class="muted m0" style="font-size:12px">Uses your device’s free built-in voice (works offline, zero API cost). For the most natural Filipino-accent English, use Microsoft Edge (Rosa / Angelo en-PH) or Android/Chrome Filipino voices.</p>
@@ -3583,9 +3678,9 @@
             </label>
             <p id="authErr" class="auth-err" hidden></p>
             <button type="submit" id="authSubmitBtn" class="btn primary big">${isReg ? "Create Free Account" : "Sign In with Email"}</button>
-            ${!isReg ? `<div class="center"><button type="button" class="link" style="font-size:12.5px" data-act="authreset">Forgot password?</button></div>` : ""}
+            ${!isReg ? `<div class="auth-meta-row"><button type="button" class="auth-sublink" data-act="authreset">Forgot password?</button></div>` : ""}
           </form>
-          ${firstOpen ? `<div class="center mt8"><button type="button" class="link muted" style="font-size:13px" data-act="mclose">Skip for now (Continue as Guest)</button></div>` : ""}
+          ${firstOpen ? `<div class="auth-skip-row"><button type="button" class="auth-skiplink" data-act="mclose">Continue as Guest</button></div>` : ""}
         `;
       }
       A.authmode = (el) => {
@@ -4487,6 +4582,25 @@
           if (topBtn) topBtn.classList.toggle("show", window.scrollY > 360);
         };
         window.addEventListener("scroll", onWinScroll, { passive: true });
+        document.addEventListener("scroll", (e) => {
+          const track = e.target;
+          if (!track || !track.matches?.(".home-modes-card .hcards")) return;
+          const dots = [...track.parentElement.querySelectorAll(".carousel-dots button")];
+          if (!dots.length) return;
+          const max = Math.max(1, track.scrollWidth - track.clientWidth);
+          const idx = Math.min(dots.length - 1, Math.round((track.scrollLeft / max) * (dots.length - 1)));
+          dots.forEach((b, i) => b.classList.toggle("active", i === idx));
+        }, true);
+        document.addEventListener("click", (e) => {
+          const dot = e.target.closest?.(".carousel-dots button[data-slide]");
+          if (!dot) return;
+          const track = dot.closest(".hcards-wrap")?.querySelector(".hcards");
+          if (!track) return;
+          const dots = [...dot.parentElement.querySelectorAll("button")];
+          const idx = Number(dot.dataset.slide) || 0;
+          const max = Math.max(0, track.scrollWidth - track.clientWidth);
+          track.scrollTo({ left: (max * idx) / Math.max(1, dots.length - 1), behavior: "smooth" });
+        });
         if (topBtn) topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
         window.addEventListener("hashchange", () => { setMenu(false); route(); onWinScroll(); });
         window.addEventListener("error", (ev) => { if (!/-extension:/.test(ev?.filename || "")) Cloud.logError(ev?.message || "Script error"); });
@@ -4539,19 +4653,18 @@
           </div>
           ${st.pg === 1
             ? `${scopeDropdownsCard("tf", (tp) => tp.tf || 0)}
-               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="tfpg" data-v="2">Next: Level &amp; Size ${ico("arrowRight", "sm")}</button></div>`
+               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="tfpg" data-v="2">Choose Level ${ico("arrowRight", "sm")}</button></div>`
             : `<section class="card prog-fade">
-                 <h3 class="step-h"><b>Step 2</b> Cognitive Level &amp; Session Size</h3>
+                 <h3 class="step-h"><b>Step 2:</b> Cognitive Level &amp; Pace</h3>
                  <p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Filter level and choose how many statements to practice from ${esc(catLbl)}.</p>
                  ${lvPillsHtml}
                  <div class="wiz-divider"></div>
-                 <div class="pills snap-x">${[10, 20, 30, 50, 100].map((n) => `<button type="button" class="pill${st.n === n ? " on" : ""}" data-act="tfn" data-v="${n}">${n}</button>`).join("")}</div>
+                 ${itemPaceControl("tf", total || 300)}
                  <div class="wiz-divider"></div>
-                 <label class="check"><input type="checkbox" data-chg="tfshuf"${st.shuffle ? " checked" : ""}><span>${ico("shuffle", "sm")} Shuffle statements</span></label>
+                 <label class="check"><input type="checkbox" data-chg="tfshuf"${st.shuffle ? " checked" : ""}><span class="chk-txt"><b>Shuffle Statements</b><small>(Random order)</small></span></label>
                </section>
                <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="tfpg" data-v="1">← Back</button><button type="button" class="btn primary big" data-act="tfstart"${total ? "" : " disabled"}>Start (${Math.min(st.n, total)} of ${total} items)</button></div>`
-          }` : "";
-        return `${modeTabs("true-or-false")}
+          }` : "";        return `${modeTabs("true-or-false")}
           <section class="card mode-head"><h1>${t("tf_t")}</h1><p class="muted">${t("tf_d")}</p>
             ${modeSteps([
               ["Pick Scope", "Choose category, topic, subtopic, and level."],
@@ -4635,8 +4748,7 @@
         }).join("")}</div>`;
         const groups = [...new Set(list.map((x) => x.cat + "|" + x.group))];
         const q = (st.find || "").trim().toLowerCase();
-        const groupLbl = (g) => { const [cat, name] = g.split("|"); return `${Bank.catName(cat)} · ${name}`; };
-        const hit = (g) => !q || groupLbl(g).toLowerCase().includes(q);
+        const groupLbl = (g) => g.split("|")[1] || g;        const hit = (g) => !q || groupLbl(g).toLowerCase().includes(q);
         const deckBtn = (v, label, n, show = true) => `<button type="button" class="btn mn-deck"${show ? "" : " hidden"} data-act="mnopen" data-v="${esc(v)}"><span>${esc(label)}</span><span>${n}</span></button>`;
         const wiz = st.open ? `
           <div class="flow-steps prog-fade snap-x" aria-label="Setup steps">
@@ -4647,7 +4759,8 @@
           ${st.pg === 1
             ? `${scopeDropdownsCard("mn", (tp) => tp.mn || 0)}
                <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="mnpg" data-v="2">Next: Pick Deck ${ico("arrowRight", "sm")}</button></div>`
-            : `<section class="card prog-fade"><h3 class="step-h"><b>Step 2</b> Topic Deck <small class="muted">(${groups.length})</small></h3><p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Pick any topic deck or launch all ${total} cards in ${esc(catLbl)}.</p>
+            : `<section class="card prog-fade"><h3 class="step-h"><b>Step 2:</b> Topic Deck <small class="muted">(${groups.length})</small></h3>
+<p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Pick any topic deck or launch all ${total} cards in ${esc(catLbl)}.</p>
                <input type="search" class="subtopic-search" data-mndeckfind value="${esc(st.find || "")}" placeholder="Search mnemonic decks…" aria-label="Search mnemonic decks">
                <div class="mn-deck-list">${deckBtn(st.cat === "*" ? "*" : "cat|" + st.cat, `All ${catLbl} decks`, total)}${groups.map((g) => deckBtn(g, groupLbl(g), list.filter((x) => x.cat + "|" + x.group === g).reduce((n, x) => n + x.mn, 0), hit(g))).join("")}</div></section>
                <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="mnpg" data-v="1">← Back</button></div>`

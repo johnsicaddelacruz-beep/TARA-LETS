@@ -1,16 +1,4 @@
 <!doctype html>
-<!--
-  TARA-LETS! BY SIR JC — Single-File LET Reviewer PWA
-  Sections:
-    1. Easy Settings (CONFIG)
-    2. Text & Translations (I18N)
-    3. Core (SVG Icons, Helpers, IndexedDB Cache, Store, TSV Parser, Bank)
-    4. Cloud (Optional Firebase Auth + Firestore Sync)
-    5. Screens (Home Page 1 & 2, Modes with Instructions, Runner, Mock, Cards, Fast Search, Saved/Notes, Tabbed My Journey)
-    6. Extras & 24h Rate-Limited Community Chat (Daily 5, QOTD, Reports, Audio FX, Print, Shortcuts)
-    7. Admin Dashboard (Overview, Analytics, Students, Access Requests, Reports, TSV Validator, Settings)
-    8. Chrome, Native Dialog, Router & Boot
--->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -207,21 +195,25 @@
       <p class="site-foot-ver">Updated Dec 2026 (v1.0.87)</p>
     </div>
 
-    <details class="site-foot-toggle">
-      <summary class="site-foot-sum">Links &amp; Legal</summary>
-      <nav class="site-foot-links" aria-label="Footer links">
-        <button type="button" data-act="privacy">Privacy</button>
-        <button type="button" data-act="terms">Terms</button>
-        <button type="button" data-act="cookies">Cookies</button>
-        <button type="button" data-act="refund">Refund</button>
-        <a href="https://www.facebook.com/taraletsbysirjc?utm_source=taralets_app&utm_medium=web&utm_campaign=footer" target="_blank" rel="noopener noreferrer">Facebook</a>
-        <a href="mailto:john.sicad.dela.cruz@gmail.com">Support</a>
-      </nav>
-    </details>
+    <div class="site-foot-actions">
+      <details class="site-foot-toggle">
+        <summary class="site-foot-sum">Links &amp; Legal</summary>
+        <nav class="site-foot-links" aria-label="Footer links">
+          <button type="button" data-act="privacy">Privacy</button>
+          <button type="button" data-act="terms">Terms</button>
+          <button type="button" data-act="cookies">Cookies</button>
+          <button type="button" data-act="refund">Refund</button>
+          <a href="https://www.facebook.com/taraletsbysirjc?utm_source=taralets_app&utm_medium=web&utm_campaign=footer" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a href="mailto:john.sicad.dela.cruz@gmail.com">Support</a>
+        </nav>
+      </details>
+      <button id="btnTop" type="button" aria-label="Back to top" title="Back to top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+    </div>
   </div>
-</footer>    <button id="btnTop" type="button" aria-label="Back to top" title="Back to top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+</footer>
     <aside id="cookieBar" class="cookie-bar" role="region" aria-label="Storage and privacy preferences" hidden>
-      <p><b>Privacy &amp; Storage:</b> TARA-LETS! uses essential browser storage to save your offline progress and zero ad trackers. Optional cloud stats sync can be turned off anytime.</p>
+      <p><b class="cookie-bar-title">Privacy &amp; Storage:</b></p>
+      <p>TARA-LETS! uses essential browser storage to save your offline progress and zero ad trackers. Optional cloud stats sync can be turned off anytime.</p>
       <div class="cookie-bar-acts">
         <button type="button" class="btn sm" data-act="cookies">Policy</button>
         <button type="button" class="btn sm" data-act="consent" data-v="essential">Essential Only</button>
@@ -231,6 +223,63 @@
     <nav id="nav" class="bottom" aria-label="Main"></nav>
     <dialog id="modalDialog" class="sheet" closedby="any" aria-labelledby="modalTitle"></dialog>
     <script src="app.js" defer></script>
+    <script>
+      (function () {
+        function syncCarouselDots() {
+          var wrap = document.querySelector(".home-modes-card .hcards-wrap");
+          var scroller = wrap && wrap.querySelector(".hcards");
+          if (!wrap || !scroller) return;
+
+          var dotsWrap = wrap.querySelector(".carousel-dots");
+          if (!dotsWrap) {
+            dotsWrap = document.createElement("div");
+            dotsWrap.className = "carousel-dots";
+            dotsWrap.setAttribute("aria-label", "Study mode pages");
+            dotsWrap.innerHTML =
+              '<button type="button" class="active" aria-label="Modes 1 to 2"></button>' +
+              '<button type="button" aria-label="Modes 3 to 4"></button>' +
+              '<button type="button" aria-label="Modes 5 to 6"></button>';
+            wrap.appendChild(dotsWrap);
+          }
+
+          if (scroller.dataset.dotsBound) return;
+          scroller.dataset.dotsBound = "1";
+
+          var dots = Array.prototype.slice.call(dotsWrap.querySelectorAll("button"));
+
+          function updateDots() {
+            var max = scroller.scrollWidth - scroller.clientWidth;
+            dotsWrap.hidden = max <= 4;
+            if (max <= 4) return;
+
+            var progress = Math.max(0, Math.min(1, scroller.scrollLeft / max));
+            var idx = Math.round(progress * (dots.length - 1));
+            dots.forEach(function (d, i) {
+              d.classList.toggle("active", i === idx);
+              d.setAttribute("aria-current", i === idx ? "true" : "false");
+            });
+          }
+
+          dots.forEach(function (dot, i) {
+            dot.addEventListener("click", function () {
+              var max = scroller.scrollWidth - scroller.clientWidth;
+              if (max <= 0) return;
+              var target = (i / (dots.length - 1)) * max;
+              scroller.scrollTo({ left: target, behavior: "smooth" });
+            });
+          });
+
+          scroller.addEventListener("scroll", updateDots, { passive: true });
+          window.addEventListener("resize", updateDots, { passive: true });
+          updateDots();
+        }
+
+        new MutationObserver(syncCarouselDots).observe(document.documentElement, {
+          childList: true,
+          subtree: true
+        });
+      })();
+    </script>
   </body>
 </html>
 
