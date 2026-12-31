@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <script>/* Student View allowed directly; parent Admin Studio unlocks admin controls */
-  (function(){var p=window.parent,ok=false;try{ok=p!==window&&!!p.TARA_ADMIN&&p.TARA_ADMIN()}catch(e){}window.__TARA_PARENT_ADMIN=ok;if(ok){addEventListener("DOMContentLoaded",function(){var row=document.querySelector("header .row");if(row){var b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Close";b.onclick=function(){p.TARA_CLOSE_PPT&&p.TARA_CLOSE_PPT()};row.appendChild(b)}});}})();
+  (function(){var p=window.parent,ok=false;try{ok=p!==window&&!!p.TARA_ADMIN&&p.TARA_ADMIN()}catch(e){}window.__TARA_PARENT_ADMIN=ok;try{if(p!==window)document.documentElement.setAttribute("data-app",p.document.documentElement.getAttribute("data-theme")||"dark")}catch(e){}var st=false;try{st=p!==window&&!!p.TARA_MN_DECK}catch(e){}if(ok||st){addEventListener("DOMContentLoaded",function(){var row=document.querySelector("header .row");if(row){var b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Close";b.onclick=function(){(p.TARA_CLOSE_PPT||p.TARA_CLOSE_MN)();p.TARA_CLOSE_MN&&p.TARA_CLOSE_MN()};row.appendChild(b)}});}})();
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -160,6 +160,8 @@
       #printContainer img:last-child { page-break-after: auto; break-after: auto; }
       @page { margin: 0; }
     }
+      :root[data-app="light"] { --bg:#F5F6FA; --card:#FFFFFF; --soft:#EEF1F8; --border:#CBD3E6; --text:#0F1B3D; --muted:#4A577A; --gold:#7A5900; --ink:#FFFFFF; --danger:#B91C1C; }
+    :root[data-app="light"] header { --text:#FFFFFF; --muted:#C7D0EA; --card:#1B2850; --soft:#1B2850; --border:#3A4A7D; --gold:#FACC15; --ink:#0D1631; }
   </style>
 </head>
 <body>
@@ -498,12 +500,16 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
     };
 
     let deck = INITIAL_DECK.map((c) => ({ ...c }));
+    try {
+      const d = window.frameElement && window.frameElement.id === "mnDeckFrame" && window.parent.TARA_MN_DECK;
+      if (d && d.cards.length) { deck = d.cards.map((c) => ({ ...c })); document.getElementById("brandFooterRightInput").value = d.title.toUpperCase() + " • BY SIR JC"; }
+    } catch (_) {}
     let filteredIndices = deck.map((_, i) => i);
     let currentPos = 0;
     let viewMode = "single";
     let quizMe = false;
     let quizRevealed = false;
-    const IS_ADMIN = Boolean(window.__TARA_PARENT_ADMIN) || new URLSearchParams(location.search).get("admin") === "1";
+    const IS_ADMIN = Boolean(window.__TARA_PARENT_ADMIN);
     let activeTheme = "navy";
     let currentSheetPage = 0;
 

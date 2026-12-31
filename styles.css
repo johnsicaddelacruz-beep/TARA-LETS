@@ -41,8 +41,8 @@
       :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
       :root[data-theme="dark"] {
         --flat-navy: #1E2942;
-        --flat-yellow: #E6C45C;
-        --flat-blue: #E6C45C;
+        --flat-yellow: #FACC15;
+        --flat-blue: #FACC15;
         --flat-bg: #171D2B;
         --flat-surface: #1F2739;
         --flat-surface-2: #252F44;
@@ -53,21 +53,21 @@
         --flat-hover: rgba(255, 255, 255, 0.06);
         --flat-text: #E6ECF5;
         --flat-muted: #A1B0C9;
-        --flat-accent: #E6C45C;
+        --flat-accent: #FACC15;
         --flat-accent-ink: #171D2B;
         --flat-accent-soft: rgba(230, 196, 92, 0.14);
         --flat-accent-hover: rgba(230, 196, 92, 0.10);
         --flat-accent-border: rgba(230, 196, 92, 0.42);
         --flat-ul: #6BA6F2;
         --flat-ul-ink: #171D2B;
-        --flat-ring: #E6C45C;
+        --flat-ring: #FACC15;
         --flat-shadow: 0 3px 12px rgba(8, 12, 24, 0.28);
         --flat-shadow-raised: 0 12px 28px rgba(8, 12, 24, 0.40);
         --ok: #5AC983;
         --okbg: rgba(90, 201, 131, 0.13);
         --bad: #E87D84;
         --badbg: rgba(232, 125, 132, 0.14);
-        --warn: #E6C45C;
+        --warn: #FACC15;
         --warnbg: rgba(230, 196, 92, 0.14);
         --warntx: #F7EDC8;
       }
@@ -749,8 +749,8 @@
       @keyframes skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
       @media (prefers-reduced-motion: reduce) { .skel i { animation: none; } }
       .ad-kpi span { font-size: 12px; color: var(--flat-muted); }
-      #pptFrame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000; background: var(--flat-bg); }
-      #pptFrame[hidden] { display: none; }
+      #pptFrame, #mnFrame, #mnDeckFrame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000; background: var(--flat-bg); }
+      #pptFrame[hidden], #mnFrame[hidden] { display: none; }
       .ad-head { border-width: 2px; border-radius: 18px; background: linear-gradient(145deg, #0A1128, #0F1B3D 55%, #121C3A); }
       .ad-tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--flat-bg); padding: 8px 0; scroll-snap-type: x proximity; }
       .ad-tabs .pill { min-height: 44px; scroll-snap-align: start; }
@@ -2464,6 +2464,7 @@ html.is-join-now .top,html.is-join-now #app,html.is-join-now nav,html.is-join-no
 .mn-deck { display: flex; justify-content: space-between; width: 100%; margin-bottom: 8px; text-align: left; }
 .mn-card { text-align: center; }
 .mn-card[hidden] { display: none; }
+.mn-deck-list .mn-deck[hidden] { display: none; }
 .mn-card ul { text-align: left; display: inline-block; }
 #mnStage:fullscreen { overflow: auto; padding: 24px; background: var(--flat-surface); }
 @media print { .top, #nav, .mn-noprint, .cookie-bar, #mnStage ~ .row { display: none; } .mn-card { break-inside: avoid; } }
@@ -2572,3 +2573,11 @@ details.faq-wrap[open] > .faq-list { margin-top: 12px; }
 .mn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .mn-grid .mn-card { margin: 0; }
 
+
+/* v1.0.85: one control standard for every mode */
+.btn, .pill { min-height: 44px; }
+.btn.sm { min-height: 40px; }
+.btn:focus-visible, .pill:focus-visible, .hcard:focus-visible { outline: 3px solid var(--flat-accent); outline-offset: 2px; }
+.mode-head, .quick-row ~ .card, .mn-card { border-radius: 16px; }
+.mn-deck-list .mn-deck { min-height: 52px; gap: 12px; white-space: normal; border-radius: 12px; }
+.mn-deck-list .mn-deck > span:first-child { flex: 1; min-width: 0; }

@@ -61,7 +61,7 @@
           practice_t: "Practice Test", practice_d: "Answer questions and read the rationale right after each item.",
           drills_t: "Fast Drills", drills_d: "Quick {min}–{max} item sets. Random or selected subtopics.",
           mock_t: "Mock Exam", mock_d: "{n} items, timed, {p}% to pass.",
-          cards_t: "Flashcards", cards_d: "LOTS-only cards. Flip to see the answer and keyword.",
+          cards_t: "Flashcards", cards_d: "Recall cards. Flip to see the answer and keyword.",
           tf_t: "True or False", tf_d: "Judge tricky LET statements fast with instant rationales and memory tips.",
           mnem_t: "Mnemonics", mnem_d: "Visual acronym cards, print grids, and full-screen review decks.",
           prog_t: "My Journey", category: "Category", topics: "Topics", select_all: "Select all", clear: "Clear",
@@ -1029,7 +1029,7 @@
         savePrefs();
       };
       const searchBar = () => `<form class="home-search" data-submit="homeSearch" role="search"><label class="sr-only" for="homeQuestionSearch">${t("search_questions")}</label><svg class="search-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="homeQuestionSearch" type="search" data-chg="searchchange" data-field="query" data-search-query value="${esc(S.search.query)}" placeholder="${t("search_hint")}" autocomplete="off"><button class="btn primary sm" type="submit">${t("search_action")}</button></form>`;
-      const modeTabs = (cur) => `<div class="pills modetabs snap-x">${[["practice", "practice_t"], ["true-or-false", "tf_t"], ["drills", "drills_t"], ["mock", "mock_t"], ["mnemonics", "mnem_t"], ["cards", "cards_t"]].map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}" href="${routeHash(r)}">${t(k)}</a>`).join("")}</div>${cur === "search" ? "" : searchBar()}`;
+      const modeTabs = (cur) => `<div class="pills modetabs snap-x">${[["drills", "drills_t"], ["practice", "practice_t"], ["mock", "mock_t"], ["true-or-false", "tf_t"], ["mnemonics", "mnem_t"], ["cards", "cards_t"]].map(([r, k]) => `<a class="pill${cur === r ? " on" : ""}"${cur === r ? ' aria-current="page"' : ""} href="${routeHash(r)}">${t(k)}</a>`).join("")}</div>${cur === "search" ? "" : searchBar()}`;
       const modeSteps = (items) => `<div class="steps-strip snap-x" aria-label="How this mode works">${items.map(([title, desc], i) => `<div class="step-card"><span class="step-num">${i + 1}</span><div class="step-body"><b>${esc(title)}</b><span>${esc(desc)}</span></div></div>`).join("")}</div>`;
       const navbar = (a) => `<div class="navbar"><button class="btn" data-act="${a.back}"${a.noBack ? " disabled" : ""}>${ico("arrowLeft", "sm")} ${t("back")}</button><button class="btn primary" data-act="${a.skip}">${t("skip")}</button><button class="btn${a.flagged ? " on" : ""}" aria-pressed="${!!a.flagged}" data-act="${a.flag}">${ico("flag", "sm")} ${t("flag")}</button></div>`;
       const shufBtn = (act) => `<button class="icbtn" data-act="${act}" aria-label="${t("shuffle")}" title="${t("shuffle")}">${ico("shuffle", "sm")}</button>`;
@@ -1155,7 +1155,7 @@
 
       function topicStepCard(mode) {
         const s = S.setup[mode]; s.groups = s.groups || [];
-        if (s.cat === "EngMajor" && !canEngMajor()) return `<section class="card"><b>English Majorship is locked</b><p class="muted">Sign in with Google + ₱50 admin approval.</p><button class="btn sm primary" data-act="payqr">${ico("lock", "sm")} Unlock EngMajor</button></section>`;
+        if (s.cat === "EngMajor" && !canEngMajor()) return `<section class="card"><b>English Majorship is locked</b><p class="muted">Sign in + ₱50 admin approval.</p><button class="btn sm primary" data-act="payqr">${ico("lock", "sm")} Unlock EngMajor</button></section>`;
         const tp = renderTopicChips(mode);
         return `<section class="card step-c prog-fade">
           <div class="step-center">
@@ -1301,7 +1301,7 @@
       window.addEventListener("hashchange", syncBadges); setTimeout(syncBadges, 0);
       A.cat = (el) => {
         if (el.dataset.v === "EngMajor" && !canEngMajor()) {
-          return modal("English Majorship", `<p class="muted">English Majorship has 22 topics &amp; 10,000+ items for a one-time ₱50 unlock — or try 10 real sample questions for free first!</p><div class="row mt8"><button type="button" class="btn primary" data-act="engpreview">${ico("drills", "sm")} Try 10-Item Free Preview</button><button type="button" class="btn tonal" data-act="payqr">${ico("unlock", "sm")} Unlock Full Access (₱50)</button></div>`);
+          return modal("English Majorship", `<p class="muted">English Majorship has 22 topics &amp; 9,600+ items for a one-time ₱50 unlock — or try 10 real sample questions for free first!</p><div class="row mt8"><button type="button" class="btn primary" data-act="engpreview">${ico("drills", "sm")} Try 10-Item Free Preview</button><button type="button" class="btn tonal" data-act="payqr">${ico("unlock", "sm")} Unlock Full Access (₱50)</button></div>`);
         }
         const s = S.setup[el.dataset.mode]; S.catPicked[el.dataset.mode] = true; s.cat = el.dataset.v; s.topics = []; s.groups = []; savePrefs(); rerender();
       };
@@ -1375,7 +1375,7 @@
               <p>${t("hero_sub")}</p>
               <div class="hero-cta-col">
                 <button type="button" class="getstarted" data-act="getstarted">${t("get_started")} ${ico("arrowDown", "sm")}</button>
-                <a class="hero-about-link" href="#/join-now">Get to know what is "Tara-LETs"</a>
+                <a class="hero-about-link" href="#/join-now">What is TARA-LETS?</a>
               </div>
             </div>
           </section>
@@ -1395,7 +1395,7 @@
                     ${card("practice", "gear", "custom_sessions", t("practice_d"))}
                     ${card("mock", "hourglass", "mock_exam", t("mock_d", { n: CFG.mock.items, p: CFG.passingScore }))}
                     ${card("true-or-false", "check", "tf_t", "Rapid true or false statements with rationales.")}
-                    ${card("mnemonics", "bulb", "mnem_t", "Visual memory tricks pulled from your 27-col banks.")}
+                    ${card("mnemonics", "bulb", "mnem_t", "Memory tricks to help you recall key lists and terms.")}
                     ${card("cards", "cards", "cards_t", t("card_desc"))}
                   </div>
                 </div>
@@ -1425,7 +1425,7 @@
         const catLbl = !s.cat || s.cat === "*" ? "All categories" : Bank.catName(s.cat);
         const canQuick = (mode === "mock") || ((mode === "cards" ? s.pool !== "sel" : (s.mode || "random") === "random") || (s.topics || []).length > 0);
         const quickSub = mode === "mock" ? `${catLbl} · ${CFG.mock.items} items` : `${catLbl} · ${s.n || 20} items`;
-        const customSub = { practice: "Pick topics, level & items", drills: "Pick topics, timer & lives", mock: "Pick track, scope & shuffle", cards: "Pick deck, filter & count" }[mode] || "Pick topics & settings";
+        const customSub = { practice: "Pick topics, level & items", drills: "Pick topics, timer & lives", mock: "Pick track & scope", cards: "Pick deck, filter & count" }[mode] || "Pick topics & settings";
         return canQuick
           ? `<div class="quick-row prog-fade"><button type="button" class="btn tonal big m0 quick-btn" data-act="modeproceed" data-mode="${mode}"><span class="qb-main">${ico("sliders", "sm")} Customize</span><span class="qb-sub">${customSub}</span></button><button type="button" class="btn primary big m0 quick-btn" data-act="start" data-mode="${mode}"><span class="qb-main">Quick Start ${ico("arrowRight", "sm")}</span><span class="qb-sub">${esc(quickSub)}</span></button></div>`
           : `<button type="button" class="btn primary big prog-fade" data-act="modeproceed" data-mode="${mode}">Proceed ${ico("arrowRight", "sm")}</button>`;
@@ -1759,7 +1759,7 @@
           const extraCta = r.mode === "daily"
             ? `<div class="row mt8"><button class="btn accent" data-act="dailycard">${ico("share", "sm")} Story / Feed Score Card</button><button class="btn" data-act="sharedaily">${ico("copy", "sm")} Copy Text Result</button></div>`
             : r.mode === "engpreview" && !canEngMajor()
-              ? `<section class="card" style="border-color:var(--flat-accent)"><div class="row-h"><div><b>Liked the English Majorship preview?</b><p class="muted m0" style="font-size:13px">Unlock all 22 topics &amp; 10,000+ items for a one-time ₱50 payment.</p></div><button class="btn primary sm" data-act="payqr">${ico("unlock", "sm")} Unlock ₱50</button></div></section>`
+              ? `<section class="card" style="border-color:var(--flat-accent)"><div class="row-h"><div><b>Liked the English Majorship preview?</b><p class="muted m0" style="font-size:13px">Unlock all 22 topics &amp; 9,600+ items for a one-time ₱50 payment.</p></div><button class="btn primary sm" data-act="payqr">${ico("unlock", "sm")} Unlock ₱50</button></div></section>`
               : r.mode === "challenge" && r.chalRoom
                 ? `<div class="row mt8"><button class="btn primary" data-act="chalback">${ico("trophy", "sm")} View Group Standings (${esc(r.chalRoom)})</button><button class="btn accent" data-act="dailycard">${ico("share", "sm")} Share Score Card</button></div>`
                 : "";
@@ -3529,7 +3529,7 @@
                 <b class="ic-inline">${ico("lock", "sm")} English Majorship (₱50)</b>
                 <span class="home-utility-tag">One-time</span>
               </div>
-              <p class="muted m0" style="font-size:13px">Unlock all 22 English Majorship topics (10,000+ items) for drills, flashcards, and 150-item mock exams.</p>
+              <p class="muted m0" style="font-size:13px">Unlock all 22 English Majorship topics (9,600+ items) for drills, flashcards, and 150-item mock exams.</p>
               <div class="row m0"><button type="button" class="btn sm primary" data-act="payqr">${ico("unlock", "sm")} View QR &amp; Unlock</button><button type="button" class="btn sm tonal" data-act="engpreview">${ico("drills", "sm")} Try 10 Free</button></div>
             </div>`
           : "";
@@ -3593,7 +3593,7 @@
         const cy = now.getFullYear(), todayUtc = Date.UTC(cy, now.getMonth(), now.getDate());
         const presets = [];
         for (let y = cy; y <= cy + 2 && presets.length < 2; y++) {
-          for (const [m, d, lab] of [[3, 15, `Mar ${y}`], [9, 20, `Sep ${y}`]]) {
+          for (const [m, d, lab] of [[3, 21, `Mar ${y}`], [9, 19, `Sep ${y}`]]) {
             if (Date.UTC(y, m - 1, d) >= todayUtc) presets.push([`${y}-${pad(m)}-${pad(d)}`, lab]);
             if (presets.length >= 2) break;
           }
@@ -3607,7 +3607,7 @@
       }
       function daysUntilExam(now = new Date()) {
         const raw = Store.d?.examDate;
-        const fallback = nextLetPresets(now)[0]?.[0] || "2027-03-15";
+        const fallback = nextLetPresets(now)[0]?.[0] || "2027-03-21";
         const hasCustomDate = /^\d{4}-\d{2}-\d{2}$/.test(raw || "");
         const iso = hasCustomDate ? raw : fallback;
         const [y, m, d] = iso.split("-").map(Number);
@@ -3810,7 +3810,7 @@
       }
       const ROUTE_META = {
         home: ["TARA-LETS! by Sir JC | Free LET Board Exam Reviewer", "Free offline-first LET board exam reviewer with Practice Tests, Fast Drills, 150-item Timed Mock Exams, LOTS Flashcards, and Smart Review."],
-        "join-now": ["TARA-LETS! by Sir JC | Free LET Reviewer Web App", "20,153+ TOS-based LET questions with instant rationales. Free GenEd & ProfEd. ₱50 one-time English Majorship."],
+        "join-now": ["TARA-LETS! by Sir JC | Free LET Reviewer Web App", "20,431+ TOS-based LET questions with instant rationales. Free GenEd & ProfEd. ₱50 one-time English Majorship."],
         practice: ["Practice Test | TARA-LETS! by Sir JC", "Custom LET practice sessions with immediate rationales, keywords, and category filters."],
         drills: ["Fast Drills | TARA-LETS! by Sir JC", "Quick timed LET drills with optional survival mode to build recall speed."],
         mock: ["150-Item Mock Exam | TARA-LETS! by Sir JC", "Timed 150-item TOS-balanced LET mock exam with pause, flagging, review grid, and breakdown."],
@@ -4482,12 +4482,13 @@
         const cats = [["*", "All Categories"], ...Bank.cats().map((c) => [c.id, Bank.catName(c.id)])];
         const catPills = `<div class="pills snap-x">${cats.map(([id, lbl]) => {
           const dis = id === "EngMajor" && !canEngMajor();
-          return `<button type="button" class="pill${st.cat === id ? " on" : ""}" data-act="mncat" data-v="${id}"${dis ? " disabled" : ""}>${esc(lbl)}${dis ? " " + ico("lock", "sm") : ""}</button>`;
+          return `<button type="button" class="pill${st.cat === id ? " on" : ""}" data-act="mncat" data-v="${id}" aria-pressed="${st.cat === id}"${dis ? " disabled" : ""}>${esc(lbl)}${dis ? " " + ico("lock", "sm") : ""}</button>`;
         }).join("")}</div>`;
         const groups = [...new Set(list.map((x) => x.cat + "|" + x.group))];
         const q = (st.find || "").trim().toLowerCase();
-        const shownGroups = groups.filter((g) => !q || g.toLowerCase().includes(q));
-        const deckBtn = (v, label, n) => `<button type="button" class="btn mn-deck" data-act="mnopen" data-v="${esc(v)}"><span>${esc(label)}</span><span>${n}</span></button>`;
+        const groupLbl = (g) => { const [cat, name] = g.split("|"); return `${Bank.catName(cat)} · ${name}`; };
+        const hit = (g) => !q || groupLbl(g).toLowerCase().includes(q);
+        const deckBtn = (v, label, n, show = true) => `<button type="button" class="btn mn-deck"${show ? "" : " hidden"} data-act="mnopen" data-v="${esc(v)}"><span>${esc(label)}</span><span>${n}</span></button>`;
         const wiz = st.open ? `
           <div class="flow-steps prog-fade snap-x" aria-label="Setup steps">
             <button type="button" class="flow-step ${st.pg === 1 ? "cur" : "done"}" data-act="mnpg" data-v="1"><i>${st.pg > 1 ? "✓" : "1"}</i><span>Category</span></button>
@@ -4497,9 +4498,9 @@
           ${st.pg === 1
             ? `<section class="card prog-fade"><h3 class="step-h"><b>Step 1</b> Category</h3><p class="muted m0" style="font-size:12.5px;margin-bottom:10px">Pick a category to browse ${total} mnemonic cards.</p>${catPills}</section>
                <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="mnpg" data-v="2">Next: Pick Deck ${ico("arrowRight", "sm")}</button></div>`
-            : `<section class="card prog-fade"><h3 class="step-h"><b>Step 2</b> Topic Deck <small class="muted">(${shownGroups.length})</small></h3><p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Pick any topic deck or launch all ${total} cards in ${esc(catLbl)}.</p>
+            : `<section class="card prog-fade"><h3 class="step-h"><b>Step 2</b> Topic Deck <small class="muted">(${groups.length})</small></h3><p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Pick any topic deck or launch all ${total} cards in ${esc(catLbl)}.</p>
                <input type="search" class="subtopic-search" data-mndeckfind value="${esc(st.find || "")}" placeholder="Search mnemonic decks…" aria-label="Search mnemonic decks">
-               <div class="mn-deck-list">${deckBtn(st.cat === "*" ? "*" : "cat|" + st.cat, `All ${catLbl} decks`, total)}${shownGroups.map((g) => { const [cat, name] = g.split("|"); return deckBtn(g, `${Bank.catName(cat)} · ${name}`, list.filter((x) => x.cat + "|" + x.group === g).reduce((n, x) => n + x.mn, 0)); }).join("")}</div></section>
+               <div class="mn-deck-list">${deckBtn(st.cat === "*" ? "*" : "cat|" + st.cat, `All ${catLbl} decks`, total)}${groups.map((g) => deckBtn(g, groupLbl(g), list.filter((x) => x.cat + "|" + x.group === g).reduce((n, x) => n + x.mn, 0), hit(g))).join("")}</div></section>
                <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="mnpg" data-v="1">← Back</button></div>`
           }` : "";
         return `${modeTabs("mnemonics")}
@@ -4527,8 +4528,18 @@
         const pools = await gather(keys); if (!pools) return;
         const title = v === "*" ? "All decks" : v.startsWith("cat|") ? Bank.catName(v.slice(4)) : v.split("|")[1];
         S.mn = { title, items: pools.flat().filter((q) => q.mnemonic), i: 0, all: false, find: "" };
-        go("mnemrun");
+        openStudio();
       };
+      window.TARA_CLOSE_MN = () => { $("#mnDeckFrame")?.remove(); document.body.style.overflow = ""; };
+      window.addEventListener("hashchange", () => window.TARA_CLOSE_MN());
+      function openStudio() {
+        if (!S.mn.items.length) return toast("No mnemonic cards found in this scope.");
+        window.TARA_CLOSE_MN();
+        window.TARA_MN_DECK = { title: S.mn.title, cards: S.mn.items.map(({ mnemonic: m }) => ({ sub: m.sub || "", chapter: m.chapter || "", title: m.title || "", mnemonic: m.text || "", expansion: m.expansion || "", description: m.description || "", cue: m.cue || "" })) };
+        const f = document.createElement("iframe");
+        f.id = "mnDeckFrame"; f.title = "Mnemonic cards"; f.allow = "fullscreen; clipboard-write"; f.src = "tools/mnemonic-maker.html";
+        document.body.appendChild(f); document.body.style.overflow = "hidden";
+      }
       const mnText = (m) => [m.title, m.text, m.expansion, m.description].filter(Boolean).join(". ");
       const mnCard = (q) => { const m = q.mnemonic; return `<article class="card mn-card" data-find="${esc(mnText(m).toLowerCase())}"><p class="muted">${esc(m.title)}</p><h2>${esc(m.text)}</h2><ul>${(m.expansion || "").split(";").filter((x) => x.trim()).map((x) => `<li>${esc(x.trim())}</li>`).join("")}</ul><p>${esc(m.description)}</p></article>`; };
       VIEWS.mnemrun = () => {

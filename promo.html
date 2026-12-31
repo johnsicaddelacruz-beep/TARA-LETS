@@ -672,7 +672,7 @@
       } catch (_) {}
       const now = new Date();
       const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-      const targetUtc = Date.UTC(2027, 2, 15);
+      const targetUtc = Date.UTC(2027, 2, 21);
       const days = Math.max(0, Math.round((targetUtc - todayUtc) / 86400000));
       const el = document.getElementById("cdKicker");
       if (el) el.textContent = "MARCH 2027 LET · " + days + " DAYS LEFT";

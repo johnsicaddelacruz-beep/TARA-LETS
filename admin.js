@@ -681,6 +681,7 @@ window.__TARA_ADMIN_LOADED = true;
       };
       const adPpt = () => `<div class="ad-studio-grid">
         <section class="card ad-ppt"><h3>PPT &amp; Video Drills</h3><p class="muted">Build clean drill slides and timed videos directly from the TARA-LETS question bank. Export as PPTX, PDF, PNG ZIP, or video.</p><button class="btn primary" data-act="pptopen" data-tool="ppt">Open PPT Drills</button></section>
+        <section class="card ad-ppt"><h3>Mnemonic Maker</h3><p class="muted">Turn pasted TSV into mnemonic cards, preview them, and export for class.</p><button class="btn primary" data-act="pptopen" data-tool="mnemonic">Open Mnemonic Maker</button></section>
         <section class="card ad-ppt"><h3>Live Class Presentation</h3><p class="muted">Run interactive full-screen questions with answer reveal, cross-out, timers, flip flashcards, and mode parity.</p><button class="btn primary" data-act="present">Setup Presentation</button></section>
         <section class="card ad-ppt"><h3>Question of the Day</h3><p class="muted">Generate today’s QOTD poster PNG with a ready-to-post Facebook caption in Light or Dark theme.</p><button class="btn primary" data-act="qotdposter">${ico("share", "sm")} Open QOTD Maker</button></section>
         <section class="card ad-ppt"><h3>FB Logo &amp; Cover Photo</h3><p class="muted">Create and download the official TARA-LETS! Facebook profile logo and 1640×624 cover photo.</p><button class="btn primary" data-act="fbkit">${ico("download", "sm")} Open Logo &amp; Cover Maker</button></section>
@@ -718,14 +719,15 @@ window.__TARA_ADMIN_LOADED = true;
         }
       };
       window.TARA_TOGGLE_THEME = () => A.theme();
-      window.TARA_CLOSE_PPT = () => { const f = $("#pptFrame"); if (f) f.hidden = true; document.body.style.overflow = ""; };
+      window.TARA_CLOSE_PPT = () => { $$("#pptFrame, #mnFrame").forEach((f) => { f.hidden = true; }); document.body.style.overflow = ""; };
       A.pptopen = (el) => {
         if (!Cloud.admin) return toast("Admins only.");
         window.TARA_TOOL = el.dataset.tool;
-        let f = $("#pptFrame");
+        const mn = el.dataset.tool === "mnemonic", id = mn ? "mnFrame" : "pptFrame";
+        let f = $("#" + id);
         if (!f) {
-          f = document.createElement("iframe"); f.id = "pptFrame"; f.title = "PPT Drills Maker";
-          f.allow = "fullscreen; clipboard-write"; f.src = "tools/ppt-maker.html";
+          f = document.createElement("iframe"); f.id = id; f.title = mn ? "Mnemonic Maker" : "PPT Drills Maker";
+          f.allow = "fullscreen; clipboard-write"; f.src = mn ? "tools/mnemonic-maker.html" : "tools/ppt-maker.html";
           document.body.appendChild(f);
         } else { f.hidden = false; f.contentWindow.dispatchEvent(new Event("tara-open")); }
         document.body.style.overflow = "hidden";
@@ -1152,7 +1154,10 @@ window.__TARA_ADMIN_LOADED = true;
       };
       const prClock = () => `${PR.mode === "mock" ? `${Math.floor(PR.left / 60)}:${String(PR.left % 60).padStart(2, "0")}` : `${PR.left}s`}`;
       const prScore = () => PR.items.filter((x, i) => PR.ans[i] !== undefined && x.ord[PR.ans[i]] === x.q.a).length;
-      const prModeName = { practice: "Practice", drills: "Fast Drills", mock: "Mock Exam", cards: "Flashcards" };
+      const prModeName = { practice: "Practice", drills: "Fast Drills", mock: "Mock Exam", tf: "True or False", mn: "Mnemonics", cards: "Flashcards" };
+      const prIsCards = () => PR.mode === "cards" || PR.mode === "mn";
+      const prAdapt = (q) => PR.mode === "tf" ? (q.tf ? { ...q, id: q.id + "-tf", q: q.tf.s, o: ["True", "False"], a: q.tf.a ? 0 : 1, r: [q.tf.why, q.tf.why], fixed: true } : null)
+        : PR.mode === "mn" ? (q.mnemonic ? { ...q, id: q.id + "-mn", cardFront: q.mnemonic.title || q.q, cardBack: [q.mnemonic.text, q.mnemonic.expansion].filter(Boolean).join(": "), kw: q.mnemonic.cue || "" } : null) : q;
       function prMetaHTML(q, curMarkedAns, badgeText, idx, total) {
         const tp = Bank.topic(q.f) || {};
         const catLbl = tp.group || Bank.catName(tp.cat || "") || "";
@@ -1200,17 +1205,17 @@ window.__TARA_ADMIN_LOADED = true;
           const grpList = [["", `Random topics (${Bank.count(tps)})`], ...groups.map((g) => [g, `${g} (${grpCnt(g)})`])];
           const itemOpts = [[10, "10"], [20, "20"], [30, "30"], [50, "50"], [100, "100"], [200, "200"], [300, "300"], [0, "All"]];
           el.innerHTML = `${top}<div class="pr-body pr-setup"><h1>Setup Live Presentation</h1>
-            <div class="pr-modes" role="group" aria-label="Study mode">${[["practice", "Practice"], ["drills", "Fast drills"], ["mock", "Mock exam"], ["cards", "Flashcards"]].map(([v, l]) => prBtn("set:mode:" + v, l, PR.mode === v ? "on" : "")).join("")}</div>
+            <div class="pr-modes" role="group" aria-label="Study mode">${[["drills", "Fast drills"], ["practice", "Practice"], ["mock", "Mock exam"], ["tf", "True or False"], ["mn", "Mnemonics"], ["cards", "Flashcards"]].map(([v, l]) => prBtn("set:mode:" + v, l, PR.mode === v ? "on" : "")).join("")}</div>
             ${prPick("cat", "Category", catList, false, doneCat)}
             ${prPick("grps", "Topics", grpList, true, doneGrp)}
             ${subs.length ? prPick("keys", "Subtopics", [["", "All subtopics"], ...subs], true, doneKey) : ""}
-            <div class="pr-modes">${PR.mode === "cards" ? `<span class="chip sm lv">LOTS flashcards only</span>` : ["ALL", "LOTS", "HOTS"].map((v) => prBtn("set:lv:" + v, v === "ALL" ? "All levels" : v, PR.lv === v ? "on" : "")).join("")}</div>
+            <div class="pr-modes">${prIsCards() ? `<span class="chip sm lv">LOTS flashcards only</span>` : ["ALL", "LOTS", "HOTS"].map((v) => prBtn("set:lv:" + v, v === "ALL" ? "All levels" : v, PR.lv === v ? "on" : "")).join("")}</div>
             <div class="pr-setup-row">
               <label>Items <select data-prsel="n">${itemOpts.map(([v, l]) => `<option value="${v}"${PR.n === v ? " selected" : ""}>${l} items</option>`).join("")}</select></label>
               ${PR.mode === "drills" ? `<label>Seconds per item <input type="number" data-num="sec" min="5" max="180" value="${PR.sec}"><div class="pr-preset-row">${[15, 30, 45, 60].map((s) => prBtn("sec:" + s, s + "s", PR.sec === s ? "on" : "")).join("")}</div></label>` : ""}
             </div>
             <div class="pr-modes">
-              ${prBtn("togshufopts", PR.mode === "cards" ? (PR.shuffleOpts ? "Shuffle Cards: On" : "Shuffle Cards: Off") : (PR.shuffleOpts ? "Shuffle Options: On" : "Shuffle Options: Off"), PR.shuffleOpts ? "on" : "")}
+              ${prBtn("togshufopts", prIsCards() ? (PR.shuffleOpts ? "Shuffle Cards: On" : "Shuffle Cards: Off") : (PR.shuffleOpts ? "Shuffle Options: On" : "Shuffle Options: Off"), PR.shuffleOpts ? "on" : "")}
               ${prBtn("markdone", "Mark Selected Done")}
               ${prBtn("toghidedone", PR.hideDone ? "Skip Done: On" : "Skip Done: Off", PR.hideDone ? "on" : "")}
               ${prBtn("resetdone", `Reset Done (${doneCat.size + doneGrp.size + doneKey.size})`)}
@@ -1222,7 +1227,7 @@ window.__TARA_ADMIN_LOADED = true;
           el.querySelector("[data-prsel='n']")?.addEventListener("change", (ev) => { PR.n = Number(ev.target.value); });
           return;
         }
-        const end = PR.i >= PR.items.length, it = PR.items[PR.i], cards = PR.mode === "cards", mock = PR.mode === "mock";
+        const end = PR.i >= PR.items.length, it = PR.items[PR.i], cards = prIsCards(), mock = PR.mode === "mock";
         const ansSet = new Set(prAnsGet()), curMarkedAns = !!(it && ansSet.has(it.q.id));
         const isMathSci = !end && !!it && prIsMathSci(it.q);
         const isDocked = isMathSci && PR.showCalc && PR.calc.dock && !PR.calc.max && window.innerWidth > 820;
@@ -1365,19 +1370,21 @@ window.__TARA_ADMIN_LOADED = true;
           if (fresh.length) tps = fresh;
         }
         const needN = PR.n === 0 ? 99999 : PR.n;
-        const keys = PR.keys.length ? PR.keys : PR.grps.length ? tps.map((x) => x.key) : PR.n === 0 ? tps.map((x) => x.key) : shuffle(tps.map((x) => x.key)).slice(0, Math.max(CFG.randomTopics, Math.ceil(needN / 5)));
+          const special = PR.mode === "tf" || PR.mode === "mn";
+          if (special) tps = tps.filter((x) => x[PR.mode] > 0);
+        const keys = PR.keys.length ? PR.keys : PR.grps.length ? tps.map((x) => x.key) : PR.n === 0 ? tps.map((x) => x.key) : shuffle(tps.map((x) => x.key)).slice(0, Math.max(CFG.randomTopics, Math.ceil(needN / (special ? 2 : 5))));
         prEl().querySelector(".pr-body").innerHTML = skelHTML("Loading questions…");
         try {
           await Bank.loadMany(keys);
           const lv = PR.mode === "cards" ? "LOTS" : PR.lv;
-          let pool = keys.flatMap((k) => Bank.cache[k] || []).filter((q) => lv === "ALL" || q.lv === lv);
+          let pool = keys.flatMap((k) => Bank.cache[k] || []).filter((q) => lv === "ALL" || q.lv === lv).map(prAdapt).filter(Boolean);
           if (PR.hideDone) {
             const unans = pool.filter((q) => !ansSet.has(q.id));
             if (unans.length) pool = unans;
           }
-          const qs = (PR.mode === "cards" && !PR.shuffleOpts ? pool.slice() : shuffle(pool)).slice(0, needN);
+          const qs = (prIsCards() && !PR.shuffleOpts ? pool.slice() : shuffle(pool)).slice(0, needN);
           if (!qs.length) { toast("No questions match. Change the topic or reset Done."); return prDraw(); }
-          PR.items = qs.map((q) => makeItem(q, PR.shuffleOpts)); PR.usedKeys = keys; PR.ans = {}; PR.flag = {}; PR.marks = {}; PR.brush = null; PR.paused = false; PR.left = 0; PR.lives = 5; PR.streak = 0; PR.crossMode = false; PR.showPad = false; PR.showCalc = false; PR.calc.min = false; PR.calc.max = false;
+          PR.items = qs.map((q) => PR.mode === "tf" ? { q, ord: [0, 1] } : makeItem(q, PR.shuffleOpts)); PR.usedKeys = keys; PR.ans = {}; PR.flag = {}; PR.marks = {}; PR.brush = null; PR.paused = false; PR.left = 0; PR.lives = 5; PR.streak = 0; PR.crossMode = false; PR.showPad = false; PR.showCalc = false; PR.calc.min = false; PR.calc.max = false;
           if (PR.mode === "mock") { PR.left = Math.round(CFG.mock.minutes * 60 * qs.length / CFG.mock.items); prRun(); }
           prGo(0);
         } catch (_) { toast("Couldn't load questions. Check your connection and try again."); prDraw(); }
@@ -1394,7 +1401,7 @@ window.__TARA_ADMIN_LOADED = true;
         if (cmd === "set") {
           PR[a] = rest.join(":");
           if (a === "cat") { PR.grps = []; PR.keys = []; PR.q.grps = ""; PR.q.keys = ""; }
-          if (a === "mode") PR.n = { practice: 20, drills: 10, mock: 150, cards: 20 }[PR.mode];
+          if (a === "mode") PR.n = { practice: 20, drills: 10, mock: 150, tf: 20, mn: 20, cards: 20 }[PR.mode];
           const top = prEl().querySelector(".pr-body").scrollTop; prDraw(); prEl().querySelector(".pr-body").scrollTop = top; return;
         }
         if (cmd === "tog") {
@@ -1450,7 +1457,7 @@ window.__TARA_ADMIN_LOADED = true;
         if (cmd === "xmode") { PR.crossMode = !PR.crossMode; return prDraw(); }
         if (cmd === "hint") {
           const it = PR.items[PR.i]; if (!it) return;
-          const wrong = [0, 1, 2, 3].filter((k) => it.ord[k] !== it.q.a && !PR.x[k]);
+          const wrong = [0, 1, 2, 3].filter((k) => k < it.ord.length && it.ord[k] !== it.q.a && !PR.x[k]);
           if (wrong.length) { PR.x[wrong[Math.floor(Math.random() * wrong.length)]] = true; prDraw(); }
           return;
         }
@@ -1467,7 +1474,7 @@ window.__TARA_ADMIN_LOADED = true;
           const firstTry = PR.ans[PR.i] === undefined;
           PR.pick = k; PR.ans[PR.i] = k; delete PR.x[k];
           const it = PR.items[PR.i], ok = it && it.ord[k] === it.q.a;
-          if (PR.mode === "practice" || PR.mode === "drills") {
+          if (PR.mode === "practice" || PR.mode === "drills" || PR.mode === "tf") {
             PR.show = true;
             if (PR.mode === "drills" && firstTry) {
               if (ok) {
@@ -1489,7 +1496,7 @@ window.__TARA_ADMIN_LOADED = true;
         if (cmd === "show") {
           if (PR.mode === "mock") return;
           PR.show = !PR.show;
-          if (PR.mode === "cards") {
+          if (prIsCards()) {
             const fc = prEl()?.querySelector(".pr-flipcard");
             if (fc) { fc.classList.toggle("flipped", PR.show); fc.setAttribute("aria-pressed", String(PR.show)); const sb = prEl()?.querySelector('[data-pr="show"].pr-reveal'); if (sb) sb.innerHTML = `${PR_SVG.eye} ${PR.show ? "Show Front" : "Flip Card"}`; return; }
           }
