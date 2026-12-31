@@ -1380,7 +1380,7 @@
             <p class="muted m0" style="font-size:13px">Find your weak LET areas on Day 1 so Today’s Study Plan targets what you actually need.</p>
           </div>
           <div class="row m0">
-            <button type="button" class="btn primary sm" data-act="diagstart">${ico("target", "sm")} Start 15-Item Diagnostic</button>
+            <button type="button" class="btn primary sm" data-act="diagstart">${ico("target", "sm")} Start Test</button>
             <button type="button" class="btn sm" data-act="diagskip">Skip</button>
           </div>
         </section>` : "";
@@ -4391,12 +4391,13 @@
         if ($("#btnDeskAcct")) $("#btnDeskAcct").onclick = () => { A.account(); setMenu(false); };
         $("#btnInstall").onclick = () => { A.install(); setMenu(false); };
         $("#btnShareTop").onclick = () => { A.share(); setMenu(false); };
-        const progEl = $("#scrollProg"), topBtn = $("#btnTop");
+        const progEl = $("#scrollProg"), topBtn = $("#btnTop"), footEl = $(".site-foot");
         const onWinScroll = () => {
           const doc = document.documentElement;
           const max = Math.max(0, doc.scrollHeight - window.innerHeight);
           if (progEl) progEl.style.width = max > 20 ? `${Math.min(100, Math.round((window.scrollY / max) * 100))}%` : "0%";
           if (topBtn) topBtn.classList.toggle("show", window.scrollY > 360);
+          if (footEl) footEl.classList.toggle("at-end", max > 24 && window.scrollY >= max - 24);
         };
         window.addEventListener("scroll", onWinScroll, { passive: true });
         if (topBtn) topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });

@@ -351,7 +351,16 @@
       .timer-pill { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; font-size: 12px; padding: 6px 10px; border-radius: 999px; background: var(--flat-yellow); color: #101B3D; font-weight: 800; border: 0; cursor: pointer; }
 
       /* Layout & Bottom Nav */
-      .wrap { width: 100%; max-width: 900px; margin: 0 auto; padding: 14px 14px 28px; flex: 1; }
+      .wrap {
+        width: 100%;
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 16px 16px 32px;
+        flex: 1 0 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: safe center;
+      }
       #nav.bottom { position: sticky; bottom: 0; z-index: 40; width: 100%; margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); background: var(--flat-surface); border-top: 1px solid var(--flat-border); box-shadow: var(--flat-shadow); }
       .nv { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 7px 4px; border: 0; border-top: 3px solid transparent; background: transparent; color: var(--flat-muted); text-decoration: none; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
       .nv-badge { position: absolute; top: 5px; right: calc(50% - 22px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 10px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--flat-surface); }
@@ -1352,9 +1361,9 @@
         cursor: pointer;
       }
       .more-chips-btn:hover { border-color: var(--flat-yellow); background: var(--flat-soft); }
-      /* Legal Footer & Non-Intrusive Consent Bar (Always visible on desktop) */
+      /* Legal Footer — Hidden until scrolled down to the very bottom */
       .site-foot {
-        display: block;
+        display: none;
         max-width: 960px;
         width: 100%;
         margin: 24px auto 4px;
@@ -2606,8 +2615,8 @@ html.is-join-now .top,html.is-join-now #app,html.is-join-now nav,html.is-join-no
 .home-qotd-col { display: flex; flex-direction: column; min-width: 0; }
 .home-qotd-col .home-utility-row { flex: 1; margin-top: 0; }
 .home-qotd-col .qotd-home-card { height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
-.diag-card .row { flex: 0 0 auto; align-items: center; }
-.diag-card .btn { white-space: nowrap; flex: 0 0 auto; width: auto; }
+.diag-card .row { flex: 0 0 auto; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.diag-card .btn { white-space: nowrap; flex: 0 0 auto; width: auto; min-width: 0; padding: 8px 14px; }
 .faq-title { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .faq-title::-webkit-details-marker { display: none; }
 .faq-title::after { content: "+"; font-size: 20px; font-weight: 700; color: var(--flat-muted); line-height: 1; }
