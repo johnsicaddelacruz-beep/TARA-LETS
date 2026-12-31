@@ -4334,4 +4334,35 @@
       document.addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); if (curRoute() === "tfrun" && (k === "t" || k === "f") && !e.ctrlKey && !e.metaKey && !e.target.closest("input,textarea,dialog")) A.tfpick({ dataset: { v: String(k === "t") } }); });
       const practiceView = VIEWS.practice;
       VIEWS.practice = () => `<a class="btn tonal" href="#/true-or-false">True or False mode</a>` + practiceView();
+      /* Mnemonics mode */
+      const mnTopics = () => Bank.topics.filter((x) => x.mn > 0 && (canEngMajor() || !isEngKey(x.key)));
+      VIEWS.mnemonics = () => {
+        const list = mnTopics(), groups = [...new Set(list.map((x) => x.cat + "|" + x.group))];
+        const btn = (v, label, n) => `<button type="button" class="btn mn-deck" data-act="mnopen" data-v="${esc(v)}"><span>${esc(label)}</span><span>${n}</span></button>`;
+        return `<h1>Mnemonics</h1><section class="card">${btn("*", "All decks", list.reduce((n, x) => n + x.mn, 0))}${groups.map((g) => { const [cat, name] = g.split("|"); return btn(g, Bank.catName(cat) + " · " + name, list.filter((x) => x.cat + "|" + x.group === g).reduce((n, x) => n + x.mn, 0)); }).join("")}</section>`;
+      };
+      A.mnopen = async (el) => {
+        const v = el.dataset.v, keys = mnTopics().filter((x) => v === "*" || x.cat + "|" + x.group === v).map((x) => x.key);
+        const pools = await gather(keys); if (!pools) return;
+        S.mn = { title: v === "*" ? "All decks" : v.split("|")[1], items: pools.flat().filter((q) => q.mnemonic), i: 0, all: false, find: "" };
+        go("mnemrun");
+      };
+      const mnText = (m) => [m.title, m.text, m.expansion, m.description].filter(Boolean).join(". ");
+      const mnCard = (q) => { const m = q.mnemonic; return `<article class="card mn-card" data-find="${esc(mnText(m).toLowerCase())}"><p class="muted">${esc(m.title)}</p><h2>${esc(m.text)}</h2><ul>${(m.expansion || "").split(";").filter((x) => x.trim()).map((x) => `<li>${esc(x.trim())}</li>`).join("")}</ul><p>${esc(m.description)}</p></article>`; };
+      VIEWS.mnemrun = () => {
+        const r = S.mn; if (!r || !r.items.length) { go("mnemonics"); return ""; }
+        const nav = r.all ? "" : `<div class="row"><button type="button" class="btn" data-act="mnstep" data-v="-1">Previous</button><button type="button" class="btn" data-act="mnstep" data-v="1">Next</button></div>`;
+        return `<div class="row-h mn-noprint"><a class="btn sm" href="#/mnemonics">Quit</a><b>${r.all ? r.items.length + " cards" : r.i + 1 + " / " + r.items.length}</b></div><h1 class="center">${esc(r.title)}</h1>
+          <div class="row mn-noprint"><button type="button" class="btn primary" data-act="mnfull">Present</button><button type="button" class="btn" data-act="mnall">${r.all ? "Single card" : `Cards (${r.items.length})`}</button><button type="button" class="btn" data-act="mnspeak">Read aloud</button></div>
+          ${r.all ? `<input type="search" class="mn-noprint" data-mnfind placeholder="Search cards" aria-label="Search cards"><button type="button" class="btn sm mn-noprint" data-act="mnprint">Print or save as PDF</button>` : ""}
+          <div id="mnStage">${(r.all ? r.items : [r.items[r.i]]).map(mnCard).join("")}</div>${nav}`;
+      };
+      A.mnstep = (el) => { const r = S.mn; r.i = (r.i + Number(el.dataset.v) + r.items.length) % r.items.length; view(); };
+      A.mnall = () => { S.mn.all = !S.mn.all; view(); };
+      A.mnspeak = () => TTS.toggle($$("#mnStage .mn-card").filter((c) => !c.hidden).map((c) => c.innerText).join(". "));
+      A.mnfull = () => { const el = $("#mnStage"); if (el.requestFullscreen) el.requestFullscreen().catch(() => toast("Full screen is not available.")); else toast("Full screen is not available on this device."); };
+      A.mnprint = () => window.print();
+      document.addEventListener("input", (e) => { if (!e.target.matches?.("[data-mnfind]")) return; const q = e.target.value.trim().toLowerCase(); $$("#mnStage .mn-card").forEach((c) => { c.hidden = !c.dataset.find.includes(q); }); });
+      const practiceView2 = VIEWS.practice;
+      VIEWS.practice = () => `<a class="btn tonal" href="#/mnemonics">Mnemonics mode</a> ` + practiceView2();
       boot();

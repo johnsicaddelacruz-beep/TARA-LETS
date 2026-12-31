@@ -2471,3 +2471,10 @@ html.is-join-now .top,html.is-join-now #app,html.is-join-now nav,html.is-join-no
 .qotd-cap-lbl{display:grid;gap:5px;margin:10px 0;text-align:left;font-size:12.5px;font-weight:700;color:var(--flat-muted)}
 .qotd-cap-lbl textarea{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--flat-border);background:var(--flat-bg);color:var(--flat-text);font-family:inherit;font-size:13px;line-height:1.5;resize:vertical}
 
+
+.mn-deck { display: flex; justify-content: space-between; width: 100%; margin-bottom: 8px; text-align: left; }
+.mn-card { text-align: center; }
+.mn-card[hidden] { display: none; }
+.mn-card ul { text-align: left; display: inline-block; }
+#mnStage:fullscreen { overflow: auto; padding: 24px; background: var(--flat-surface); }
+@media print { .top, #nav, .mn-noprint, .cookie-bar, #mnStage ~ .row { display: none; } .mn-card { break-inside: avoid; } }
