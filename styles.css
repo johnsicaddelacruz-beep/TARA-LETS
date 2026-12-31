@@ -490,11 +490,13 @@
       /* Mode tabs & Runner */
       .pills.modetabs { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; scroll-snap-type: x proximity; background: var(--flat-surface); border: 1px solid var(--flat-border); border-radius: 14px; padding: 8px; margin: 8px 0 14px; }
       .pills.modetabs::-webkit-scrollbar { display: none; }
-      .modetabs .pill { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; text-align: center; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 18px; }
+      .modetabs .pill { flex: 1 0 auto; white-space: nowrap; scroll-snap-align: start; text-align: center; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 16px; }
       .step-center { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 10px; }
       .step-center .step-h { margin: 0; text-align: center; }
       .step-center .step-actions { justify-content: center; margin: 2px 0 0; }
       .step-center .sub-cnt { font-size: 12.5px; color: var(--flat-muted); }
+      section.card.prog-fade > .step-h, section.card.prog-fade > p.muted { text-align: center; }
+      section.card.prog-fade > .pills { justify-content: center; }
       .check-2col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; align-items: center; }
       @media (max-width: 520px) { .check-2col { grid-template-columns: 1fr; } }
       .wiz-note { text-align: center; font-size: 12.5px; color: var(--flat-muted); margin: 8px 0 0; }
