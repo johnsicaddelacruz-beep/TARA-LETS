@@ -572,6 +572,33 @@ window.__TARA_ADMIN_LOADED = true;
         try { await Cloud.fb.F.addDoc(Cloud.fb.F.collection(Cloud.fb.db, "adminLogs"), entry); } catch (_) {}
       }
       const CRM_STAGES = ["New", "Contacted", "Requested Access", "Approved", "Converted"];
+      const CRM_TEMPLATES = [
+        {
+          id: "eng_promo",
+          label: "1. EngMajor ₱50 Promo",
+          msg: "Hi Future LPT! 💛 Ready to master English Majorship? Unlock all 22 topics (9,600+ TOS-based items) for a one-time ₱50 payment — no monthly fees. Tap your Account menu to view the GCash/Bank QR!",
+        },
+        {
+          id: "daily_reminder",
+          label: "2. Daily Study Reminder",
+          msg: "Quick LET check-in! 📚 Even 10 items a day adds up fast before the March 2027 LET. Keep your streak alive with a quick 3-minute Fast Drill today!",
+        },
+        {
+          id: "streak_rescue",
+          label: "3. Inactive / Streak Rescue",
+          msg: "We miss seeing you on TARA-LETS! 💛 Don't lose your review momentum — jump back in for a quick 10-item Practice Test with instant rationalizations today!",
+        },
+        {
+          id: "payment_followup",
+          label: "4. Payment Reference Follow-up",
+          msg: "Hi! We saw your English Majorship access request. If you haven't received approval yet, please double-check your GCash/Bank reference number in your Account menu or email your receipt to john.sicad.dela.cruz@gmail.com so we can unlock your access right away!",
+        },
+        {
+          id: "mock_challenge",
+          label: "5. Mock Exam Challenge",
+          msg: "Board Exam Readiness Check! 🎯 Are you scoring 75%+ yet? Take a timed 150-item Mock Exam today to pinpoint your weak LET topics early!",
+        },
+      ];
       const crmRead = () => { try { return JSON.parse(localStorage.getItem("let_crm_notes_v1") || "{}"); } catch (_) { return {}; } };
       const crmWrite = (m) => { try { localStorage.setItem("let_crm_notes_v1", JSON.stringify(m)); } catch (_) {} };
       const crmStageOf = (r, meta) => {
@@ -587,6 +614,7 @@ window.__TARA_ADMIN_LOADED = true;
         const store = crmRead();
         const stageFilter = AD.crmStage || "All";
         const q = (AD.crmQ || "").trim().toLowerCase();
+        AD.crmPick = AD.crmPick || [];
         const leads = AD.rows.map((r) => {
           const meta = store[r.id] || {};
           const req = (AD.requests || []).find((x) => (x.uid || x.id) === r.id);
@@ -604,10 +632,25 @@ window.__TARA_ADMIN_LOADED = true;
         const pipe = [`<button class="crm-kpi${stageFilter === "All" ? " on" : ""}" data-act="adcrmstage" data-v="All"><small>All Leads</small><b>${leads.length}</b></button>`,
           ...CRM_STAGES.map((s) => `<button class="crm-kpi${stageFilter === s ? " on" : ""}" data-act="adcrmstage" data-v="${s}"><small>${s}</small><b>${counts[s] || 0}</b></button>`)
         ].join("");
+        const allChecked = shown.length > 0 && shown.every(({ r }) => AD.crmPick.includes(r.id));
         const rowsHtml = shown.length ? shown.map(({ r, stage, req }) => {
           const acc = r.a ? `${pct(r.c, r.a)}%` : "0%";
-          return `<tr><td><b>${esc(r.name || "Unnamed")}</b><div class="muted crm-sub">${esc(r.email || r.id)}</div></td><td><span class="crm-badge" data-stage="${esc(stage)}">${esc(stage)}</span></td><td class="num">${r.a || 0}</td><td class="num">${acc}</td><td class="num">${r.streak || 0}</td><td class="num"><button class="btn sm" data-act="adcrmopen" data-v="${esc(r.id)}">${req ? "Review" : "Open"}</button></td></tr>`;
-        }).join("") : `<tr><td colspan="6" class="center muted">No leads match this filter.</td></tr>`;
+          const checked = AD.crmPick.includes(r.id);
+          return `<tr>
+            <td style="width:32px"><input type="checkbox" data-chg="adcrmpick" data-v="${esc(r.id)}"${checked ? " checked" : ""} aria-label="Select ${esc(r.name || r.id)}"></td>
+            <td><b>${esc(r.name || "Unnamed")}</b><div class="muted crm-sub">${esc(r.email || r.id)}</div></td>
+            <td><span class="crm-badge" data-stage="${esc(stage)}">${esc(stage)}</span></td>
+            <td class="num">${r.a || 0}</td>
+            <td class="num">${acc}</td>
+            <td class="num">${r.streak || 0}</td>
+            <td class="num">
+              <div class="row m0" style="justify-content:flex-end;flex-wrap:nowrap">
+                <button class="btn sm tonal" data-act="adcrmpop" data-uid="${esc(r.id)}" data-name="${esc(r.name || "")}">Popup</button>
+                <button class="btn sm" data-act="adcrmopen" data-v="${esc(r.id)}">${req ? "Review" : "Open"}</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="7" class="center muted">No leads match this filter.</td></tr>`;
         const drawer = sel ? `<aside class="crm-drawer" role="dialog" aria-label="Lead details">
           <div class="crm-drawer-head"><div><h3>${esc(sel.r.name || "Unnamed")}</h3><p class="muted m0">${esc(sel.r.email || sel.r.id)}</p></div><button class="btn sm" data-act="adcrmclose">Close</button></div>
           <div class="crm-drawer-body">
@@ -624,19 +667,97 @@ window.__TARA_ADMIN_LOADED = true;
             <label class="crm-label">Internal note
               <textarea id="crmNoteTxt" class="crm-input" rows="4" placeholder="Add follow-up context, payment reference, or next step...">${esc(sel.meta.note || "")}</textarea>
             </label>
-            <div class="row m0"><button class="btn sm primary" data-act="adcrmnote" data-v="${esc(sel.r.id)}">Save note</button>${!AD.access[sel.r.id] ? `<button class="btn sm" data-act="adtab" data-v="access">Open Access tab</button>` : ""}</div>
+            <div class="row m0">
+              <button class="btn sm primary" data-act="adcrmnote" data-v="${esc(sel.r.id)}">Save note</button>
+              <button class="btn sm tonal" data-act="adcrmpop" data-uid="${esc(sel.r.id)}" data-name="${esc(sel.r.name || "")}">Send Popup</button>
+              ${!AD.access[sel.r.id] ? `<button class="btn sm" data-act="adtab" data-v="access">Open Access tab</button>` : ""}
+            </div>
           </div>
         </aside>` : "";
         return `<section class="crm-wrap">
           <div class="crm-kpis">${pipe}</div>
           <div class="card crm-card">
-            <div class="crm-bar"><input id="crmSearch" type="search" class="subtopic-search" value="${esc(AD.crmQ || "")}" placeholder="Search name, email, UID, or stage..." aria-label="Search CRM leads" data-act="adcrmsearch"><span class="muted">Showing ${shown.length} of ${leads.length}</span></div>
-            <div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Student / Lead</th><th>Stage</th><th class="num">Items</th><th class="num">Acc</th><th class="num">Streak</th><th class="num">Action</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+            <div class="crm-bar">
+              <input id="crmSearch" type="search" class="subtopic-search" value="${esc(AD.crmQ || "")}" placeholder="Search name, email, UID, or stage..." aria-label="Search CRM leads" data-act="adcrmsearch">
+              <div class="row m0">
+                ${AD.crmPick.length ? `<button class="btn sm primary" data-act="adcrmpopmulti">Send Popup (${AD.crmPick.length})</button><button class="btn sm" data-act="adcrmclear">Clear</button>` : ""}
+                <button class="btn sm tonal" data-act="adcrmpopshown"${shown.length ? "" : " disabled"}>Notify Filtered (${shown.length})</button>
+              </div>
+              <span class="muted">Showing ${shown.length} of ${leads.length}</span>
+            </div>
+            <div class="crm-table-wrap"><table class="crm-table"><thead><tr><th style="width:32px"><input type="checkbox" data-chg="adcrmall"${allChecked ? " checked" : ""} aria-label="Select all shown leads"></th><th>Student / Lead</th><th>Stage</th><th class="num">Items</th><th class="num">Acc</th><th class="num">Streak</th><th class="num">Action</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
           </div>
           ${drawer}
         </section>`;
       };
-      A.adcrmstage = (el) => { AD.crmStage = el.dataset.v || "All"; rerender(); };
+      const openCrmPopupModal = (uids, title) => {
+        if (!uids.length) return toast("Select at least one user first.");
+        AD.crmPopTargets = uids.slice(0, 100);
+        const tplOpts = CRM_TEMPLATES.map((tp) => `<option value="${tp.id}">${esc(tp.label)}</option>`).join("");
+        modal(title, `<form class="itsm-edit-grid" data-submit="adcrmpopsend">
+          <label>Choose a Default Template
+            <select id="crmPopTpl" data-chg="adcrmtpl">${tplOpts}</select>
+          </label>
+          <label>Popup Message (editable before sending)
+            <textarea id="crmPopMsg" rows="4" required>${esc(CRM_TEMPLATES[0].msg)}</textarea>
+          </label>
+          <p class="muted m0" style="font-size:12px">Queued for <b>${AD.crmPopTargets.length}</b> user${AD.crmPopTargets.length === 1 ? "" : "s"}. Shown once on their next login/sync.</p>
+          <div class="row mt8">
+            <button type="submit" class="btn primary">Send Popup</button>
+            <button type="button" class="btn" data-act="mclose">Cancel</button>
+          </div>
+        </form>`);
+      };
+      A.adcrmtpl = (el) => {
+        const tp = CRM_TEMPLATES.find((x) => x.id === el.value);
+        const box = $("#crmPopMsg");
+        if (tp && box) box.value = tp.msg;
+      };
+      A.adcrmpick = (el) => {
+        const id = el.dataset.v; if (!id) return;
+        AD.crmPick = AD.crmPick || [];
+        if (el.checked) { if (!AD.crmPick.includes(id)) AD.crmPick.push(id); }
+        else AD.crmPick = AD.crmPick.filter((x) => x !== id);
+        rerender();
+      };
+      A.adcrmall = (el) => {
+        const q = (AD.crmQ || "").trim().toLowerCase(), stageFilter = AD.crmStage || "All", store = crmRead();
+        const shownIds = (AD.rows || []).filter((r) => {
+          const stage = crmStageOf(r, store[r.id] || {});
+          if (stageFilter !== "All" && stage !== stageFilter) return false;
+          if (!q) return true;
+          return `${r.name || ""} ${r.email || ""} ${r.id || ""} ${stage}`.toLowerCase().includes(q);
+        }).slice(0, 120).map((r) => r.id);
+        AD.crmPick = el.checked ? shownIds : [];
+        rerender();
+      };
+      A.adcrmclear = () => { AD.crmPick = []; rerender(); };
+      A.adcrmpop = (el) => openCrmPopupModal([el.dataset.uid], `Send Popup to ${esc(el.dataset.name || el.dataset.uid)}`);
+      A.adcrmpopmulti = () => openCrmPopupModal(AD.crmPick || [], `Send Popup to ${(AD.crmPick || []).length} Selected Users`);
+      A.adcrmpopshown = () => {
+        const q = (AD.crmQ || "").trim().toLowerCase(), stageFilter = AD.crmStage || "All", store = crmRead();
+        const shownIds = (AD.rows || []).filter((r) => {
+          const stage = crmStageOf(r, store[r.id] || {});
+          if (stageFilter !== "All" && stage !== stageFilter) return false;
+          if (!q) return true;
+          return `${r.name || ""} ${r.email || ""} ${r.id || ""} ${stage}`.toLowerCase().includes(q);
+        }).slice(0, 100).map((r) => r.id);
+        openCrmPopupModal(shownIds, `Send Popup to ${shownIds.length} Filtered Leads`);
+      };
+      A.adcrmpopsend = async () => {
+        const uids = AD.crmPopTargets || [], msg = ($("#crmPopMsg")?.value || "").trim();
+        if (!uids.length || !msg || !Cloud.fb) return;
+        const { F, db } = Cloud.fb, nid = "nd_" + Date.now();
+        try {
+          await Promise.all(uids.map((uid) => F.setDoc(F.doc(db, "userAccess", uid), { nudge: { id: nid, msg, at: Date.now(), by: Cloud.uid } }, { merge: true })));
+          logAdmin("CRM Popup Sent", `${uids.length} user(s)`, msg.slice(0, 120));
+          AD.crmPick = [];
+          closeModal();
+          toast(`Popup queued for ${uids.length} user${uids.length === 1 ? "" : "s"}!`);
+          rerender();
+        } catch (e) { toast("Failed: " + (e.code || e.message)); }
+      };
+      A.adcrmstage = (el) => { AD.crmStage = el.dataset.v || "All"; AD.crmPick = []; rerender(); };
       A.adcrmopen = (el) => { AD.crmSel = el.dataset.v || ""; rerender(); };
       A.adcrmclose = () => { AD.crmSel = ""; rerender(); };
       A.adcrmset = (el) => {
@@ -651,7 +772,7 @@ window.__TARA_ADMIN_LOADED = true;
         crmWrite(m); toast("CRM note saved."); rerender();
       };
       A.adcrmsearch = (el) => { AD.crmQ = el.value || ""; rerender(); };
-      VIEWS.admin = () => {
+`      VIEWS.admin = () => {
         if (!Cloud.admin) return `<div class="card center"><h2>Admin</h2><p class="muted">Admins only.</p></div>`;
         const openReq = AD.requests.filter((r) => !AD.access[r.id] && (r.status || "pending") === "pending").length;
         const openRep = AD.reports.filter((r) => r.status !== "resolved").length;
