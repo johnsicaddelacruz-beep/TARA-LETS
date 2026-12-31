@@ -1361,9 +1361,10 @@
         cursor: pointer;
       }
       .more-chips-btn:hover { border-color: var(--flat-yellow); background: var(--flat-soft); }
-      /* Legal Footer — Hidden until scrolled down to the very bottom */
+        /* Legal Footer — Homepage only, normal flow at bottom */
       .site-foot {
         display: none;
+        position: static;
         max-width: 960px;
         width: 100%;
         margin: 24px auto 4px;
@@ -1374,6 +1375,7 @@
         color: var(--flat-muted);
         text-align: left;
       }
+      body.is-home .site-foot { display: block; }
       body.focus .site-foot, body.study-focus .site-foot { display: none !important; }
       .site-foot-grid {
         max-width: 720px;
@@ -1416,28 +1418,18 @@
         }
       }
 
-      /* Mobile only: hide entire footer until scrolled to the very bottom */
+      /* Mobile only: footer stays in normal flow on homepage only */
       @media (max-width: 640px) {
-        .wrap {
-          padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
-        }
-        body:has(.site-foot.at-end) #btnTop {
-          bottom: calc(148px + env(safe-area-inset-bottom, 0px));
-        }
         .site-foot {
           display: none;
-          position: fixed;
-          left: 0;
-          right: 0;
-          bottom: calc(58px + env(safe-area-inset-bottom, 0px));
-          z-index: 35;
-          margin: 0 auto;
-          padding: 12px 16px;
-          background: var(--flat-surface);
-          border-top: 1px solid var(--flat-border-strong);
+          position: static;
+          margin: 16px auto 0;
+          padding: 14px 16px calc(84px + env(safe-area-inset-bottom, 0px));
+          background: transparent;
+          border-top: 1px solid var(--flat-border);
           font-size: 12px;
         }
-        .site-foot.at-end {
+        body.is-home .site-foot {
           display: block;
         }
         .site-foot-grid {

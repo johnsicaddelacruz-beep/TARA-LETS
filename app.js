@@ -3810,9 +3810,9 @@
         VIEWS.notfound = VIEWS.notfound || (() => `<section class="card center" style="padding:36px 20px;max-width:520px;margin:24px auto"><h2>Page not found</h2><p class="muted">The link you opened does not exist in TARA-LETS!.</p><div class="row mt12" style="justify-content:center"><a class="btn primary" href="#/home">Back to Home</a><a class="btn" href="#/fast-drills">Start Fast Drills</a></div></section>`);
         app.innerHTML = (VIEWS[r] || (r && r !== "home" ? VIEWS.notfound : VIEWS.home))();
         app.querySelector(".modetabs .pill.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
+        document.body.classList.toggle("is-home", r === "home");
         document.body.classList.toggle("focus", r === "exam");
-        document.body.classList.toggle("study-focus", S.focusMode && ["run", "exam", "tfrun", "cardrun"].includes(r));
-        if (["run", "exam", "tfrun", "cardrun"].includes(r)) {
+        document.body.classList.toggle("study-focus", S.focusMode && ["run", "exam", "tfrun", "cardrun"].includes(r));        if (["run", "exam", "tfrun", "cardrun"].includes(r)) {
           const extras = (r === "run" || r === "exam") ? `<button type="button" class="btn sm${XT.cross ? " on" : ""}" aria-pressed="${XT.cross}" data-act="xmode">${ico("scissors", "sm")} Cross out</button>` : "";
           app.insertAdjacentHTML("beforeend", `<details class="study-tools"${XT.open ? " open" : ""}><summary class="btn sm">Reading &amp; tools</summary><div class="row"><button type="button" class="btn sm" data-act="qsize" data-v="-0.1">A−</button><button type="button" class="btn sm" data-act="qsize" data-v="0.1">A+</button><button type="button" id="quizSpeakBtn" class="btn sm" aria-pressed="false" data-act="speak">${ico("volume", "sm")} Read aloud</button><button type="button" class="btn sm" data-act="ttsopts">${ico("sliders", "sm")} Voice (${TTS.rate()}×)</button>${extras}</div></details>`);
         }
@@ -4391,13 +4391,12 @@
         if ($("#btnDeskAcct")) $("#btnDeskAcct").onclick = () => { A.account(); setMenu(false); };
         $("#btnInstall").onclick = () => { A.install(); setMenu(false); };
         $("#btnShareTop").onclick = () => { A.share(); setMenu(false); };
-        const progEl = $("#scrollProg"), topBtn = $("#btnTop"), footEl = $(".site-foot");
+        const progEl = $("#scrollProg"), topBtn = $("#btnTop");
         const onWinScroll = () => {
           const doc = document.documentElement;
           const max = Math.max(0, doc.scrollHeight - window.innerHeight);
           if (progEl) progEl.style.width = max > 20 ? `${Math.min(100, Math.round((window.scrollY / max) * 100))}%` : "0%";
           if (topBtn) topBtn.classList.toggle("show", window.scrollY > 360);
-          if (footEl) footEl.classList.toggle("at-end", max > 24 && window.scrollY >= max - 24);
         };
         window.addEventListener("scroll", onWinScroll, { passive: true });
         if (topBtn) topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
