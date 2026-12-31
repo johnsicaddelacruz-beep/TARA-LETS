@@ -1370,15 +1370,15 @@
             <div class="home-utility-row">
               ${qotdHtml}
             </div>
-            <section class="card faq-wrap" aria-label="Frequently asked questions">
-              <div class="home-utility-head"><h3 class="m0">Frequently Asked Questions</h3><span class="home-utility-tag">Quick Answers</span></div>
+            <details class="card faq-wrap"><summary class="faq-title"><h3 class="m0">Frequently Asked Questions</h3></summary>
+              
               <div class="faq-list">
                 <details class="faq-item"><summary>Is General Education and Professional Education free?</summary><p>Yes. GenEd and ProfEd practice tests, fast drills, 150-item mock exams, and LOTS flashcards are free with unlimited tries.</p></details>
                 <details class="faq-item"><summary>Can I review offline without mobile data?</summary><p>Yes. Once topics load once, TARA-LETS! caches question banks and your study progress on your device so you can keep drilling offline.</p></details>
                 <details class="faq-item"><summary>How do I unlock English Majorship?</summary><p>Sign in with Google or Email, scan the GCash or Bank QR in your Account menu for the one-time ₱50 access, and submit your payment reference for manual admin approval.</p></details>
                 <details class="faq-item"><summary>Is TARA-LETS! affiliated with PRC?</summary><p>No. TARA-LETS! by Sir JC is an independent LET reviewer built for practice and self-assessment, not an official PRC service.</p></details>
               </div>
-            </section>
+            </details>
           </section>`;
       };
       A.getstarted = () => { const m = $("#modes"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -4314,4 +4314,24 @@
         Cloud.autoInit();
         if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
       }
+      /* True or False mode */
+      const tfTopics = () => Bank.topics.filter((x) => x.tf > 0 && (canEngMajor() || !isEngKey(x.key)));
+      VIEWS["true-or-false"] = () => `<h1>True or False</h1><section class="card"><p>${tfTopics().reduce((n, x) => n + x.tf, 0)} statements available.</p><button type="button" class="btn primary big" data-act="tfstart">Start 20 Items</button></section>`;
+      A.tfstart = async () => {
+        const pools = await gather(tfTopics().map((x) => x.key)); if (!pools) return;
+        S.tf = { items: shuffle(pools.flat().filter((q) => q.tf)).slice(0, 20), i: 0, c: 0, ans: null };
+        if (curRoute() === "tfrun") view(); else go("tfrun");
+      };
+      VIEWS.tfrun = () => {
+        const r = S.tf; if (!r) { go("true-or-false"); return ""; }
+        const q = r.items[r.i];
+        if (!q) return `<h1>Result</h1><section class="card center"><h2>${r.c} / ${r.items.length}</h2><button type="button" class="btn primary" data-act="tfstart">Try again</button></section>`;
+        const done = r.ans !== null;
+        return `<p class="muted">${r.i + 1} / ${r.items.length}</p><section class="q-surface"><h2 class="qtext">${esc(q.tf.s)}</h2><div class="tf-row">${[true, false].map((v) => `<button type="button" class="btn big tf-${v}" data-act="tfpick" data-v="${v}"${done ? " disabled" : ""}>${v ? "TRUE" : "FALSE"}</button>`).join("")}</div></section>${done ? `<div class="rat ${r.ans === q.tf.a ? "ok" : "bad"}" role="status"><b>${r.ans === q.tf.a ? "Correct" : "Incorrect"}. The answer is ${q.tf.a ? "TRUE" : "FALSE"}.</b><p>${esc(q.tf.why)}</p></div><button type="button" class="btn primary" data-act="tfnext">Next</button>` : ""}`;
+      };
+      A.tfpick = (el) => { const r = S.tf; if (!r || r.ans !== null) return; const q = r.items[r.i]; r.ans = el.dataset.v === "true"; const ok = r.ans === q.tf.a; if (ok) r.c++; Store.record(q, ok, 0); view(); };
+      A.tfnext = () => { S.tf.i++; S.tf.ans = null; view(); };
+      document.addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); if (curRoute() === "tfrun" && (k === "t" || k === "f") && !e.ctrlKey && !e.metaKey && !e.target.closest("input,textarea,dialog")) A.tfpick({ dataset: { v: String(k === "t") } }); });
+      const practiceView = VIEWS.practice;
+      VIEWS.practice = () => `<a class="btn tonal" href="#/true-or-false">True or False mode</a>` + practiceView();
       boot();

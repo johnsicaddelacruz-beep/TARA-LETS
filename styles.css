@@ -549,6 +549,10 @@
       .why-not summary::-webkit-details-marker { display: none; }
       .why-not summary::after { content: "+"; font-size: 18px; }
       .why-not[open] summary::after { content: "\2212"; }
+      .tf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .btn.tf-true { background: #15803d; color: #fff; }
+      .btn.tf-false { background: #b91c1c; color: #fff; }
+      .faq-title { min-height: 44px; cursor: pointer; display: flex; align-items: center; }
       .kw { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--flat-border); font-size: 14px; }
       .navbar { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; margin: 14px 0 6px; }
       .sticky-next { position: sticky; bottom: 66px; z-index: 20; padding-top: 6px; }
@@ -2244,7 +2248,7 @@
 .adm-badges-wrap{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:4px}
 
 /* Upgraded Ranks UI */
-.rk-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.rk-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}.diag-card>*{min-width:0;max-width:100%}.diag-card .btn{height:auto;white-space:normal}
 .rk-tabs .pill{justify-content:center;text-align:center;font-size:12.5px;padding:7px 8px}
 .rk-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:6px 0 14px}
 .rk-pod{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:12px 8px;border-radius:14px;border:1.5px solid var(--flat-border);background:var(--flat-surface)}
