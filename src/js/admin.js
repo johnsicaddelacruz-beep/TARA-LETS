@@ -1433,10 +1433,31 @@ window.__TARA_ADMIN_LOADED = true;
       const prNotesSave = (o) => lsSet("let_pr_qnotes", o);
       window.prSaveNote = (qid, val) => { const o = prNotesGet(); if (val.trim()) o[qid] = val; else delete o[qid]; prNotesSave(o); };
       window.prSavePad = (val) => { PR.pad = val; };
-      const prOthers = (it) => it.ord.map((o, k) => o === it.q.a || !it.q.r?.[o] ? "" : `<p class="pr-why"><b>${"ABCD"[k]}. ${esc(it.q.o[o])}</b><br>${esc(it.q.r[o].replace(/^\s*(incorrect|wrong|mali)\s*[.:!-]\s*/i, ""))}</p>`).join("");
+      const prFeedback = (it) => {
+  const q = it.q;
+  const oi = PR.pick !== null ? it.ord[PR.pick] : -1;
+  const hasPick = oi >= 0;
+  const ok = !hasPick || oi === q.a;
+  const clean = (txt) => String(txt || "").replace(/^\s*(correct|incorrect|wrong|tama|mali|tumpak)\s*[.:!-]\s*/i, "").trim();
+  const whyOk = clean(q.r?.[q.a]);
+  const whyWrong = hasPick && !ok ? clean(q.r?.[oi]) : "";
+  const others = it.ord
+    .filter((i) => i !== q.a && !(!ok && i === oi))
+    .map((i) => ({ i, why: clean(q.r?.[i]) }))
+    .filter((x) => x.why);
+  const box = (cls, head, i, body = "") => `<div class="rat ${cls}"><b>${head}: ${"ABCD"[it.ord.indexOf(i)]}. ${esc(q.o[i])}</b>${body ? `<p>${esc(body)}</p>` : ""}</div>`;
+  const noteVal = prNotesGet()[q.id] || "";
+  return `<div class="fb ${ok ? "good" : "bad"}">
+    <div class="row-h"><h3 class="m0 ic-inline">${hasPick ? (ok ? ico("check", "sm") + " " + t("correct") : ico("x", "sm") + " " + t("incorrect")) : ico("check", "sm") + " " + t("correct_answer")}</h3></div>
+    ${hasPick && !ok ? box("bad", t("your_answer"), oi, whyWrong) : ""}
+    ${box("ok", t("correct_answer"), q.a, whyOk || t("no_rat"))}
+    ${others.length ? `<details class="why-not" data-why="${esc(q.id)}"${S.whyOpen[q.id] !== false ? " open" : ""}><summary>Why other options are incorrect (${others.length})</summary>${others.map((x) => `<div class="rat"><b>${esc(q.o[x.i])}</b><p>${esc(x.why)}</p></div>`).join("")}</details>` : ""}
+    ${q.mnemonic ? `<div class="kw"><b>Memory tip:</b> ${esc(q.mnemonic.text)}${q.mnemonic.expansion ? `<br>${esc(q.mnemonic.expansion)}` : ""}</div>` : ""}
+    ${q.kw ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(q.kw)}</div>` : ""}
+    <input type="text" value="${esc(noteVal)}" placeholder="Quick note or tag…" oninput="prSaveNote('${esc(q.id)}',this.value)">
+  </div>`;
+};
       const prEl = () => $("#present");
-      // keep the chosen admin tab in view after each redraw
-      new MutationObserver(() => { const on = document.querySelector(".ad-tabs .on, .ad-side-nav .on"); if (!on) return; const s = on.parentElement; if (s.scrollWidth > s.clientWidth) { const x = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; if (Math.abs(s.scrollLeft - x) > 4) s.scrollLeft = x; } }).observe(document.getElementById("app"), { childList: true });
       function closePresent() { TTS.stop(); clearInterval(PR.timer); const el = prEl(); if (!el) return; el.remove(); document.removeEventListener("keydown", prKey); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
       const prBtn = (v, label, cls = "", extra = "") => `<button type="button" class="pr-btn ${cls}" data-pr="${v}"${extra}>${label}</button>`;
       const prTopics = () => Bank.byCat(PR.cat);
@@ -1463,9 +1484,10 @@ window.__TARA_ADMIN_LOADED = true;
       const prClock = () => `${PR.mode === "mock" ? `${Math.floor(PR.left / 60)}:${String(PR.left % 60).padStart(2, "0")}` : `${PR.left}s`}`;
       const prScore = () => PR.items.filter((x, i) => PR.ans[i] !== undefined && x.ord[PR.ans[i]] === x.q.a).length;
       const prModeName = { practice: "Practice", drills: "Fast Drills", mock: "Mock Exam", tf: "True or False", mn: "Mnemonics", cards: "Flashcards" };
-      const prIsCards = () => PR.mode === "cards" || PR.mode === "mn";
+      const prIsCards = () => PR.mode === "cards";
+      const prIsMn = () => PR.mode === "mn";
       const prAdapt = (q) => PR.mode === "tf" ? (q.tf ? { ...q, id: q.id + "-tf", q: q.tf.s, o: ["True", "False"], a: q.tf.a ? 0 : 1, r: [q.tf.why, q.tf.why], fixed: true } : null)
-        : PR.mode === "mn" ? (q.mnemonic ? { ...q, id: q.id + "-mn", cardFront: q.mnemonic.title || q.q, cardBack: [q.mnemonic.text, q.mnemonic.expansion].filter(Boolean).join(": "), kw: q.mnemonic.cue || "" } : null) : q;
+        : PR.mode === "mn" ? (q.mnemonic ? { ...q, id: q.id + "-mn" } : null) : q;
       function prMetaHTML(q, curMarkedAns, badgeText, idx, total) {
         const tp = Bank.topic(q.f) || {};
         const catLbl = tp.group || Bank.catName(tp.cat || "") || "";
@@ -1549,7 +1571,7 @@ window.__TARA_ADMIN_LOADED = true;
                 <button type="button" class="pr-nav-btn pr-skip" data-pr="skip">Skip</button>
                 <button type="button" class="pr-nav-btn pr-next" data-pr="next">${PR.i === PR.items.length - 1 ? "Finish →" : "Next →"}</button>
               </div>
-              ${mock ? "" : `<button type="button" class="pr-nav-btn pr-reveal" data-pr="show">${PR_SVG.eye} ${cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Reveal Answer")}</button>`}
+              ${mock || prIsMn() ? "" : `<button type="button" class="pr-nav-btn pr-reveal" data-pr="show">${PR_SVG.eye} ${cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Reveal Answer")}</button>`}
             </nav>`;
 
         let stageHtml;
@@ -1566,24 +1588,35 @@ window.__TARA_ADMIN_LOADED = true;
             <div class="pr-stage-meta"><div class="pr-meta-left"><span class="pr-meta-cat">Item Grid</span><span class="pr-meta-sep">›</span><span class="pr-meta-sub">Tap any number to jump</span></div><div class="pr-meta-count"><em>Q${PR.i + 1}</em><span>${PR.i + 1} / ${PR.items.length}</span></div></div>
             <div class="pr-key">${PR.items.map((_, i) => prBtn("go:" + i, (PR.flag[i] ? `${PR_SVG.flag} ` : "") + (i + 1), PR.ans[i] === undefined ? "" : "on")).join("")}</div>
           </div>${navFooter}</section>`;
+        } else if (prIsMn()) {
+          const m = it.q.mnemonic || {};
+          const parts = (m.expansion || "").split(";").map((x) => x.trim()).filter(Boolean);
+          stageHtml = `<section class="pr-stage"><div class="pr-stage-content">
+            ${prMetaHTML(it.q, curMarkedAns, "Mnemonic " + (PR.i + 1), PR.i, PR.items.length)}
+            <div class="pr-mn-card">
+              ${m.title ? `<p class="pr-mn-title">${esc(m.title)}</p>` : ""}
+              <h1 class="pr-mn-word">${esc(m.text || it.q.q)}</h1>
+              ${parts.length ? `<ul class="pr-mn-list">${parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+              ${m.description ? `<p class="pr-mn-desc">${esc(m.description)}</p>` : ""}
+              ${m.cue ? `<div class="kw"><b>Cue:</b> ${esc(m.cue)}</div>` : ""}
+            </div>
+          </div>${navFooter}</section>`;
         } else if (cards) {
           const cardRat = (it.q.r?.[it.q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
           stageHtml = `<section class="pr-stage"><div class="pr-stage-content">
             <div class="pr-flip-wrap">
               <div class="pr-flipcard${PR.show ? " flipped" : ""}" data-pr="show" role="button" tabindex="0" aria-pressed="${PR.show}" aria-label="Flip flashcard">
                 <div class="pr-face front">
-                  ${prMetaHTML(it.q, curMarkedAns, "Card " + (PR.i + 1), PR.i, PR.items.length)}
                   <h1 class="pr-qhead">${esc(it.q.cardFront || it.q.q)}</h1>
-                  <span class="pr-flip-cue">Tap card or press Space to flip</span>
                 </div>
                 <div class="pr-face back">
-                  ${prMetaHTML(it.q, curMarkedAns, "Answer", PR.i, PR.items.length)}
-                  <h2 class="pr-qhead">${esc(it.q.cardBack || it.q.o[it.q.a])}</h2>
-                  ${cardRat ? `<p class="pr-why">${esc(cardRat)}</p>` : ""}${it.q.kw ? `<p class="pr-why"><small>${esc(it.q.kw)}</small></p>` : ""}
-                  <span class="pr-flip-cue">Tap card to flip back</span>
+                  <p class="fc-ans${String(it.q.o[it.q.a] || "").length > 60 ? " long" : ""}">${esc(it.q.o[it.q.a] || it.q.cardBack)}</p>
+                  ${cardRat ? `<div class="fc-rat-box">${esc(cardRat)}</div>` : ""}
+                  ${it.q.kw ? `<span class="fc-kw-chip">${esc(it.q.kw)}</span>` : ""}
                 </div>
               </div>
             </div>
+            <p class="fc-hint-outside">Tap card or press Space to flip</p>
           </div>${navFooter}</section>`;
         } else {
           const cleanRat = (it.q.r[it.q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
@@ -1599,7 +1632,7 @@ window.__TARA_ADMIN_LOADED = true;
               ].filter(Boolean).join(" ");
               return `<div class="${cls}"><button type="button" class="pr-opt-main" data-pr="p:${k}"><span class="pr-opt-ltr">${"ABCD"[k]}</span><span class="pr-opt-txt">${esc(it.q.o[o])}</span></button><button type="button" class="pr-opt-x" data-pr="x:${k}" title="${PR.x[k] ? "Restore option" : "Cross out option"}" aria-label="${PR.x[k] ? "Restore option" : "Cross out option"}">${PR.x[k] ? PR_SVG.undo : PR_SVG.x}</button></div>`;
             }).join("")}</div>
-            ${PR.show ? `<div class="pr-why-box"><div class="pr-why-head">${PR_SVG.check} <b>Correct Answer: ${"ABCD"[it.ord.indexOf(it.q.a)]}. ${esc(it.q.o[it.q.a])}</b></div>${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}${cleanRat ? `<p class="pr-why">${esc(cleanRat)}</p>` : ""}${prOthers(it)}</div>` : ""}
+            ${PR.show ? prFeedback(it) : ""}
           </div>${navFooter}</section>`;
         }
 

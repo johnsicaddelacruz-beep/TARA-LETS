@@ -849,6 +849,9 @@
       .pr-row .pr-opt.bad b { background: #ef4444; border-color: #ef4444; color: #fff; }
       .pr-xbtn { flex: none; min-width: 40px; padding: 0 10px; border-radius: 12px; }
       .pr-why-box { padding: 14px 18px; border-radius: 14px; background: rgba(34, 197, 94, 0.08); border: 1.5px solid #22c55e; display: grid; gap: 6px; }
+      #present .fb { margin: 0; }
+      #present .fb .rat, #present .fb .kw, #present .fb .why-not summary {
+        font-size: calc(clamp(13.5px, 1.4vw, 17px) * var(--pr-scale));}
       .pr-why-head { display: flex; align-items: center; gap: 8px; color: var(--ok); font-size: calc(clamp(15px, 1.7vw, 20px) * var(--pr-scale)); }
       .pr-why { font-size: calc(clamp(14px, 1.5vw, 18px) * var(--pr-scale)); color: var(--flat-muted); margin: 0; line-height: 1.48; }
 
@@ -3427,3 +3430,157 @@ dialog[open] { animation: dlgIn 220ms var(--ease-out); }
 .ad-stu-acts [data-act="adblock"] { grid-column: 1 / -1; order: 9; }
 
 .site-foot-ver { white-space: nowrap; }
+/* === Targeted UI Polish === */
+
+/* 1. Footer: clean 2-col desktop, stacked mobile */
+.site-foot-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 14px 24px !important;
+  align-items: start !important;
+  text-align: left !important;
+}
+.foot-links {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px 14px !important;
+  justify-content: flex-end !important;
+}
+.foot-links a,
+.foot-links button {
+  font-size: 12px !important;
+  color: var(--flat-muted) !important;
+  cursor: pointer;
+}
+.foot-links a:hover,
+.foot-links button:hover {
+  color: var(--flat-text) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .site-foot-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 10px !important;
+  }
+  .foot-links { justify-content: center !important; }
+  .site-foot-actions { justify-content: center !important; }
+}
+
+/* 2. Flashcards: outside hint + boxed rationale + keyword chip */
+.fc-hint-outside {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: var(--flat-muted);
+  text-align: center;
+}
+.flipcard .face.back,
+.pr-face.back {
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+}
+.fc-rat-box {
+  width: 100%;
+  max-width: 560px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--flat-border-strong);
+  background: var(--flat-surface);
+  color: var(--flat-text);
+  font-size: 13.5px;
+  line-height: 1.48;
+  text-align: left;
+  max-height: 130px;
+  overflow-y: auto;
+}
+.fc-kw-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--flat-border-strong);
+  background: var(--flat-surface-2);
+  color: var(--flat-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  max-width: 100%;
+}
+
+/* 3. Presentation Mode: Mnemonics card */
+.pr-mn-card {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  justify-items: center;
+  padding: 12px 6px;
+}
+.pr-mn-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--flat-muted);
+}
+.pr-mn-word {
+  margin: 0;
+  font-size: calc(clamp(28px, 4.5vw, 48px) * var(--pr-scale)) !important;
+  font-weight: 900 !important;
+  color: var(--flat-accent) !important;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+.pr-mn-list {
+  margin: 0;
+  padding-left: 20px;
+  text-align: left;
+  display: grid;
+  gap: 6px;
+  font-size: calc(clamp(15px, 1.7vw, 20px) * var(--pr-scale));
+  max-width: 64ch;
+}
+.pr-mn-desc {
+  margin: 0;
+  max-width: 64ch;
+  font-size: calc(clamp(14px, 1.5vw, 18px) * var(--pr-scale));
+  color: var(--flat-muted);
+  line-height: 1.5;
+}
+
+/* 4. Minimalist My Journey Dashboard */
+.j-page { display: grid; gap: 10px; }
+.j-page .jhero {
+  background: var(--flat-surface) !important;
+  color: var(--flat-text) !important;
+  border: 1.5px solid var(--flat-border-strong) !important;
+  padding: 16px !important;
+  gap: 12px !important;
+}
+.j-page .jhero h1 { color: var(--flat-text) !important; font-size: 20px !important; }
+.j-page .jhero p,
+.j-page .jhelp {
+  color: var(--flat-muted) !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.j-page .xp-bar { background: var(--flat-surface-2) !important; border: 1px solid var(--flat-border) !important; }
+.j-page .xp-top { color: var(--flat-text) !important; }
+.j-page .jweek div { color: var(--flat-muted) !important; }
+.j-page .jhero .btn:not(.primary):not(.accent) {
+  background: var(--flat-surface-2) !important;
+  color: var(--flat-text) !important;
+  border-color: var(--flat-border-strong) !important;
+}
+.j-page .stats4 > div,
+.j-page .jacc {
+  border-width: 1px !important;
+  border-color: var(--flat-border) !important;
+}
+.j-page .stats4 > div { padding: 12px 8px !important; }
+.j-page .jacc-sum { min-height: 46px !important; padding: 11px 14px !important; }
+
