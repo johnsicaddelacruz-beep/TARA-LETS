@@ -3435,7 +3435,7 @@ dialog[open] { animation: dlgIn 220ms var(--ease-out); }
 @media (max-width: 640px) { .site-foot-grid { flex-direction: column; text-align: center; gap: 12px; } }
 .fc-hint { text-align: center; font-size: 11.5px; opacity: .65; margin: 6px 0 0; }
 .flipcard .face.back, .pr-face.back { padding: 15px !important; justify-content: safe center; overflow: auto; gap: .5em; }
-.flipcard { min-height: min(56svh, 460px); }
+.flipcard { min-height: min(46svh, 390px); }
 .face.back .fc-ans, .face.back .pr-qhead { font-size: 1.6em !important; margin: 0; line-height: 1.2; }
 .face.back .fc-rat, .face.back .rat { font-size: 1em !important; line-height: 1.4; margin: 0; padding: .7em; border-radius: 12px; border: 1px solid var(--flat-border-strong); background: var(--flat-soft); }
 .face.back .fc-kw, .face.back .pr-why small { align-self: center; font-size: .72em !important; padding: .3em .9em; border-radius: 99px; border: 1px solid var(--flat-accent); }
@@ -3450,10 +3450,12 @@ dialog[open] { animation: dlgIn 220ms var(--ease-out); }
 .jacc-sum small, .jacc-sum p, .jacc-sum .chip { display: none; }
 .journey-grid { gap: 4px; }
 
-.flipcard { height: min(56svh, 460px); min-height: 300px; grid-template-rows: minmax(0, 1fr); }
+.flipcard { height: min(46svh, 390px); min-height: 260px; grid-template-rows: minmax(0, 1fr); }
 .flipcard .face { min-height: 0; height: 100%; box-sizing: border-box; overflow: auto; justify-content: safe center; }
-.face.back .fc-kw, .face.back .pr-why small { font-size: 12px !important; border-radius: 14px; }
-.face.back .fc-rat, .face.back .rat { font-size: min(1em, 20px) !important; }
+.flipcard .face.back, .pr-face.back { padding: 24px 28px !important; gap: 14px; font-size: clamp(16px, 1.9vw, 20px); }
+.face.back .fc-ans, .face.back .pr-qhead { font-size: clamp(32px, 5vw, 52px) !important; line-height: 1.15; }
+.face.back .fc-rat, .face.back .rat { font-size: clamp(15px, 1.7vw, 19px) !important; line-height: 1.5; width: 100%; max-width: 72ch; margin-inline: auto; }
+.face.back .fc-kw, .face.back .pr-why small { font-size: 13px !important; border-radius: 14px; }
 
 /* v1.0.98 */
 .jm { display: flex; flex-direction: column; gap: 20px; max-width: 560px; margin-inline: auto; }
