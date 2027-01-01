@@ -1724,6 +1724,31 @@ window.__TARA_ADMIN_LOADED = true;
           }
           const qs = (prIsCards() && !PR.shuffleOpts ? pool.slice() : shuffle(pool)).slice(0, needN);
           if (!qs.length) { toast("No questions match. Change the topic or reset Done."); return prDraw(); }
+          if (PR.mode === "mn") {
+            const title = PR.grps.length === 1 ? PR.grps[0] : PR.cat !== "*" ? Bank.catName(PR.cat) : "Live Mnemonics";
+            closePresent();
+            window.TARA_CLOSE_MN?.();
+            window.TARA_MN_DECK = {
+              title,
+              cards: qs.map(({ mnemonic: m }) => ({
+                sub: m.sub || "",
+                chapter: m.chapter || "",
+                title: m.title || "",
+                mnemonic: m.text || "",
+                expansion: m.expansion || "",
+                description: m.description || "",
+                cue: m.cue || "",
+              })),
+            };
+            const f = document.createElement("iframe");
+            f.id = "mnDeckFrame";
+            f.title = "Mnemonic cards";
+            f.allow = "fullscreen; clipboard-write";
+            f.src = "tools/mnemonic-maker.html";
+            document.body.appendChild(f);
+            document.body.style.overflow = "hidden";
+            return;
+          }
           PR.items = qs.map((q) => PR.mode === "tf" ? { q, ord: [0, 1] } : makeItem(q, PR.shuffleOpts)); PR.usedKeys = keys; PR.ans = {}; PR.flag = {}; PR.marks = {}; PR.brush = null; PR.paused = false; PR.left = 0; PR.lives = 5; PR.streak = 0; PR.crossMode = false; PR.showPad = false; PR.showCalc = false; PR.calc.min = false; PR.calc.max = false;
           if (PR.mode === "mock") { PR.left = Math.round(CFG.mock.minutes * 60 * qs.length / CFG.mock.items); prRun(); }
           prGo(0);
