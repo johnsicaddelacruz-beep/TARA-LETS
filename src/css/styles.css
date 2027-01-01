@@ -833,7 +833,7 @@
       .pr-qbadge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 99px; background: #0F1B3D; color: var(--flat-yellow); font-weight: 900; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; }
       :root[data-theme="dark"] .pr-qbadge { background: var(--flat-yellow); color: #101B3D; }
       .pr-qbadge.ok { background: var(--ok); color: #fff; }
-      .pr-body h1, .pr-qhead { font-size: calc(clamp(20px, 3vw, 36px) * var(--pr-scale)); line-height: 1.28; margin: 0; font-weight: 800; letter-spacing: -0.015em; text-align: center; align-items: center; display: inline-flex; gap: 8px; justify-content: center; }
+      .pr-body h1, .pr-qhead { font-size: calc(clamp(20px, 3vw, 36px) * var(--pr-scale)); line-height: 1.28; margin: 0; font-weight: 800; letter-spacing: -0.015em; text-align: left; }
       .pr-opts { display: grid; grid-template-columns: 1fr; gap: 10px; font-size: calc(clamp(15px, 1.9vw, 23px) * var(--pr-scale)); }
       @media (min-width: 820px) { .pr-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
       .pr-row { display: flex; gap: 6px; align-items: stretch; }
@@ -2188,8 +2188,10 @@ body.study-focus .site-foot { display: none; }
       /* Flashcard Stage Wrapper inside .pr-stage */
       .pr-flip-wrap { perspective: 1400px; width: 100%; margin: 0 auto; }
       .pr-flipcard { min-height: clamp(240px, 40svh, 360px); }
-      .pr-face { border: 1.5px solid var(--flat-border-strong); border-top: 4px solid var(--flat-accent); border-radius: 16px; }
-      .pr-face.back { border-top-color: var(--ok); }
+      .pr-face { border: 1.5px solid var(--flat-border-strong); border-radius: 16px; justify-content: center; align-items: center; }
+      .pr-face.back { border-color: color-mix(in srgb, var(--ok) 55%, var(--flat-border-strong)); }
+      .pr-flip-wrap { max-width: 100%; }
+      .pr-face.front .pr-qhead { text-align: center; justify-content: center; width: 100%; }
 
       /* Setup Buttons / Note Box */
       .pr-btn {
@@ -3592,4 +3594,21 @@ dialog[open] { animation: dlgIn 220ms var(--ease-out); }
     display: grid;
   }
 }
+/* Live Class Presentation: 2x2 auto-wrapping rationalization cards */
+#present .pr-rat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  align-items: stretch;
+  margin: 8px 0;
+}
+#present .pr-rat-grid > .rat {
+  margin: 0;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+#present .why-not .pr-rat-grid {
+  margin-top: 4px;
+}
+
 

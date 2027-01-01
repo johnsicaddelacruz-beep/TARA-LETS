@@ -1449,9 +1449,11 @@ window.__TARA_ADMIN_LOADED = true;
   const noteVal = prNotesGet()[q.id] || "";
   return `<div class="fb ${ok ? "good" : "bad"}">
     <div class="row-h"><h3 class="m0 ic-inline">${hasPick ? (ok ? ico("check", "sm") + " " + t("correct") : ico("x", "sm") + " " + t("incorrect")) : ico("check", "sm") + " " + t("correct_answer")}</h3></div>
-    ${hasPick && !ok ? box("bad", t("your_answer"), oi, whyWrong) : ""}
-    ${box("ok", t("correct_answer"), q.a, whyOk || t("no_rat"))}
-    ${others.length ? `<details class="why-not" data-why="${esc(q.id)}"${S.whyOpen[q.id] !== false ? " open" : ""}><summary>Why other options are incorrect (${others.length})</summary>${others.map((x) => `<div class="rat"><b>${esc(q.o[x.i])}</b><p>${esc(x.why)}</p></div>`).join("")}</details>` : ""}
+    <div class="pr-rat-grid">
+      ${hasPick && !ok ? box("bad", t("your_answer"), oi, whyWrong) : ""}
+      ${box("ok", t("correct_answer"), q.a, whyOk || t("no_rat"))}
+    </div>
+    ${others.length ? `<details class="why-not" data-why="${esc(q.id)}"${S.whyOpen[q.id] !== false ? " open" : ""}><summary>Why other options are incorrect (${others.length})</summary><div class="pr-rat-grid">${others.map((x) => `<div class="rat"><b>${esc(q.o[x.i])}</b><p>${esc(x.why)}</p></div>`).join("")}</div></details>` : ""}
     ${q.mnemonic ? `<div class="kw"><b>Memory tip:</b> ${esc(q.mnemonic.text)}${q.mnemonic.expansion ? `<br>${esc(q.mnemonic.expansion)}` : ""}</div>` : ""}
     ${q.kw ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(q.kw)}</div>` : ""}
     <input type="text" value="${esc(noteVal)}" placeholder="Quick note or tag…" oninput="prSaveNote('${esc(q.id)}',this.value)">
@@ -1604,6 +1606,7 @@ window.__TARA_ADMIN_LOADED = true;
         } else if (cards) {
           const cardRat = (it.q.r?.[it.q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
           stageHtml = `<section class="pr-stage"><div class="pr-stage-content">
+            ${qMeta(it.q)}
             <div class="pr-flip-wrap">
               <div class="pr-flipcard${PR.show ? " flipped" : ""}" data-pr="show" role="button" tabindex="0" aria-pressed="${PR.show}" aria-label="Flip flashcard">
                 <div class="pr-face front">
