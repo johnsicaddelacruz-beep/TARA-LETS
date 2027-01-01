@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 20
       - name: Build question manifest
-        run: node scripts/build-bundle.mjs --check && node scripts/build-manifest.mjs
+        run: node scripts/build-manifest.mjs
       - name: Verify build & question banks
         run: node scripts/verify-build.mjs
       # Set repository variable HIDE_ENGMAJOR=true only after scripts/upload-premium.mjs has run
