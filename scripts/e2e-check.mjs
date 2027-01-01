@@ -3,7 +3,7 @@
  * TARA-LETS! Playwright E2E & Mobile Overflow QA Check
  * Usage:
  *   npx -y playwright@latest install chromium
- *   node tools/e2e-check.mjs
+ *   node scripts/e2e-check.mjs
  */
 import http from "node:http";
 import fs from "node:fs";

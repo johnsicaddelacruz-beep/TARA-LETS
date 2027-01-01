@@ -5,16 +5,16 @@
  *
  * Usage:
  *   export FIRECRAWL_API_KEY="fc-..."
- *   node tools/research-tos.mjs scrape "https://www.prc.gov.ph/..."
+ *   node scripts/research-tos.mjs scrape "https://www.prc.gov.ph/..."
  *
  *   export PERPLEXITY_API_KEY="pplx-..."
- *   node tools/research-tos.mjs verify "Under RA 10533, what is spiral progression?"
+ *   node scripts/research-tos.mjs verify "Under RA 10533, what is spiral progression?"
  */
 const [cmd, ...rest] = process.argv.slice(2);
 const arg = rest.join(" ").trim();
 
 if (!cmd || !arg) {
-  console.log("Usage:\n  node tools/research-tos.mjs scrape <url>\n  node tools/research-tos.mjs verify \"<question or topic>\"");
+  console.log("Usage:\n  node scripts/research-tos.mjs scrape <url>\n  node scripts/research-tos.mjs verify \"<question or topic>\"");
   process.exit(0);
 }
 

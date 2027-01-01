@@ -23,13 +23,23 @@ jobs:
         with:
           node-version: 20
       - name: Build question manifest
-        run: node tools/build-manifest.mjs
+        run: node scripts/build-manifest.mjs
       - name: Verify build & question banks
-        run: node tools/verify-build.mjs
+        run: node scripts/verify-build.mjs
+      # Set repository variable HIDE_ENGMAJOR=true only after scripts/upload-premium.mjs has run
+      - name: Keep paid EngMajor banks off the public site
+        if: vars.HIDE_ENGMAJOR == 'true'
+        run: find data/EngMajor -name '*.tsv' ! -path 'data/EngMajor/1-High-Yield-Set-EngMajor/Curriculum-Materials-and-EdTech.tsv' -delete
+
+      - name: Assemble public site (scripts, docs and rules stay out)
+        run: |
+          mkdir _site
+          cp -r index.html 404.html promo.html sw.js manifest.webmanifest robots.txt sitemap.xml llms.txt llms-full.txt src data assets icons tools _site/
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
   deploy:
     needs: build

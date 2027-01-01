@@ -1433,6 +1433,7 @@ window.__TARA_ADMIN_LOADED = true;
       const prNotesSave = (o) => lsSet("let_pr_qnotes", o);
       window.prSaveNote = (qid, val) => { const o = prNotesGet(); if (val.trim()) o[qid] = val; else delete o[qid]; prNotesSave(o); };
       window.prSavePad = (val) => { PR.pad = val; };
+      const prOthers = (it) => it.ord.map((o, k) => o === it.q.a || !it.q.r?.[o] ? "" : `<p class="pr-why"><b>${"ABCD"[k]}. ${esc(it.q.o[o])}</b><br>${esc(it.q.r[o].replace(/^\s*(incorrect|wrong|mali)\s*[.:!-]\s*/i, ""))}</p>`).join("");
       const prEl = () => $("#present");
       function closePresent() { TTS.stop(); clearInterval(PR.timer); const el = prEl(); if (!el) return; el.remove(); document.removeEventListener("keydown", prKey); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
       const prBtn = (v, label, cls = "", extra = "") => `<button type="button" class="pr-btn ${cls}" data-pr="${v}"${extra}>${label}</button>`;
@@ -1577,7 +1578,7 @@ window.__TARA_ADMIN_LOADED = true;
                   ${prMetaHTML(it.q, curMarkedAns, "Answer", PR.i, PR.items.length)}
                   <h2 class="pr-qhead">${esc(it.q.cardBack || it.q.o[it.q.a])}</h2>
                   ${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}
-                  ${cardRat ? `<p class="pr-why">${esc(cardRat)}</p>` : ""}
+                  ${cardRat ? `<p class="pr-why">${esc(cardRat)}</p>` : ""}${prOthers(it)}
                   <span class="pr-flip-cue">Tap card to flip back</span>
                 </div>
               </div>
@@ -1597,7 +1598,7 @@ window.__TARA_ADMIN_LOADED = true;
               ].filter(Boolean).join(" ");
               return `<div class="${cls}"><button type="button" class="pr-opt-main" data-pr="p:${k}"><span class="pr-opt-ltr">${"ABCD"[k]}</span><span class="pr-opt-txt">${esc(it.q.o[o])}</span></button><button type="button" class="pr-opt-x" data-pr="x:${k}" title="${PR.x[k] ? "Restore option" : "Cross out option"}" aria-label="${PR.x[k] ? "Restore option" : "Cross out option"}">${PR.x[k] ? PR_SVG.undo : PR_SVG.x}</button></div>`;
             }).join("")}</div>
-            ${PR.show ? `<div class="pr-why-box"><div class="pr-why-head">${PR_SVG.check} <b>Correct Answer: ${"ABCD"[it.ord.indexOf(it.q.a)]}. ${esc(it.q.o[it.q.a])}</b></div>${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}${cleanRat ? `<p class="pr-why">${esc(cleanRat)}</p>` : ""}</div>` : ""}
+            ${PR.show ? `<div class="pr-why-box"><div class="pr-why-head">${PR_SVG.check} <b>Correct Answer: ${"ABCD"[it.ord.indexOf(it.q.a)]}. ${esc(it.q.o[it.q.a])}</b></div>${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}${cleanRat ? `<p class="pr-why">${esc(cleanRat)}</p>` : ""}${prOthers(it)}</div>` : ""}
           </div>${navFooter}</section>`;
         }
 

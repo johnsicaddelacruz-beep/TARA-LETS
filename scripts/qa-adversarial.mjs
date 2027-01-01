@@ -10,9 +10,9 @@ function assert(name, cond, detail = "") {
   console.log(`${cond ? "PASS" : "FAIL"}: ${name}${!cond && detail ? " (" + detail + ")" : ""}`);
 }
 
-const appJs = read("app.js");
-const adminJs = read("admin.js");
-const stylesCss = read("styles.css");
+const appJs = read("src/js/app.js");
+const adminJs = read("src/js/admin.js");
+const stylesCss = read("src/css/styles.css");
 const promoHtml = fs.existsSync(path.join(root, "promo.html")) ? read("promo.html") : "";
 const swJs = read("sw.js");
 const indexHtml = read("index.html");
@@ -50,7 +50,7 @@ assert("No box-shadow values in :root or v1.0.80 CSS block",
 
 // 8. admin.js precached in sw.js and lazy-loaded in index.html
 assert("admin.js precached in sw.js SHELL",
-  /['"]\.?\/?admin\.js['"]/.test(swJs));
+  swJs.includes("'src/js/admin.js'"));
 assert("admin.js NOT eagerly loaded in index.html",
   !/<script[^>]+src=["'][^"']*admin\.js["']/i.test(indexHtml));
 

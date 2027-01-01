@@ -41,7 +41,7 @@ These values identify your project; they are not passwords. Security comes from 
 ## 5. Add the security rules
 
 1. In Firestore open the **Rules** tab.
-2. Replace everything with the contents of `firestore.rules` from this repository.
+2. Replace everything with the contents of `firebase/firestore.rules` from this repository.
 3. Click **Publish**.
 
 What the rules do: each student can read and write only their own progress; only admins can read student summaries and change app settings.

@@ -1,8 +1,8 @@
 /* TARA-LETS! service worker: offline app + cached question files.
    Raise VERSION whenever you change index.html so phones load the new version. */
-const VERSION = 'tara-1.0.87';
+const VERSION = 'tara-1.0.94';
 const DATA = 'tara-data';
-const SHELL = ['./', 'index.html', 'promo.html', 'styles.css', 'app.js', 'admin.js', 'tools/mnemonic-maker.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
+const SHELL = ['./', 'index.html', 'promo.html', 'src/css/styles.css', 'src/js/app.js', 'src/js/admin.js', 'tools/mnemonic-maker.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== DATA).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const save = async (name, req) => { const res = await fetch(req); if (res.ok) { const c = await caches.open(name); if (name === DATA) await c.delete(req, { ignoreSearch: true }); await c.put(req, res.clone()); } return res; };

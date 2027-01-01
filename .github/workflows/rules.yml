@@ -1,0 +1,20 @@
+name: Publish Firestore rules
+# Needs repository variable DEPLOY_RULES=true and secret FIREBASE_SERVICE_ACCOUNT (the key JSON)
+on:
+  push:
+    branches: [main]
+    paths: [firebase/firestore.rules, firebase.json]
+  workflow_dispatch:
+jobs:
+  rules:
+    if: vars.DEPLOY_RULES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$KEY" > "$RUNNER_TEMP/key.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/key.json" npx -y firebase-tools@14 deploy --only firestore:rules --project tara-lets-e6887

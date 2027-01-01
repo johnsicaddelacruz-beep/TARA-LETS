@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * TARA-LETS! Zero-Dependency TSV Question Bank Auditor (tools/audit-banks.mjs)
+ * TARA-LETS! Zero-Dependency TSV Question Bank Auditor (scripts/audit-banks.mjs)
  * Scans all TSV files in data/ for:
  *  - Malformed rows / missing options / invalid answer keys
  *  - Missing rationales
@@ -8,7 +8,7 @@
  *  - Answer-in-question text leaks (also masked at runtime by maskAnswerLeak)
  *  - Answer-key distribution balance (A/B/C/D)
  *
- * Usage: node tools/audit-banks.mjs
+ * Usage: node scripts/audit-banks.mjs
  */
 import fs from "node:fs";
 import path from "node:path";

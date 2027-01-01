@@ -72,7 +72,7 @@ TARA-LETS/
 ├── sw.js                       # Service Worker (offline shell & question bank caching)
 ├── DESIGN.md                   # Design system tokens, typography & UI craft rules
 ├── manifest.webmanifest        # PWA install manifest
-├── firestore.rules             # Firebase Firestore security rules
+├── firebase/firestore.rules             # Firebase Firestore security rules
 ├── README.md                   # Platform overview, sponsorship brief & technical guide
 ├── FIREBASE_SETUP.md           # Optional Firebase Auth & Firestore setup guide
 ├── STUDENT-GUIDE.md            # Quick guide for LET reviewees
@@ -98,11 +98,11 @@ Open `http://localhost:8000` in your browser. *(Opening `index.html` directly vi
 
 ### Deploy on GitHub Pages
 1. Push the repository to GitHub (`main` branch).
-2. Go to **Settings → Pages → Source → GitHub Actions** (or **Deploy from a branch** after running `node tools/build-manifest.mjs`).
+2. Go to **Settings → Pages → Source → GitHub Actions** (or **Deploy from a branch** after running `node scripts/build-manifest.mjs`).
 3. Whenever you update `index.html`, bump `VERSION` in `sw.js` (e.g., `tara-1.0.48`) so installed mobile PWAs automatically pull the latest release.
 
 ### Adding Question Banks (`.tsv`)
-Place UTF-8 `.tsv` files inside `data/<Category>/<Topic>/` using `data/template.tsv` as a reference. Required columns: `Question`, `Option A`–`Option D`, `Correct Answer` (`A`–`D`), plus recommended `Cognitive Level` (`LOTS`/`HOTS`), `Keyword`, and `Rationale: Option A`–`D`. See [TSV-GUIDE.md](TSV-GUIDE.md) for full specs and [FIREBASE_SETUP.md](FIREBASE_SETUP.md) for optional cloud sync & Admin setup.
+Place UTF-8 `.tsv` files inside `data/<Category>/<Topic>/` using `data/template.tsv` as a reference. Required columns: `Question`, `Option A`–`Option D`, `Correct Answer` (`A`–`D`), plus recommended `Cognitive Level` (`LOTS`/`HOTS`), `Keyword`, and `Rationale: Option A`–`D`. See [TSV-GUIDE.md](docs/TSV-GUIDE.md) for full specs and [FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md) for optional cloud sync & Admin setup.
 
 ---
 

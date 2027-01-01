@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds data/manifest.json from every data/*.tsv file and checks each one.
-// Run locally:  node tools/build-manifest.mjs     (the GitHub Action runs it on every push)
+// Run locally:  node scripts/build-manifest.mjs     (the GitHub Action runs it on every push)
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';

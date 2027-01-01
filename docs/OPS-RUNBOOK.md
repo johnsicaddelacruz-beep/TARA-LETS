@@ -9,14 +9,14 @@ Zero-cost, static-first PWA operations guide for `tara-lets.online`.
 
 ## 2. Backup and Restore Procedure
 ### Backup
-1. Confirm `node tools/verify-build.mjs` passes with zero errors.
+1. Confirm `node scripts/verify-build.mjs` passes with zero errors.
 2. Archive the working tree without `.git`, `node_modules`, or temp zips into `TARA-LETS-final.zip`.
 3. Upload the archive to Google Drive (`TARA-LETS-final.zip`, file ID `1YX0cdZqPjkF0c084Vo_HRRJ5a0l4XZaf`).
 4. Export Firestore collections (`accessRequests`, `userAccess`, `payments`, `errors`) from the Firebase Console on a monthly schedule or before schema changes.
 
 ### Restore Verification
 1. Unzip the backup archive into a clean temporary directory.
-2. Run `node tools/verify-build.mjs` and `node tools/qa-adversarial.mjs` inside the extracted folder.
+2. Run `node scripts/verify-build.mjs` and `node scripts/qa-adversarial.mjs` inside the extracted folder.
 3. Serve the folder locally and confirm `#/home`, `#/practice`, `#/true-or-false`, `#/mnemonics`, and `#/does-not-exist` load with zero console errors.
 
 ## 3. Uptime Monitoring and Error Triage
@@ -34,11 +34,11 @@ Zero-cost, static-first PWA operations guide for `tara-lets.online`.
 ## 5. Kill Switch (Instant Rollback to `21d290a`)
 To restore the exact file tree of `21d290ac83b4928d7f8e3d84fa961ff7aaffd2e9` without rewriting history:
 ```bash
-bash tools/kill-switch.sh
+bash scripts/kill-switch.sh
 git push origin main
 ```
 Or pass `--push` to create and push the rollback commit in one step:
 ```bash
-bash tools/kill-switch.sh --push
+bash scripts/kill-switch.sh --push
 ```
 

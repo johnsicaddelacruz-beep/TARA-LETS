@@ -1,0 +1,189 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    // each student's full progress: only that student can read or write it
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['blob','rev','upd'])
+        && request.resource.data.blob is string && request.resource.data.blob.size() <= 1000000
+        && request.resource.data.rev is number && request.resource.data.upd is number;
+    }
+    // small summary used by the admin dashboard
+    match /stats/{uid} {
+      allow delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().size() <= 40
+        && request.resource.data.get('name', '').size() <= 100
+        && request.resource.data.get('email', '').size() <= 120
+        && request.resource.data.get('mocks', []).size() <= 10
+        && request.resource.data.get('miss', {}).size() <= 2000
+        && request.resource.data.get('top', {}).size() <= 1000;
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    // per-student access grants (students read own, admins grant/revoke)
+    match /userAccess/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+    match /accessRequests/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin() || (
+        signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.ref is string
+        && request.resource.data.ref.size() > 0
+        && request.resource.data.ref.size() <= 80
+        && request.resource.data.method is string
+        && request.resource.data.method.size() <= 40
+      );
+    }
+    match /reports/{id} {
+      allow read, update, delete: if isAdmin();
+      // 50 slots per student, so one account cannot flood the queue
+      allow create: if signedIn()
+        && id.matches(request.auth.uid + '_([0-9]|[1-4][0-9])')
+        && request.resource.data.keys().hasOnly(['qid','type','note','uid','email','at','status'])
+        && request.resource.data.status == 'open'
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && request.resource.data.at is number
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.qid is string
+        && request.resource.data.qid.size() <= 120
+        && request.resource.data.type is string
+        && request.resource.data.type.size() <= 80
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500));
+    }
+    match /chat/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/chatMeta/$(request.auth.uid)).data.at == request.time
+        && getAfter(/databases/$(database)/documents/chatMeta/$(request.auth.uid)).data.last == id
+        && !exists(/databases/$(database)/documents/muted/$(request.auth.uid))
+        && request.resource.data.text is string && request.resource.data.text.size() <= 280
+        && request.resource.data.keys().hasOnly(['uid','name','photo','text','channel','at','atMs','expiresAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 1000
+        && (request.resource.data.photo == '' || request.resource.data.photo.matches('https://.*'))
+        && request.resource.data.channel in ['General','GenEd','ProfEd','EngMajor']
+        && request.resource.data.at == request.time
+        && request.resource.data.expiresAt is timestamp;
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    // one counter per student: 3 second gap and a daily limit, reset at midnight Philippine time
+    function phDay() {
+      let t = request.time + duration.value(8, 'h');
+      return t.year() * 10000 + t.month() * 100 + t.day();
+    }
+    function chatLimit() {
+      return exists(/databases/$(database)/documents/config/app)
+        ? get(/databases/$(database)/documents/config/app).data.get('chatDailyLimit', 15) : 15;
+    }
+    match /chatMeta/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at','day','count','last'])
+        && request.resource.data.at == request.time
+        && request.resource.data.day == phDay()
+        && request.resource.data.count == 1;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at','day','count','last'])
+        && request.resource.data.at == request.time
+        && request.resource.data.day == phDay()
+        && request.time > resource.data.at + duration.value(3, 's')
+        && request.resource.data.count == (resource.data.day == phDay() ? resource.data.count + 1 : 1)
+        && request.resource.data.count <= chatLimit();
+    }
+    match /payments/{uid} {
+      allow read, write: if isAdmin();
+    }
+    match /muted/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+    match /announcements/{id} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+    }
+    // Scores are computed on the student's device, so these rules limit fakes but cannot prove a score
+    function validScore() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name','photo','xp','a','c','streak','acc','mocks','power','at'])
+        && d.at == request.time
+        && d.name is string && d.name.size() <= 40
+        && d.photo is string && d.photo.size() <= 300
+        && d.xp is int && d.a is int && d.c is int && d.mocks is int && d.streak is int
+        && d.c >= 0 && d.c <= d.a && d.a <= 500000
+        && d.streak >= 0 && d.streak <= 3650
+        && d.mocks >= 0 && d.mocks <= d.a
+        && d.xp >= d.c * 10 && d.xp <= d.c * 10 + d.a * 5 + d.mocks * 50 + 5000;
+    }
+    // new answers allowed since the last save: 200, plus one for every 2 seconds
+    function allowedGain() {
+      return 200 + (request.time.toMillis() - resource.data.at.toMillis()) / 2000;
+    }
+    match /leaderboard/{uid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid && validScore()
+        && request.resource.data.a <= 3000;
+      allow update: if signedIn() && request.auth.uid == uid && validScore()
+        && (!('at' in resource.data) || (
+          request.resource.data.a - resource.data.a <= allowedGain()
+          && request.resource.data.c - resource.data.c <= allowedGain()));
+    }
+    // 2-10 player group study challenges (1 lightweight doc per room, expires after 24h)
+    match /challenges/{code} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if signedIn()
+        && code.size() >= 4 && code.size() <= 12
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.maxPlayers is number
+        && request.resource.data.maxPlayers >= 2
+        && request.resource.data.maxPlayers <= 10;
+      allow update: if isAdmin() || (signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
+        && request.resource.data.players.diff(resource.data.get('players', {})).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.players.size() <= resource.data.maxPlayers);
+      allow delete: if isAdmin() || (signedIn() && resource.data.hostUid == request.auth.uid);
+    }
+    match /premium/{id} {
+      allow read: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/userAccess/$(request.auth.uid)).data.engMajorUnlocked == true);
+      allow write: if isAdmin();
+    }
+    // app-wide settings & admin-awarded badges (config/badges): everyone can read, only admins can change
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // admin-blocked users (student reads own to enforce lockout, admin reads/writes all)
+    match /blocked/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+    // client error log (signed-in users can report errors, admin-only read/delete)
+    match /errors/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if signedIn()
+        && id.matches(request.auth.uid + '_([0-9]|1[0-9])')
+        && request.resource.data.keys().hasOnly(['uid','name','email','msg','route','at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.msg is string
+        && request.resource.data.msg.size() <= 350;
+    }
+    // admin audit log (strictly admin-only)
+    match /adminLogs/{id} {
+      allow read, write: if isAdmin();
+    }
+    // admin list: you create these documents by hand in the Firebase console
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

@@ -872,7 +872,7 @@
           if (this._errCount >= 3 || !this.uid || !this.fb) return;
           this._errCount++;
           const text = String(msg || "Unknown error").slice(0, 300);
-          this.fb.F.addDoc(this.fb.F.collection(this.fb.db, "errors"), {
+          this.fb.F.setDoc(this.fb.F.doc(this.fb.db, "errors", `${this.uid}_${Math.floor(Math.random() * 20)}`), {
             uid: this.uid,
             name: (this.user?.name || "").slice(0, 40),
             email: (this.user?.email || "").slice(0, 80),
@@ -901,6 +901,7 @@
                 photo: (this.user?.photo || "").slice(0, 300),
                 xp: sd.xp, a: sd.a, c: sd.c, streak: sd.streak, acc: accN, mocks: mocksN,
                 power: calcPower({ a: sd.a, c: sd.c, streak: sd.streak, mocks: mocksN }),
+                at: F.serverTimestamp(),
               }).catch(() => {});
             }
             Store.d = d; Store.persist(); this.seenRev = d.rev; this.last = Date.now(); this._pending = false; this.setStatus("ok");
@@ -958,7 +959,7 @@
       const X2 = { x: 0, dx: 0, timer: 0, end: 0 };
       let qTimer = null, clockTimer = null, deferredInstall = null;
 
-      const toast = (m) => { announce(m); const el = document.createElement("div"); el.className = "toast"; el.textContent = m; document.body.appendChild(el); setTimeout(() => el.remove(), 3000); };
+      const toast = (m) => { announce(m); const el = document.createElement("div"); el.className = "toast"; el.textContent = m; (document.querySelector("dialog[open]") || document.fullscreenElement || document.body).appendChild(el); setTimeout(() => el.remove(), 3000); };
       const savePrefs = () => lsSet("let_prefs", S.setup);
       const ROUTE_SLUG = {
         home: "home",
@@ -985,7 +986,7 @@
         if (curRoute() === key) route();
         else location.hash = routeHash(key);
       };
-      const rerender = () => { const y = window.scrollY; view(); window.scrollTo(0, y); };
+      const rerender = () => { const y = window.scrollY; view(); window.scrollTo({ top: y, behavior: "instant" }); };
       const sel = (v, x) => (String(v) === String(x) ? " selected" : "");
       const skelHTML = (msg) => `<div class="skel" aria-busy="true"><p id="loadmsg" role="status">${msg}</p><i class="sk-h"></i><i class="sk-q"></i><i></i><i></i><i></i><i></i></div>`;
       const loading = (msg) => { $("#app").innerHTML = skelHTML(esc(msg || t("loading"))); };
@@ -1364,6 +1365,7 @@
                     ${picked !== q.a ? `<span class="qotd-fb-ans">Answer: <b>${letter(q.a)}. ${esc(q.o[q.a])}</b></span>` : ""}
                   </div>
                   <p class="qotd-fb-rat">${esc((q.r?.[q.a] || t("no_rat")).replace(/^correct[.:]\s*/i, ""))}</p>
+                  ${q.o.map((o, i) => i === q.a || !q.r?.[i] ? "" : `<p class="qotd-fb-rat"><b>${letter(i)}. ${esc(o)}</b><br>${esc(q.r[i].replace(/^(incorrect|wrong|mali)[.:]\s*/i, ""))}</p>`).join("")}
                   ${q.kw ? `<div class="qotd-fb-kw"><span>Keyword</span><b>${esc(q.kw)}</b></div>` : ""}
                   <button type="button" class="btn sm qotd-share-btn" data-act="streakcard">${ico("share", "sm")} Share Daily Streak Card</button>
                 </div>` : ""}
@@ -2188,7 +2190,7 @@
           ${C.flip ? `<div class="row three"><button class="btn bad" data-act="cmark" data-v="again">${ico("refresh", "sm")} ${t("again")}</button><button class="btn" data-act="cmark" data-v="hard">${t("hard")}</button><button class="btn good" data-act="cmark" data-v="1">${ico("check", "sm")} ${t("got_it")}</button></div>` : `<button class="btn primary big" data-act="flip">${t("flip")}</button>`}
           ${navbar({ back: "cback", skip: "cskip", flag: "cflag", noBack: !C.i, flagged: C.flags[q.id] })}`;
       };
-      A.flip = () => { if (S.cards) { S.cards.flip = !S.cards.flip; rerender(); } };
+      A.flip = () => { if (!S.cards) return; S.cards.flip = !S.cards.flip; rerender(); const fc = $("#app .flipcard"); if (fc) { fc.classList.toggle("flipped", !S.cards.flip); void fc.offsetWidth; fc.classList.toggle("flipped", S.cards.flip); } };
       A.cback = () => { if (S.cards.i > 0) { S.cards.i--; S.cards.flip = false; view(); } };
       A.cskip = () => { S.cards.i++; S.cards.flip = false; view(); };
       A.cflag = () => { const id = S.cards.qs[S.cards.i].id; if (S.cards.flags[id]) delete S.cards.flags[id]; else S.cards.flags[id] = 1; rerender(); };
@@ -2912,7 +2914,8 @@
       };
       A.engpreview = async () => {
         closeModal();
-        const engTopics = Bank.byCat("EngMajor");
+        const allEng = Bank.byCat("EngMajor"), sample = allEng.filter((x) => x.file === "EngMajor/1-High-Yield-Set-EngMajor/Curriculum-Materials-and-EdTech.tsv");
+        const engTopics = canEngMajor() || !sample.length ? allEng : sample;
         if (!engTopics.length) return toast("English Majorship sample not available right now.");
         loading("Loading 10-item English Majorship preview…");
         try {
@@ -3181,8 +3184,13 @@
       A.submitreport = async (form) => {
         const fb = Cloud.fb || (await Cloud.init());
         if (!fb) return toast("Reporting needs internet.");
+        if (!Cloud.uid) return toast("Please sign in to send a report.");
         try {
-          await fb.F.addDoc(fb.F.collection(fb.db, "reports"), { qid: form.dataset.id, type: $("#repType").value, note: $("#repNote").value.trim(), uid: Cloud.uid || "guest", email: Cloud.user?.email || "", at: Date.now(), status: "open" });
+          const report = { qid: form.dataset.id, type: $("#repType").value, note: $("#repNote").value.trim(), uid: Cloud.uid || "guest", email: Cloud.user?.email || "", at: Date.now(), status: "open" };
+          // a taken slot is refused by the rules, so try a few
+          for (let n = 0; ; n++) {
+            try { await fb.F.setDoc(fb.F.doc(fb.db, "reports", `${Cloud.uid}_${Math.floor(Math.random() * 50)}`), report); break; } catch (e) { if (n >= 7) throw e; }
+          }
           closeModal(); toast("Report submitted. Thank you!");
         } catch (e) { toast("Could not submit report: " + (e.code || e.message)); }
       };
@@ -3493,9 +3501,13 @@
         try {
           const { F, db } = Cloud.fb;
           const now = Date.now();
-          await F.addDoc(F.collection(db, "chat"), {
+          const meta = F.doc(db, "chatMeta", Cloud.uid), prev = (await F.getDoc(meta)).data();
+          const ph = new Date(now + 288e5), day = ph.getUTCFullYear() * 10000 + (ph.getUTCMonth() + 1) * 100 + ph.getUTCDate();
+          const msg = F.doc(F.collection(db, "chat")), batch = F.writeBatch(db);
+          batch.set(meta, { at: F.serverTimestamp(), day, count: prev?.day === day ? prev.count + 1 : 1, last: msg.id });
+          batch.set(msg, {
             uid: Cloud.uid,
-            name: Cloud.user?.name || "Reviewer",
+            name: (Cloud.user?.name || "Reviewer").slice(0, 80),
             photo: Cloud.user?.photo || "",
             text,
             channel: CHAT.ch,
@@ -3503,12 +3515,13 @@
             atMs: now,
             expiresAt: F.Timestamp.fromMillis(now + CFG.chatTtlMs),
           });
+          await batch.commit();
           incChatSent();
           updateChatDOM();
         } catch (_) {
           inp.value = text;
           const m = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "muted", Cloud.uid)).catch(() => null);
-          toast(m?.exists() ? "An admin has muted you in chat." : "Could not send message. Check your connection and try again.");
+          toast(m?.exists() ? "An admin has muted you in chat." : "Could not send. You may have reached today’s limit, or your connection dropped.");
         } finally {
           CHAT._sending = false;
           if (btn) btn.disabled = chatLeftToday() <= 0;
@@ -3543,7 +3556,7 @@
         if (__adminPromise) return __adminPromise;
         __adminPromise = new Promise((resolve, reject) => {
           const s = document.createElement("script");
-          s.src = "admin.js";
+          s.src = "src/js/admin.js";
           s.onload = () => resolve();
           s.onerror = () => { __adminPromise = null; s.remove(); reject(new Error("Could not load admin.js")); };
           document.head.appendChild(s);
@@ -3992,7 +4005,7 @@
         document.documentElement.classList.toggle("dys", !!lsGet("let_dys", false));
         VIEWS.notfound = VIEWS.notfound || (() => `<section class="card center" style="padding:36px 20px;max-width:520px;margin:24px auto"><h2>Page not found</h2><p class="muted">The link you opened does not exist in TARA-LETS!.</p><div class="row mt12" style="justify-content:center"><a class="btn primary" href="#/home">Back to Home</a><a class="btn" href="#/fast-drills">Start Fast Drills</a></div></section>`);
         app.innerHTML = (VIEWS[r] || (r && r !== "home" ? VIEWS.notfound : VIEWS.home))();
-        app.querySelector(".modetabs .pill.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
+        const onTab = app.querySelector(".modetabs .pill.on"); if (onTab) { const s = onTab.parentElement; s.scrollLeft += onTab.getBoundingClientRect().left - s.getBoundingClientRect().left - (s.clientWidth - onTab.offsetWidth) / 2; }
         document.body.classList.toggle("is-home", r === "home");
         document.body.classList.toggle("focus", r === "exam");
         document.body.classList.toggle("study-focus", S.focusMode && ["run", "exam", "tfrun", "cardrun"].includes(r));        if (["run", "exam", "tfrun", "cardrun"].includes(r)) {
@@ -4807,7 +4820,7 @@
       VIEWS.mnemrun = () => {
         const r = S.mn; if (!r || !r.items.length) { go("mnemonics"); return ""; }
         const pctBar = r.all ? 100 : Math.round(((r.i + 1) / r.items.length) * 100);
-        const nav = r.all ? "" : `<div class="row center mn-noprint"><button type="button" class="btn" data-act="mnstep" data-v="-1">← Back</button><button type="button" class="btn primary" data-act="mnstep" data-v="1">Next →</button></div>`;
+        const nav = r.all ? "" : `<div class="row center mn-noprint"><button type="button" class="btn" data-act="mnstep" data-v="-1">← Back</button><b aria-live="polite">${r.i + 1} of ${r.items.length}</b><button type="button" class="btn primary" data-act="mnstep" data-v="1">Next →</button></div>`;
         return `<div class="row-h mn-noprint"><a class="btn sm" href="#/mnemonics">× Quit</a><span class="chip sm lv">${esc(r.title)}</span><b>${r.all ? r.items.length + " cards" : r.i + 1 + " / " + r.items.length}</b></div>
           <div class="progressbar mn-noprint"><i style="width:${pctBar}%"></i></div>
           <div class="mnem-toolbar mn-noprint"><button type="button" class="btn sm" data-act="mnall">${r.all ? "Single card" : `Cards (${r.items.length})`}</button><button type="button" class="btn sm primary" data-act="mnfull">Present</button><button type="button" class="btn sm" data-act="mnspeak">Read aloud</button>${r.all ? `<button type="button" class="btn sm" data-act="mnprint">Print PDF</button>` : ""}</div>
@@ -4817,7 +4830,7 @@
       A.mnstep = (el) => { const r = S.mn; r.i = (r.i + Number(el.dataset.v) + r.items.length) % r.items.length; view(); };
       A.mnall = () => { S.mn.all = !S.mn.all; view(); };
       A.mnspeak = () => TTS.toggle($$("#mnStage .mn-card").filter((c) => !c.hidden).map((c) => c.innerText).join(". "));
-      A.mnfull = () => { const el = $("#mnStage"); if (el.requestFullscreen) el.requestFullscreen().catch(() => toast("Full screen is not available.")); else toast("Full screen is not available on this device."); };
+      A.mnfull = () => { const el = $("#app"); if (el.requestFullscreen) el.requestFullscreen().catch(() => toast("Full screen is not available.")); else toast("Full screen is not available on this device."); };
       A.mnprint = () => window.print();
       document.addEventListener("input", (e) => {
         if (e.target.matches?.("[data-mnfind]")) {
