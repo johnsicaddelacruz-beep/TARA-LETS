@@ -833,7 +833,7 @@
       .pr-qbadge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 99px; background: #0F1B3D; color: var(--flat-yellow); font-weight: 900; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; }
       :root[data-theme="dark"] .pr-qbadge { background: var(--flat-yellow); color: #101B3D; }
       .pr-qbadge.ok { background: var(--ok); color: #fff; }
-      .pr-body h1, .pr-qhead { font-size: calc(clamp(20px, 3vw, 36px) * var(--pr-scale)); line-height: 1.28; margin: 0; font-weight: 800; letter-spacing: -0.015em; }
+      .pr-body h1, .pr-qhead { font-size: calc(clamp(20px, 3vw, 36px) * var(--pr-scale)); line-height: 1.28; margin: 0; font-weight: 800; letter-spacing: -0.015em; text-align: center; align-items: center; display: inline-flex; gap: 8px; justify-content: center; }
       .pr-opts { display: grid; grid-template-columns: 1fr; gap: 10px; font-size: calc(clamp(15px, 1.9vw, 23px) * var(--pr-scale)); }
       @media (min-width: 820px) { .pr-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
       .pr-row { display: flex; gap: 6px; align-items: stretch; }
@@ -3583,4 +3583,13 @@ dialog[open] { animation: dlgIn 220ms var(--ease-out); }
 }
 .j-page .stats4 > div { padding: 12px 8px !important; }
 .j-page .jacc-sum { min-height: 46px !important; padding: 11px 14px !important; }
+/* Show back-to-top button only on mobile view */
+#btnTop {
+  display: none;
+}
+@media (max-width: 640px) {
+  #btnTop {
+    display: grid;
+  }
+}
 
