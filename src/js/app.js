@@ -1927,7 +1927,7 @@
           .map((i) => ({ i, why: (q.r[i] || "").replace(/^\s*(incorrect|wrong|mali)\s*[.:!-]\s*/i, "").trim() }))
           .filter((x) => x.why);
         if (!rows.length) return "";
-        return `<details class="why-not" data-why="${esc(q.id)}"${S.whyOpen[q.id] !== false ? " open" : ""}><summary>Why other options are incorrect (${rows.length})</summary>${rows.map((x) => `<div class="rat"><b>${esc(q.o[x.i])}</b><p>${esc(x.why)}</p></div>`).join("")}</details>`;
+        return `<details class="why-not" data-why="${esc(q.id)}"${S.whyOpen[q.id] ? " open" : ""}><summary>Why other options are incorrect (${rows.length})</summary>${rows.map((x) => `<div class="rat"><b>${esc(q.o[x.i])}</b><p>${esc(x.why)}</p></div>`).join("")}</details>`;
       }
       function feedback(it, res) {
         const q = it.q;
@@ -1937,7 +1937,6 @@
         const box = (cls, head, i, body = "") => `<div class="rat ${cls}"><b>${head}: ${letter(it.ord.indexOf(i))}. ${esc(q.o[i])}</b>${body}</div>`;
         return `<div id="fb" class="fb ${res.ok ? "good" : "bad"}">
           <div class="row-h"><h3 class="m0 ic-inline">${res.to ? ico("clock", "sm") + " " + t("times_up") : res.ok ? ico("check", "sm") + " " + t("correct") : ico("x", "sm") + " " + t("incorrect")}</h3><button type="button" class="link" style="font-size:12px" data-act="reportq" data-id="${esc(q.id)}">${ico("alert", "sm")} ${t("report_q")}</button></div>
-          ${!res.ok && res.oi >= 0 ? box("bad", t("your_answer"), res.oi, whyWrong ? `<p>${esc(whyWrong)}</p>` : "") : ""}
           ${box("ok", t("correct_answer"), q.a, `<p>${whyOk ? esc(whyOk) : `<i>${t("no_rat")}</i>`}</p>`)}
           ${whyNot(it, res)}
           ${q.mnemonic ? `<div class="kw"><b>Memory tip:</b> ${esc(q.mnemonic.text)}${q.mnemonic.expansion ? `<br>${esc(q.mnemonic.expansion)}` : ""}</div>` : ""}
@@ -1971,6 +1970,7 @@
         const centerHtml = r.survival ? `<span class="life-hud">${ico("heart", "sm")} ${r.lives}/3</span>` : pb ? `<span class="ghost-pb">Best: ${pb.acc}% · ${(pb.avgMs / 1000).toFixed(1)}s/q</span>` : "<span></span>";
         const extraBar = r.timer && !res ? `<div class="tline"><div class="tbar"><i id="tbar" style="width:100%"></i></div><b id="tnum">${r.timer}</b></div>` : "";
         return `${playTop({ quitAct: "quit", centerHtml, i: r.i + 1, n, qid: q.id, pctBar: (r.i / n) * 100, extraBar })}
+          ${!res.ok && res.oi >= 0 ? box("bad", t("your_answer"), res.oi, whyWrong ? `<p>${esc(whyWrong)}</p>` : "") : ""}
           <section class="q-surface">${qMeta(q)}<h2 class="qtext">${esc(q.q)}</h2><div class="opts">${it.ord.map((oi, di) => {
             const isOk = res && oi === q.a, isBad = res && !isOk && res.oi === oi;
             return `<button class="opt${isOk ? " ok" : isBad ? " bad" : ""}${oi === cut || it.x?.[di] ? " cut" : ""}" data-act="pick" data-d="${di}"${res || oi === cut ? " disabled" : ""}><b>${letter(di)}</b><span>${esc(q.o[oi])}</span>${isOk ? `<span class="opt-mark" aria-hidden="true">${ico("check", "sm")}</span>` : isBad ? `<span class="opt-mark" aria-hidden="true">${ico("x", "sm")}</span>` : ""}</button>`;
@@ -2188,8 +2188,8 @@
         const cardRat = (q.r?.[q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
         return `${playTop({ quitHref: "#/cards", i: C.i + 1, n: C.qs.length, qid: q.id, pctBar: (C.i / C.qs.length) * 100 })}
           ${qMeta(q)}
-          <div class="flipcard${C.flip ? " flipped" : ""}" data-act="flip" tabindex="0" role="button"><span class="swipe-badge left">${ico("refresh", "sm")} ${t("again")}</span><span class="swipe-badge right">${ico("check", "sm")} ${t("got_it")}</span><div class="face front"><h2 class="qtext big">${esc(q.cardFront || q.q)}</h2></div><div class="face back"><p class="fc-ans${String(q.o[q.a]).length > 60 ? " long" : ""}">${esc(q.o[q.a])}</p>${cardRat ? `<div class="fc-rat-box">${esc(cardRat)}</div>` : ""}${q.kw ? `<span class="fc-kw-chip">${esc(q.kw)}</span>` : ""}</div></div>
-          <p class="fc-hint-outside">${t("flip_hint")}</p>
+          <div class="flipcard${C.flip ? " flipped" : ""}" data-act="flip" tabindex="0" role="button"><span class="swipe-badge left">${ico("refresh", "sm")} ${t("again")}</span><span class="swipe-badge right">${ico("check", "sm")} ${t("got_it")}</span><div class="face front"><h2 class="qtext big">${esc(q.cardFront || q.q)}</h2></div><div class="face back"><p class="fc-ans${String(q.o[q.a]).length > 60 ? " long" : ""}">${esc(q.o[q.a])}</p>${cardRat ? `<p class="fc-rat">${esc(cardRat)}</p>` : ""}${q.kw ? `<p class="fc-kw">${esc(q.kw)}</p>` : ""}</div></div>
+          <p class="fc-hint">${t("flip_hint")}</p>
           ${C.flip ? `<div class="row three"><button class="btn bad" data-act="cmark" data-v="again">${ico("refresh", "sm")} ${t("again")}</button><button class="btn" data-act="cmark" data-v="hard">${t("hard")}</button><button class="btn good" data-act="cmark" data-v="1">${ico("check", "sm")} ${t("got_it")}</button></div>` : `<button class="btn primary big" data-act="flip">${t("flip")}</button>`}
           ${navbar({ back: "cback", skip: "cskip", flag: "cflag", noBack: !C.i, flagged: C.flags[q.id] })}`;
       };
@@ -2482,11 +2482,12 @@
               </div>
             </div>
             <div class="plan-pace">${dLeft > 0 ? `Pace: <b>${goal} items/day</b> ≈ <b>${projTotal.toLocaleString()} items</b> across <b>${dLeft} days</b> until LET (${esc(examInfo.label)}).` : `Keep drilling daily to stay sharp for LET!`}</div>`;
-          tabBody = `<div class="journey-grid">
-            ${jCard("Today's Study Plan", "3 simple steps built from your goal & weak areas", `<span class="chip sm ${planDoneN === 3 ? "ok" : ""}">${planDoneN}/3 done</span>`, planHtml, { span2: true })}
-            ${jCard(t("ready_t"), "Weighted from recent sessions & mock exams", readyBadge, `<div class="ready-row"><div class="ring" style="--v:${acc}"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p><p class="muted" style="font-size:13px">${t("ready_note")}</p></div></div>`)}
-            ${jCard(`${t("daily_goal")} &amp; Countdown`, `Target: ${examInfo.label}`, goalBadge, `<div class="lx-simple"><div class="row-h"><span class="muted" style="font-size:13px">Daily target</span><select data-chg="goal">${[5, 10, 20, 30, 50].map((n) => `<option value="${n}"${sel(goal, n)}>${n} items/day</option>`).join("")}</select></div>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayN, goal), goal)), `${Math.min(todayN, goal)}/${goal}`)}<div class="lx-count-row"><div class="lx-count-num"><b>${dLeft < 0 ? "0" : dLeft}</b><span>${dLeft < 0 ? "Exam date passed" : dLeft === 0 ? "Exam day!" : `day${dLeft === 1 ? "" : "s"} until LET (${esc(examInfo.label)})`}</span></div></div>${examPicker()}</div>`)}
-            ${jCard(t("weak"), `Topics below ${CFG.passingScore}% (min. 3 answers)`, weakBadge, weakRows.length ? weakRows.map((r) => `<div class="rowl"><div><b>${esc(r.label)}</b><div class="muted" style="font-size:12px">${r.c}/${r.a} (${r.acc}%)</div></div><button class="btn sm primary" data-act="drilltopic" data-key="${esc(r.k)}">${t("drill_this")}</button></div>`).join("") : `<div class="empty-state"><p>${rows.length ? "No weak topics below passing mark." : "Complete a practice set or drill to detect weak topics."}</p><a class="btn sm primary" href="#/fast-drills">${t("drills_t")}</a></div>`, { span2: true })}
+          tabBody = `<div class="jm">
+            <div class="jm-stats"><div><b>${d.tot[0] ? acc + "%" : "–"}</b><span>Readiness</span></div><div><b>${sk}</b><span>Day streak</span></div><div><b>${dLeft}</b><span>Days to exam</span></div></div>
+            <section><p><b>Today</b><span>${todayN} of ${goal}</span></p><progress max="${goal}" value="${Math.min(todayN, goal)}"></progress></section>
+            <section>${["GenEd", "ProfEd", "EngMajor"].filter((c) => cats[c]).map((c) => `<p><b>${esc(Bank.catName(c))}</b><span>${pct(cats[c][1], cats[c][0])}%</span></p><progress max="100" value="${pct(cats[c][1], cats[c][0])}"></progress>`).join("") || `<p class="muted">Answer a few questions to see your subject scores.</p>`}</section>
+            ${weakRows.length ? `<section><p><b>Work on next</b></p>${weakRows.slice(0, 3).map((r) => `<p><span>${esc(r.label)}</span><span>${r.acc}%</span></p>`).join("")}</section>` : ""}
+            <a class="btn primary big" href="#/practice">Practice now</a>
           </div>`;
         } else if (S.jtab === "analytics") {
           const calBody = `<div class="cal-wrap">
@@ -4021,6 +4022,8 @@
         document.documentElement.classList.toggle("hc", !!lsGet("let_hc", false));
         document.documentElement.classList.toggle("dys", !!lsGet("let_dys", false));
         VIEWS.notfound = VIEWS.notfound || (() => `<section class="card center" style="padding:36px 20px;max-width:520px;margin:24px auto"><h2>Page not found</h2><p class="muted">The link you opened does not exist in TARA-LETS!.</p><div class="row mt12" style="justify-content:center"><a class="btn primary" href="#/home">Back to Home</a><a class="btn" href="#/fast-drills">Start Fast Drills</a></div></section>`);
+        const keep = r === "admin" && app.querySelector(".ad-tabs"), ky = scrollY, kx = keep ? keep.scrollLeft : 0;
+        if (keep) queueMicrotask(() => { const s = app.querySelector(".ad-tabs"); if (s) { s.scrollLeft = kx; scrollTo({ top: ky, behavior: "instant" }); } });
         app.innerHTML = (VIEWS[r] || (r && r !== "home" ? VIEWS.notfound : VIEWS.home))();
         const onTab = app.querySelector(".modetabs .pill.on"); if (onTab) { const s = onTab.parentElement; s.scrollLeft += onTab.getBoundingClientRect().left - s.getBoundingClientRect().left - (s.clientWidth - onTab.offsetWidth) / 2; }
         document.body.classList.toggle("is-home", r === "home");
@@ -4851,5 +4854,12 @@
           $$("#mnStage .mn-card").forEach((c) => { c.hidden = !c.dataset.find.includes(q); });
         }
       });
+      new MutationObserver(() => requestAnimationFrame(() => document.querySelectorAll(".flipcard .face.back, .pr-face.back").forEach((f) => {
+        if (f.dataset.fit === String(f.clientWidth) || !f.clientHeight) return;
+        f.dataset.fit = f.clientWidth;
+        let lo = 11, hi = 30;
+        while (lo < hi) { const m = Math.ceil((lo + hi) / 2); f.style.fontSize = m + "px"; if (f.scrollHeight > f.clientHeight + 1 || f.scrollWidth > f.clientWidth + 1) hi = m - 1; else lo = m; }
+        f.style.fontSize = lo + "px";
+      }))).observe(document.body, { childList: true, subtree: true });
       boot();
 ;

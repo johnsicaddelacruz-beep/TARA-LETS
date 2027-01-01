@@ -1433,36 +1433,33 @@ window.__TARA_ADMIN_LOADED = true;
       const prNotesSave = (o) => lsSet("let_pr_qnotes", o);
       window.prSaveNote = (qid, val) => { const o = prNotesGet(); if (val.trim()) o[qid] = val; else delete o[qid]; prNotesSave(o); };
       window.prSavePad = (val) => { PR.pad = val; };
-      const prFeedback = (it) => {
-  const q = it.q;
-  const oi = PR.pick !== null ? it.ord[PR.pick] : -1;
-  const hasPick = oi >= 0;
-  const ok = !hasPick || oi === q.a;
-  const clean = (txt) => String(txt || "").replace(/^\s*(correct|incorrect|wrong|tama|mali|tumpak)\s*[.:!-]\s*/i, "").trim();
-  const whyOk = clean(q.r?.[q.a]);
-  const whyWrong = hasPick && !ok ? clean(q.r?.[oi]) : "";
-  const others = it.ord
-    .filter((i) => i !== q.a && !(!ok && i === oi))
-    .map((i) => ({ i, why: clean(q.r?.[i]) }))
-    .filter((x) => x.why);
-  const box = (cls, head, i, body = "") => `<div class="rat ${cls}"><b>${head}: ${"ABCD"[it.ord.indexOf(i)]}. ${esc(q.o[i])}</b>${body ? `<p>${esc(body)}</p>` : ""}</div>`;
-  const noteVal = prNotesGet()[q.id] || "";
-  return `<div class="fb ${ok ? "good" : "bad"}">
-    <div class="row-h"><h3 class="m0 ic-inline">${hasPick ? (ok ? ico("check", "sm") + " " + t("correct") : ico("x", "sm") + " " + t("incorrect")) : ico("check", "sm") + " " + t("correct_answer")}</h3></div>
-    <div class="pr-rat-grid">
-      ${hasPick && !ok ? box("bad", t("your_answer"), oi, whyWrong) : ""}
-      ${box("ok", t("correct_answer"), q.a, whyOk || t("no_rat"))}
-    </div>
-    ${others.length ? `<details class="why-not" data-why="${esc(q.id)}"${S.whyOpen[q.id] !== false ? " open" : ""}><summary>Why other options are incorrect (${others.length})</summary><div class="pr-rat-grid">${others.map((x) => `<div class="rat"><b>${esc(q.o[x.i])}</b><p>${esc(x.why)}</p></div>`).join("")}</div></details>` : ""}
-    ${q.mnemonic ? `<div class="kw"><b>Memory tip:</b> ${esc(q.mnemonic.text)}${q.mnemonic.expansion ? `<br>${esc(q.mnemonic.expansion)}` : ""}</div>` : ""}
-    ${q.kw ? `<div class="kw"><b>${t("keyword")}:</b> ${esc(q.kw)}</div>` : ""}
-    <input type="text" value="${esc(noteVal)}" placeholder="Quick note or tag…" oninput="prSaveNote('${esc(q.id)}',this.value)">
-  </div>`;
-};
+      const prClean = (x) => (x || "").replace(/^\s*(correct|incorrect|wrong|tama|mali|tumpak)\s*[.:!-]\s*/i, "");
+      const prRat = (it, o, cls, head) => `<div class="rat ${cls}"><b>${head}${"ABCD"[it.ord.indexOf(o)]}. ${esc(it.q.o[o])}</b>${it.q.r?.[o] ? `<p>${esc(prClean(it.q.r[o]))}</p>` : ""}</div>`;
+      const prOthers = (it) => {
+        const mine = PR.pick === null || PR.pick === undefined ? -1 : it.ord[PR.pick];
+        const rest = it.ord.filter((o) => o !== it.q.a && o !== mine);
+        return `${mine >= 0 && mine !== it.q.a ? prRat(it, mine, "bad", "Your incorrect answer: ") : ""}${rest.length ? `<details class="why-not"><summary>Why the other answers are incorrect</summary><div class="why-grid">${rest.map((o) => prRat(it, o, "", "")).join("")}</div></details>` : ""}`;
+      };
       const prEl = () => $("#present");
+      // keep the chosen admin tab in view after each redraw
+      new MutationObserver(() => { const on = document.querySelector(".ad-tabs .on, .ad-side-nav .on"); if (!on) return; const s = on.parentElement; if (s.scrollWidth > s.clientWidth) { const x = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; if (Math.abs(s.scrollLeft - x) > 4) s.scrollLeft = x; } }).observe(document.getElementById("app"), { childList: true });
       function closePresent() { TTS.stop(); clearInterval(PR.timer); const el = prEl(); if (!el) return; el.remove(); document.removeEventListener("keydown", prKey); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
       const prBtn = (v, label, cls = "", extra = "") => `<button type="button" class="pr-btn ${cls}" data-pr="${v}"${extra}>${label}</button>`;
       const prTopics = () => Bank.byCat(PR.cat);
+      // Live Class uses the same category, topic and subtopic picker as the student app
+      let prScopeBound = false;
+      function prScope() {
+        S.setup.pr ||= { cat: "*" };
+        const st = getScopeState("pr");
+        PR.cat = st.cats.length === 1 ? st.cats[0] : "*"; PR.grps = [...st.groups]; PR.keys = [...st.subs];
+        if (!prScopeBound) {
+          prScopeBound = true;
+          const redraw = (e) => { if (e.target.closest?.('#present [data-act^="scope"]')) setTimeout(prDraw); };
+          document.addEventListener("click", redraw, true); document.addEventListener("change", redraw, true);
+        }
+        const d = prDoneGet(), n = (k) => (d[k] || []).length;
+        return `${scopeDropdownsCard("pr")}<div class="pr-modes pr-mark">${prBtn("mk:cat", "✓ Category done")}${prBtn("mk:grp", "✓ Topic done")}${prBtn("mk:key", "✓ Subtopic done")}</div><p class="muted">Done: ${n("cat")} categories · ${n("grp")} topics · ${n("key")} subtopics</p>`;
+      }
       const prGroup = (x) => x.group || x.label;
       const prPick = (f, title, list, multi = false, doneSet = new Set()) => {
         const selArr = multi ? PR[f] : null;
@@ -1486,10 +1483,9 @@ window.__TARA_ADMIN_LOADED = true;
       const prClock = () => `${PR.mode === "mock" ? `${Math.floor(PR.left / 60)}:${String(PR.left % 60).padStart(2, "0")}` : `${PR.left}s`}`;
       const prScore = () => PR.items.filter((x, i) => PR.ans[i] !== undefined && x.ord[PR.ans[i]] === x.q.a).length;
       const prModeName = { practice: "Practice", drills: "Fast Drills", mock: "Mock Exam", tf: "True or False", mn: "Mnemonics", cards: "Flashcards" };
-      const prIsCards = () => PR.mode === "cards";
-      const prIsMn = () => PR.mode === "mn";
+      const prIsCards = () => PR.mode === "cards" || PR.mode === "mn";
       const prAdapt = (q) => PR.mode === "tf" ? (q.tf ? { ...q, id: q.id + "-tf", q: q.tf.s, o: ["True", "False"], a: q.tf.a ? 0 : 1, r: [q.tf.why, q.tf.why], fixed: true } : null)
-        : PR.mode === "mn" ? (q.mnemonic ? { ...q, id: q.id + "-mn" } : null) : q;
+        : PR.mode === "mn" ? (q.mnemonic ? { ...q, id: q.id + "-mn", cardFront: q.mnemonic.title || q.q, cardBack: [q.mnemonic.text, q.mnemonic.expansion].filter(Boolean).join(": "), kw: q.mnemonic.cue || "" } : null) : q;
       function prMetaHTML(q, curMarkedAns, badgeText, idx, total) {
         const tp = Bank.topic(q.f) || {};
         const catLbl = tp.group || Bank.catName(tp.cat || "") || "";
@@ -1538,10 +1534,7 @@ window.__TARA_ADMIN_LOADED = true;
           const itemOpts = [[10, "10"], [20, "20"], [30, "30"], [50, "50"], [100, "100"], [200, "200"], [300, "300"], [0, "All"]];
           el.innerHTML = `${top}<div class="pr-body pr-setup"><h1>Setup Live Presentation</h1>
             <div class="pr-modes" role="group" aria-label="Study mode">${[["drills", "Fast drills"], ["practice", "Practice"], ["mock", "Mock exam"], ["tf", "True or False"], ["mn", "Mnemonics"], ["cards", "Flashcards"]].map(([v, l]) => prBtn("set:mode:" + v, l, PR.mode === v ? "on" : "")).join("")}</div>
-            ${prPick("cat", "Category", catList, false, doneCat)}
-            ${prPick("grps", "Topics", grpList, true, doneGrp)}
-            ${subs.length ? prPick("keys", "Subtopics", [["", "All subtopics"], ...subs], true, doneKey) : ""}
-            <div class="pr-modes">${prIsCards() ? `<span class="chip sm lv">LOTS flashcards only</span>` : ["ALL", "LOTS", "HOTS"].map((v) => prBtn("set:lv:" + v, v === "ALL" ? "All levels" : v, PR.lv === v ? "on" : "")).join("")}</div>
+            ${prScope()}
             <div class="pr-setup-row">
               <label>Items <select data-prsel="n">${itemOpts.map(([v, l]) => `<option value="${v}"${PR.n === v ? " selected" : ""}>${l} items</option>`).join("")}</select></label>
               ${PR.mode === "drills" ? `<label>Seconds per item <input type="number" data-num="sec" min="5" max="180" value="${PR.sec}"><div class="pr-preset-row">${[15, 30, 45, 60].map((s) => prBtn("sec:" + s, s + "s", PR.sec === s ? "on" : "")).join("")}</div></label>` : ""}
@@ -1573,7 +1566,7 @@ window.__TARA_ADMIN_LOADED = true;
                 <button type="button" class="pr-nav-btn pr-skip" data-pr="skip">Skip</button>
                 <button type="button" class="pr-nav-btn pr-next" data-pr="next">${PR.i === PR.items.length - 1 ? "Finish →" : "Next →"}</button>
               </div>
-              ${mock || prIsMn() ? "" : `<button type="button" class="pr-nav-btn pr-reveal" data-pr="show">${PR_SVG.eye} ${cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Reveal Answer")}</button>`}
+              ${mock ? "" : `<button type="button" class="pr-nav-btn pr-reveal" data-pr="show">${PR_SVG.eye} ${cards ? (PR.show ? "Show Front" : "Flip Card") : (PR.show ? "Hide Answer" : "Reveal Answer")}</button>`}
             </nav>`;
 
         let stageHtml;
@@ -1590,36 +1583,31 @@ window.__TARA_ADMIN_LOADED = true;
             <div class="pr-stage-meta"><div class="pr-meta-left"><span class="pr-meta-cat">Item Grid</span><span class="pr-meta-sep">›</span><span class="pr-meta-sub">Tap any number to jump</span></div><div class="pr-meta-count"><em>Q${PR.i + 1}</em><span>${PR.i + 1} / ${PR.items.length}</span></div></div>
             <div class="pr-key">${PR.items.map((_, i) => prBtn("go:" + i, (PR.flag[i] ? `${PR_SVG.flag} ` : "") + (i + 1), PR.ans[i] === undefined ? "" : "on")).join("")}</div>
           </div>${navFooter}</section>`;
-        } else if (prIsMn()) {
-          const m = it.q.mnemonic || {};
-          const parts = (m.expansion || "").split(";").map((x) => x.trim()).filter(Boolean);
-          stageHtml = `<section class="pr-stage"><div class="pr-stage-content">
-            ${prMetaHTML(it.q, curMarkedAns, "Mnemonic " + (PR.i + 1), PR.i, PR.items.length)}
-            <div class="pr-mn-card">
-              ${m.title ? `<p class="pr-mn-title">${esc(m.title)}</p>` : ""}
-              <h1 class="pr-mn-word">${esc(m.text || it.q.q)}</h1>
-              ${parts.length ? `<ul class="pr-mn-list">${parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-              ${m.description ? `<p class="pr-mn-desc">${esc(m.description)}</p>` : ""}
-              ${m.cue ? `<div class="kw"><b>Cue:</b> ${esc(m.cue)}</div>` : ""}
-            </div>
-          </div>${navFooter}</section>`;
+        } else if (PR.mode === "mn") {
+          const mn = it.q.mnemonic || {};
+          stageHtml = `<section class="pr-stage"><div class="pr-stage-content"><div class="pr-mn">
+            <small>${esc(mn.title || it.q.q)} · ${PR.i + 1} / ${PR.items.length}</small><strong>${esc(mn.text || "")}</strong>
+            ${mn.expansion ? `<div class="pr-mn-box">${esc(mn.expansion)}</div>` : ""}
+            ${mn.description || mn.desc ? `<p>${esc(mn.description || mn.desc)}</p>` : ""}${mn.cue || mn.tip ? `<small>Tip: ${esc(mn.cue || mn.tip)}</small>` : ""}
+          </div></div>${navFooter}</section>`;
         } else if (cards) {
           const cardRat = (it.q.r?.[it.q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
           stageHtml = `<section class="pr-stage"><div class="pr-stage-content">
-            ${qMeta(it.q)}
             <div class="pr-flip-wrap">
               <div class="pr-flipcard${PR.show ? " flipped" : ""}" data-pr="show" role="button" tabindex="0" aria-pressed="${PR.show}" aria-label="Flip flashcard">
                 <div class="pr-face front">
+                  ${prMetaHTML(it.q, curMarkedAns, "Card " + (PR.i + 1), PR.i, PR.items.length)}
                   <h1 class="pr-qhead">${esc(it.q.cardFront || it.q.q)}</h1>
+                  <span class="pr-flip-cue">Tap card or press Space to flip</span>
                 </div>
                 <div class="pr-face back">
-                  <p class="fc-ans${String(it.q.o[it.q.a] || "").length > 60 ? " long" : ""}">${esc(it.q.o[it.q.a] || it.q.cardBack)}</p>
-                  ${cardRat ? `<div class="fc-rat-box">${esc(cardRat)}</div>` : ""}
-                  ${it.q.kw ? `<span class="fc-kw-chip">${esc(it.q.kw)}</span>` : ""}
+                  ${prMetaHTML(it.q, curMarkedAns, "Answer", PR.i, PR.items.length)}
+                  <h2 class="pr-qhead">${esc(it.q.o[it.q.a] || it.q.cardBack)}</h2>
+                  ${cardRat ? `<div class="rat ok">${esc(cardRat)}</div>` : ""}${it.q.kw ? `<p class="pr-why"><small>${esc(it.q.kw)}</small></p>` : ""}
+                  <span class="pr-flip-cue">Tap card to flip back</span>
                 </div>
               </div>
             </div>
-            <p class="fc-hint-outside">Tap card or press Space to flip</p>
           </div>${navFooter}</section>`;
         } else {
           const cleanRat = (it.q.r[it.q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
@@ -1635,7 +1623,7 @@ window.__TARA_ADMIN_LOADED = true;
               ].filter(Boolean).join(" ");
               return `<div class="${cls}"><button type="button" class="pr-opt-main" data-pr="p:${k}"><span class="pr-opt-ltr">${"ABCD"[k]}</span><span class="pr-opt-txt">${esc(it.q.o[o])}</span></button><button type="button" class="pr-opt-x" data-pr="x:${k}" title="${PR.x[k] ? "Restore option" : "Cross out option"}" aria-label="${PR.x[k] ? "Restore option" : "Cross out option"}">${PR.x[k] ? PR_SVG.undo : PR_SVG.x}</button></div>`;
             }).join("")}</div>
-            ${PR.show ? prFeedback(it) : ""}
+            ${PR.show ? `<div class="pr-why-box"><div class="pr-why-head">${PR_SVG.check} <b>Correct Answer: ${"ABCD"[it.ord.indexOf(it.q.a)]}. ${esc(it.q.o[it.q.a])}</b></div>${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}${cleanRat ? `<p class="pr-why">${esc(cleanRat)}</p>` : ""}${prOthers(it)}</div>` : ""}
           </div>${navFooter}</section>`;
         }
 
@@ -1727,31 +1715,6 @@ window.__TARA_ADMIN_LOADED = true;
           }
           const qs = (prIsCards() && !PR.shuffleOpts ? pool.slice() : shuffle(pool)).slice(0, needN);
           if (!qs.length) { toast("No questions match. Change the topic or reset Done."); return prDraw(); }
-          if (PR.mode === "mn") {
-            const title = PR.grps.length === 1 ? PR.grps[0] : PR.cat !== "*" ? Bank.catName(PR.cat) : "Live Mnemonics";
-            closePresent();
-            window.TARA_CLOSE_MN?.();
-            window.TARA_MN_DECK = {
-              title,
-              cards: qs.map(({ mnemonic: m }) => ({
-                sub: m.sub || "",
-                chapter: m.chapter || "",
-                title: m.title || "",
-                mnemonic: m.text || "",
-                expansion: m.expansion || "",
-                description: m.description || "",
-                cue: m.cue || "",
-              })),
-            };
-            const f = document.createElement("iframe");
-            f.id = "mnDeckFrame";
-            f.title = "Mnemonic cards";
-            f.allow = "fullscreen; clipboard-write";
-            f.src = "tools/mnemonic-maker.html";
-            document.body.appendChild(f);
-            document.body.style.overflow = "hidden";
-            return;
-          }
           PR.items = qs.map((q) => PR.mode === "tf" ? { q, ord: [0, 1] } : makeItem(q, PR.shuffleOpts)); PR.usedKeys = keys; PR.ans = {}; PR.flag = {}; PR.marks = {}; PR.brush = null; PR.paused = false; PR.left = 0; PR.lives = 5; PR.streak = 0; PR.crossMode = false; PR.showPad = false; PR.showCalc = false; PR.calc.min = false; PR.calc.max = false;
           if (PR.mode === "mock") { PR.left = Math.round(CFG.mock.minutes * 60 * qs.length / CFG.mock.items); prRun(); }
           prGo(0);
@@ -1803,6 +1766,11 @@ window.__TARA_ADMIN_LOADED = true;
           else if (PR.usedKeys.length) d.key = [...new Set([...(d.key || []), ...PR.usedKeys])];
           else if (PR.cat && PR.cat !== "*") d.cat = [...new Set([...(d.cat || []), PR.cat])];
           prDoneSave(d); toast("Set marked as Done and will not repeat."); return prDraw();
+        }
+        if (cmd.startsWith("mk:")) {
+          const lvl = cmd.slice(3), d = prDoneGet(), now = lvl === "cat" ? (PR.cat !== "*" ? [PR.cat] : []) : lvl === "grp" ? PR.grps : PR.keys;
+          if (!now.length) return toast("Select that level first.");
+          d[lvl] = [...new Set([...(d[lvl] || []), ...now])]; prDoneSave(d); toast("Marked done. Other levels are unchanged."); return prDraw();
         }
         if (cmd === "resetdone") { prDoneSave({ cat: [], grp: [], key: [] }); toast("Done markers reset!"); return prDraw(); }
         if (cmd === "resetans") { prAnsSave([]); toast("Answered question history reset!"); return prDraw(); }

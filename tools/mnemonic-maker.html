@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <script>/* Student View allowed directly; parent Admin Studio unlocks admin controls */
-  (function(){var p=window.parent,ok=false;try{ok=p!==window&&!!p.TARA_ADMIN&&p.TARA_ADMIN()}catch(e){}window.__TARA_PARENT_ADMIN=ok;try{if(p!==window)document.documentElement.setAttribute("data-app",p.document.documentElement.getAttribute("data-theme")||"dark")}catch(e){}var st=false;try{st=p!==window&&!!p.TARA_MN_DECK}catch(e){}if(ok||st){addEventListener("DOMContentLoaded",function(){var row=document.querySelector("header .row");if(row){var b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Close";b.onclick=function(){(p.TARA_CLOSE_PPT||p.TARA_CLOSE_MN)();p.TARA_CLOSE_MN&&p.TARA_CLOSE_MN()};row.appendChild(b)}});}})();
+  (function(){var p=window.parent,ok=false;try{ok=p!==window&&!!p.TARA_ADMIN&&p.TARA_ADMIN()}catch(e){}ok=ok&&!p.TARA_MN_DECK;window.__TARA_PARENT_ADMIN=ok;try{if(p!==window)document.documentElement.setAttribute("data-app",p.document.documentElement.getAttribute("data-theme")||"dark")}catch(e){}var st=false;try{st=p!==window&&!!p.TARA_MN_DECK}catch(e){}if(ok||st){addEventListener("DOMContentLoaded",function(){var row=document.querySelector("header .row");if(row){var b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Close";b.onclick=function(){(p.TARA_CLOSE_MN||p.TARA_CLOSE_PPT)()};row.appendChild(b)}});}})();
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -210,41 +210,12 @@
     }
     header .head-in { flex-wrap: nowrap; align-items: center; }
     header .brand { flex-wrap: nowrap; } header h1 { color: #fff; font-size: 17px; }
-
-    /* Single-row Theme bar on mobile */
-    .theme-row {
-      display: flex !important;
-      flex-wrap: nowrap !important;
-      align-items: center;
-      gap: 6px !important;
-      width: 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    .theme-row::-webkit-scrollbar { display: none; }
-    .theme-row .theme-lbl { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
-    .theme-row .theme-pill {
-      flex: 1 0 auto;
-      min-width: 0;
-      padding: 7px 10px;
-      font-size: 12px;
-      white-space: nowrap;
-    }
-
-    /* Clean fullscreen scaling for 9:16 portrait & other sizes */
-    .stage:fullscreen, .stage.fs {
-      padding: 12px 12px 0;
-      box-sizing: border-box;
-    }
-    .stage:fullscreen #slideCanvas, .stage.fs #slideCanvas {
-      width: auto !important;
-      height: auto !important;
-      max-width: 100vw !important;
-      max-height: calc(100svh - 136px) !important;
-      margin-bottom: 124px !important;
-      object-fit: contain;
-    }
+    #btnDownloadPng, #btnDownloadZip { display: none !important; }
+    #singleBar > *, #singleBar .row { flex-wrap: nowrap; }
+    #singleBar .btn, #singleBar button { white-space: nowrap; padding-inline: 10px; }
+    .fs-nav #fsCount { color: var(--text); background: var(--soft, transparent); }
+    #fsSize, #fsExit { grid-column: 1 / -1; }
+    .stage:fullscreen #slideCanvas, .stage.fs #slideCanvas { height: calc(100% - 180px); margin-bottom: 180px; }
   </style>
 </head>
 <body>
@@ -291,8 +262,8 @@
             <span style="font-size:12px;color:var(--muted);">Size:</span>
             <select id="aspectSelect" aria-label="Slide size" class="field" style="width:auto;">
               <option value="4:3" selected>4:3 Slide</option>
+              <option value="9:16">9:16 Phone</option>
               <option value="4:5">4:5 FB / IG Post</option>
-              <option value="9:16">9:16 Mobile Portrait</option>
               <option value="16:9">16:9 Widescreen</option>
               <option value="1:1">1:1 Square</option>
             </select>
@@ -318,8 +289,8 @@
           </select>
         </div>
 
-        <div class="row theme-row" role="group" aria-label="Color theme">
-          <span class="theme-lbl">Theme:</span>
+        <div class="row" role="group" aria-label="Color theme" style="width:100%;">
+          <span style="font-size:12px;color:var(--muted);">Theme:</span>
           <button type="button" data-theme="navy" aria-pressed="true" class="btn theme-pill pill-active">Navy Gold</button>
           <button type="button" data-theme="minimal" aria-pressed="false" class="btn theme-pill">Minimalist</button>
           <button type="button" data-theme="bw" aria-pressed="false" class="btn theme-pill">B&amp;W</button>
@@ -328,7 +299,7 @@
 
       <div class="stage" id="mnStageBox">
         <canvas id="slideCanvas" width="1600" height="1200" aria-label="Mnemonic preview"></canvas>
-        <div class="fs-nav"><button type="button" class="btn" id="fsPrev" aria-label="Previous">‹ Back</button><b id="fsCount"></b><button type="button" class="btn" id="fsNext" aria-label="Next">Next ›</button><button type="button" class="btn btn-gold" id="fsExit">Exit</button></div>
+        <div class="fs-nav"><button type="button" class="btn" id="fsPrev" aria-label="Previous">‹ Back</button><b id="fsCount"></b><button type="button" class="btn" id="fsNext" aria-label="Next">Next ›</button><select class="btn" id="fsSize" aria-label="Slide size"></select><button type="button" class="btn btn-gold" id="fsExit">Exit</button></div>
       </div>
 
       <div class="bar sub-bar" style="border-top:1px solid var(--border);justify-content:center;">
@@ -346,7 +317,7 @@
         <div class="row">
           <button type="button" id="btnDownloadPng" class="btn btn-gold" data-admin="1"><span id="pngBtnLabel">Download PNG</span></button>
           <button type="button" id="btnDownloadZip" class="btn" data-admin="1"><span id="zipBtnLabel">Download All (.zip)</span></button>
-          <button type="button" id="btnPrintSheets" class="btn hidden">Print / PDF</button>
+          <button type="button" id="btnPrintSheets" class="btn btn-gold">Download PDF</button>
         </div>
         <div class="row">
           <button type="button" id="btnEditCard" class="btn" data-admin="1">Edit Card</button>
@@ -545,7 +516,7 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
       { sub: "15.5", chapter: "KABANATA 15 • ETIKA & BAGONG MIDYA", title: "NILALAMAN SA BAGONG MIDYA", mnemonic: "VIP-B", expansion: "**V**log – **I**nfographics – **P**odcast – **B**log", desc: "Apat na modernong pormat ng paghahatid ng impormasyon at mensahe sa internet.", cue: "Video (V), larawan+datos (I), audio (P), at artikulong pasulat online (B)." }
     ];
 
-    const ASPECTS = { "4:3": { w: 1600, h: 1200 }, "4:5": { w: 1080, h: 1350 }, "9:16": { w: 1080, h: 1920 }, "16:9": { w: 1920, h: 1080 }, "1:1": { w: 1200, h: 1200 } };
+    const ASPECTS = { "4:3": { w: 1600, h: 1200 }, "4:5": { w: 1080, h: 1350 }, "16:9": { w: 1920, h: 1080 }, "1:1": { w: 1200, h: 1200 }, "9:16": { w: 900, h: 1600 } };
     const BOND_SIZES = { short: { label: "Short 8.5×11\"", w: 1700, h: 2200 }, a4: { label: "A4", w: 1654, h: 2338 }, long: { label: "Long 8.5×13\"", w: 1700, h: 2600 } };
     const BOND_GRIDS = { "1x2": { cols: 1, rows: 2 }, "2x2": { cols: 2, rows: 2 }, "2x3": { cols: 2, rows: 3 }, "2x4": { cols: 2, rows: 4 }, "3x3": { cols: 3, rows: 3 } };
 
@@ -846,7 +817,7 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
         titleBlockH = titleLines.length * titleLH;
 
         mnemSize = Math.round((W > H ? 130 : 120) * fs);
-        const minMnem = Math.max(18, Math.round(40 * fs));
+        const minMnem = 8;
         while (mnemSize > minMnem) {
           c.font = `900 ${mnemSize}px ${fontStack}`;
           if (c.measureText(mnemText).width <= maxTextW * 0.94) break;
@@ -860,8 +831,7 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
         expBaseFont = `500 ${expFontSize}px ${fontStack}`;
         expHiFont = `900 ${expFontSize}px ${fontStack}`;
         expLines = wrapRichLines(c, rawExpansion, expInnerW, expBaseFont, expHiFont);
-        const maxExpLines = H > W * 1.4 ? 8 : 4;
-        while (expLines.length > maxExpLines && expFontSize > Math.max(10, Math.round(22 * fs))) {
+        while (expLines.length > 4 && expFontSize > Math.max(10, Math.round(22 * fs))) {
           expFontSize -= Math.max(1, Math.round(3 * fs));
           expBaseFont = `500 ${expFontSize}px ${fontStack}`;
           expHiFont = `900 ${expFontSize}px ${fontStack}`;
@@ -1131,7 +1101,7 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
       modeGridBtn.setAttribute("aria-pressed", String(isGrid));
       singleBar.classList.toggle("hidden", isGrid);
       gridBar.classList.toggle("hidden", !isGrid);
-      btnPrintSheets.classList.toggle("hidden", !isGrid);
+      btnPrintSheets.classList.remove("hidden");
       pngBtnLabel.textContent = isGrid ? "Download Sheet PNG" : "Download PNG";
       zipBtnLabel.textContent = isGrid ? "Download All Sheets (.zip)" : "Download All (.zip)";
       if (isGrid) currentSheetPage = Math.floor(currentPos / getGridConfig().perPage);
@@ -1217,13 +1187,13 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
     modeGridBtn.addEventListener("click", () => setViewMode("grid"));
     document.querySelectorAll(".theme-pill").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.theme)));
 
-    document.getElementById("btnPrev").addEventListener("click", () => {
+    document.getElementById("btnPrev").addEventListener("click", () => { quizRevealed = false; setTimeout(syncQuizUi);
       if (!filteredIndices.length) return;
       if (viewMode === "grid") currentSheetPage = (currentSheetPage - 1 + getTotalPages()) % getTotalPages();
       else currentPos = (currentPos - 1 + filteredIndices.length) % filteredIndices.length;
       renderCurrent();
     });
-    document.getElementById("btnNext").addEventListener("click", () => {
+    document.getElementById("btnNext").addEventListener("click", () => { quizRevealed = false; setTimeout(syncQuizUi);
       if (!filteredIndices.length) return;
       if (viewMode === "grid") currentSheetPage = (currentSheetPage + 1) % getTotalPages();
       else currentPos = (currentPos + 1) % filteredIndices.length;
@@ -1367,16 +1337,39 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
       if (!filteredIndices.length) return;
       const printBox = document.getElementById("printContainer");
       printBox.innerHTML = "";
-      const offscreen = document.createElement("canvas"), total = getTotalPages();
+      const offscreen = document.createElement("canvas"), total = getTotalPages(), wasQuiz = quizMe;
+      quizMe = false;
       for (let p = 0; p < total; p++) {
         renderBondSheetToCanvas(offscreen, p);
         const img = document.createElement("img");
         img.src = offscreen.toDataURL("image/png"); img.alt = `Sheet ${p + 1}`;
         printBox.appendChild(img);
       }
-      setTimeout(() => window.print(), 120);
+      quizMe = wasQuiz;
+      savePdf([...printBox.querySelectorAll("img")]);
     });
 
+    async function savePdf(imgs) {
+      const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+      const put = (x) => { const u = typeof x === "string" ? enc.encode(x) : x; parts.push(u); len += u.length; };
+      const obj = (n, body, bin) => { offs[n] = len; put(`${n} 0 obj\n${body}\n`); if (bin) { put("stream\n"); put(bin); put("\nendstream\n"); } put("endobj\n"); };
+      put("%PDF-1.4\n");
+      obj(1, "<</Type/Catalog/Pages 2 0 R>>");
+      obj(2, `<</Type/Pages/Count ${imgs.length}/Kids[${imgs.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}]>>`);
+      for (let i = 0; i < imgs.length; i++) {
+        await imgs[i].decode();
+        const c = document.createElement("canvas"); c.width = imgs[i].naturalWidth; c.height = imgs[i].naturalHeight;
+        const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(imgs[i], 0, 0);
+        const jpg = Uint8Array.from(atob(c.toDataURL("image/jpeg", 0.9).split(",")[1]), (ch) => ch.charCodeAt(0));
+        const w = c.width > c.height ? 842 : 595, h = Math.round(w * c.height / c.width), n = 3 + i * 3, draw = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
+        obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`);
+        obj(n + 1, `<</Length ${draw.length}>>`, enc.encode(draw));
+        obj(n + 2, `<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`, jpg);
+      }
+      const start = len, count = offs.length;
+      put(`xref\n0 ${count}\n0000000000 65535 f \n` + offs.slice(1).map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<</Size ${count}/Root 1 0 R>>\nstartxref\n${start}\n%%EOF`);
+      triggerDownload(new Blob(parts, { type: "application/pdf" }), "TARA-LETS-Mnemonics.pdf");
+    }
     const btnQuizMe = document.getElementById("btnQuizMe");
     const btnReveal = document.getElementById("btnReveal");
     function syncQuizUi() {
@@ -1395,8 +1388,6 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
       syncQuizUi();
       renderCurrent();
     });
-    document.getElementById("btnPrev").addEventListener("click", () => { quizRevealed = false; syncQuizUi(); renderCurrent(); });
-    document.getElementById("btnNext").addEventListener("click", () => { quizRevealed = false; syncQuizUi(); renderCurrent(); });
 
     if (!IS_ADMIN) {
       document.querySelectorAll('[data-admin="1"]').forEach((el) => el.remove());
@@ -1429,6 +1420,12 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
         sel.onchange = () => sel.value && host.TARA_MN_OPEN(sel.value);
         side.prepend(sel);
       }
+      const fsSize = $id("fsSize"), main = $id("aspectSelect");
+      fsSize.innerHTML = main.innerHTML;
+      fsSize.onchange = () => { main.value = fsSize.value; main.dispatchEvent(new Event("change")); };
+      main.addEventListener("change", () => { fsSize.value = main.value; });
+      addEventListener("keydown", (e) => { if (e.key === "Escape") stage.classList.remove("fs"); });
+      document.querySelector("aside.sidebar").addEventListener("click", () => { quizRevealed = false; setTimeout(() => { syncQuizUi(); renderCurrent(); }); });
       $id("fsPrev").onclick = () => $id("btnPrev").click();
       $id("fsNext").onclick = () => $id("btnNext").click();
       $id("fsExit").onclick = () => { stage.classList.remove("fs"); if (document.fullscreenElement) document.exitFullscreen(); };
@@ -1438,6 +1435,11 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
       sync();
     }
     { const q = document.getElementById("btnFullStage").parentElement; q.classList.add("sub-one"); const c = document.getElementById("slideCounter").parentElement; if (c !== q) q.prepend(c); else q.prepend(...["btnPrev", "slideCounter", "btnNext"].map((i) => document.getElementById(i))); }
+    { let before = null; const st = document.getElementById("mnStageBox");
+      const swap = () => { const full = document.fullscreenElement === st || st.classList.contains("fs");
+        if (full && before === null && innerHeight > innerWidth) { before = aspectSelect.value; aspectSelect.value = "9:16"; aspectSelect.dispatchEvent(new Event("change")); }
+        else if (!full && before !== null) { aspectSelect.value = before; before = null; aspectSelect.dispatchEvent(new Event("change")); } };
+      document.addEventListener("fullscreenchange", swap); new MutationObserver(swap).observe(st, { attributeFilter: ["class"] }); }
     syncQuizUi();
     applySearch();
   </script>
