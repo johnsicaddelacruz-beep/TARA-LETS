@@ -1,19 +1,15 @@
 #!/usr/bin/env bash
+# Puts the website files back to an earlier good commit. Rules, workflows and scripts are left alone.
+# Usage: scripts/kill-switch.sh <commit> [--push]
 set -euo pipefail
-
-# Non-destructive kill switch: restores working tree to baseline 21d290a
-# without rewriting git history. Pass --push to push the rollback commit.
-TARGET="21d290ac83b4928d7f8e3d84fa961ff7aaffd2e9"
-
+TARGET="${1:?Give the commit to go back to. See: git log --oneline}"
 git rev-parse --verify "${TARGET}^{commit}" >/dev/null
-git checkout "$TARGET" -- .
-git add -A
-git commit -m "Rollback to baseline ${TARGET:0:7} (kill switch)"
-
-echo "Created rollback commit pointing to the exact tree of ${TARGET}."
-if [[ "${1:-}" == "--push" ]]; then
-  git push origin main
-  echo "Pushed rollback commit to origin/main."
-else
-  echo "Run 'git push origin main' to publish this rollback live."
-fi
+git cat-file -e "${TARGET}:src/js/app.js" || { echo "That commit uses the old folder layout. Pick a newer one."; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "Commit or stash your changes first."; exit 1; }
+paths=()
+for p in index.html 404.html promo.html sw.js manifest.webmanifest src source data assets icons tools; do
+  if git cat-file -e "${TARGET}:$p" 2>/dev/null; then paths+=("$p"); fi
+done
+git restore --source="$TARGET" --staged --worktree -- "${paths[@]}"
+git commit -m "Roll back site files to ${TARGET}"
+if [[ "${2:-}" == "--push" ]]; then git push origin HEAD; else echo "Check the site, then: git push"; fi

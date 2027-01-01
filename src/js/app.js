@@ -1921,12 +1921,13 @@
       document.addEventListener("toggle", (e) => { const id = e.target?.dataset?.why; if (id) S.whyOpen[id] = e.target.open; }, true);
       /* The other wrong options and their rationales. The picked one is already shown above, so it is left out. */
       function whyNot(it, res) {
+        if (it.q.o.length > 2 && it.q.o.every((o, i) => i === it.q.a || !it.q.r?.[i])) return `<p class="muted">No explanation has been written yet for the other options.</p>`;
         const q = it.q;
         const rows = it.ord.filter((i) => i !== q.a && !(!res.ok && i === res.oi))
           .map((i) => ({ i, why: (q.r[i] || "").replace(/^\s*(incorrect|wrong|mali)\s*[.:!-]\s*/i, "").trim() }))
           .filter((x) => x.why);
         if (!rows.length) return "";
-        return `<details class="why-not" data-why="${esc(q.id)}"${S.whyOpen[q.id] ? " open" : ""}><summary>Why other options are incorrect (${rows.length})</summary>${rows.map((x) => `<div class="rat"><b>${esc(q.o[x.i])}</b><p>${esc(x.why)}</p></div>`).join("")}</details>`;
+        return `<details class="why-not" data-why="${esc(q.id)}"${S.whyOpen[q.id] !== false ? " open" : ""}><summary>Why other options are incorrect (${rows.length})</summary>${rows.map((x) => `<div class="rat"><b>${esc(q.o[x.i])}</b><p>${esc(x.why)}</p></div>`).join("")}</details>`;
       }
       function feedback(it, res) {
         const q = it.q;
@@ -2186,11 +2187,12 @@
         const q = C.qs[C.i];
         const cardRat = (q.r?.[q.a] || "").replace(/^\s*(correct|tama|tumpak)\s*[.:!-]\s*/i, "").trim();
         return `${playTop({ quitHref: "#/cards", i: C.i + 1, n: C.qs.length, qid: q.id, pctBar: (C.i / C.qs.length) * 100 })}
-          <div class="flipcard${C.flip ? " flipped" : ""}" data-act="flip" tabindex="0" role="button"><span class="swipe-badge left">${ico("refresh", "sm")} ${t("again")}</span><span class="swipe-badge right">${ico("check", "sm")} ${t("got_it")}</span><div class="face front">${qMeta(q)}<h2 class="qtext big">${esc(q.cardFront || q.q)}</h2><p class="muted">${t("flip_hint")}</p></div><div class="face back"><div class="card-answer">${esc(q.cardBack || q.o[q.a])}</div>${q.kw ? `<p class="muted" style="font-size:13px;margin:8px 0 0"><b>${t("keyword")}:</b> ${esc(q.kw)}</p>` : ""}${cardRat ? `<p class="muted" style="font-size:13.5px;margin:8px 0 0;line-height:1.45">${esc(cardRat)}</p>` : ""}</div></div>
+          ${qMeta(q)}
+          <div class="flipcard${C.flip ? " flipped" : ""}" data-act="flip" tabindex="0" role="button"><span class="swipe-badge left">${ico("refresh", "sm")} ${t("again")}</span><span class="swipe-badge right">${ico("check", "sm")} ${t("got_it")}</span><div class="face front"><h2 class="qtext big">${esc(q.cardFront || q.q)}</h2><p class="muted">${t("flip_hint")}</p></div><div class="face back"><p class="fc-ans${String(q.o[q.a]).length > 60 ? " long" : ""}">${esc(q.o[q.a])}</p>${cardRat ? `<p class="fc-rat">${esc(cardRat)}</p>` : ""}${q.kw ? `<p class="fc-kw">${esc(q.kw)}</p>` : ""}</div></div>
           ${C.flip ? `<div class="row three"><button class="btn bad" data-act="cmark" data-v="again">${ico("refresh", "sm")} ${t("again")}</button><button class="btn" data-act="cmark" data-v="hard">${t("hard")}</button><button class="btn good" data-act="cmark" data-v="1">${ico("check", "sm")} ${t("got_it")}</button></div>` : `<button class="btn primary big" data-act="flip">${t("flip")}</button>`}
           ${navbar({ back: "cback", skip: "cskip", flag: "cflag", noBack: !C.i, flagged: C.flags[q.id] })}`;
       };
-      A.flip = () => { if (!S.cards) return; S.cards.flip = !S.cards.flip; rerender(); const fc = $("#app .flipcard"); if (fc) { fc.classList.toggle("flipped", !S.cards.flip); void fc.offsetWidth; fc.classList.toggle("flipped", S.cards.flip); } };
+      A.flip = () => { const C = S.cards, fc = $("#app .flipcard"); if (!C || !fc || C.busy) return; C.flip = !C.flip; C.busy = true; fc.classList.toggle("flipped", C.flip); setTimeout(() => { C.busy = false; if (S.cards === C) rerender(); }, 480); };
       A.cback = () => { if (S.cards.i > 0) { S.cards.i--; S.cards.flip = false; view(); } };
       A.cskip = () => { S.cards.i++; S.cards.flip = false; view(); };
       A.cflag = () => { const id = S.cards.qs[S.cards.i].id; if (S.cards.flags[id]) delete S.cards.flags[id]; else S.cards.flags[id] = 1; rerender(); };
@@ -3666,6 +3668,20 @@
       A.share = async () => { const data = { title: "TARA-LETS!", text: t("share_text"), url: location.href.split("#")[0] }; if (navigator.share) return navigator.share(data).catch(() => {}); navigator.clipboard?.writeText(data.url).then(() => toast(t("copied"))); };
       A.mclose = closeModal;
       A.signin = () => { closeModal(); Cloud.signIn(); };
+      A.delacct = () => modal("Delete your account?", `<p>This permanently removes your sign-in, synced progress and leaderboard entry. Payment records are kept; contact support to ask about them.</p><button type="button" class="btn bad" data-act="delacctyes">Delete permanently</button> <button type="button" class="btn" data-act="mclose">Cancel</button>`);
+      A.delacctyes = async () => {
+        const fb = Cloud.fb, u = fb?.auth.currentUser;
+        if (!u) return toast("Please sign in first.");
+        // Firebase only deletes a recently signed-in account, so check before removing any data
+        if (Date.now() - Date.parse(u.metadata.lastSignInTime) > 4 * 60e3) return toast("For safety, sign out, sign in again, then delete.");
+        try {
+          Cloud.uid = null;
+          for (const c of ["users", "stats", "leaderboard"]) await fb.F.deleteDoc(fb.F.doc(fb.db, c, u.uid));
+          await fb.Au.deleteUser(u);
+          localStorage.clear();
+          location.reload();
+        } catch (e) { Cloud.uid = u.uid; toast("Could not delete everything. Check your connection and try again."); }
+      };
       A.signout = async () => { closeModal(); IDB.set("admin_stats", null); window.TARA_CLOSE_PPT?.(); $("#pptFrame")?.remove(); window.closePresent?.(); await Cloud.signOut(); };
       A.sync = async () => { closeModal(); await Cloud.refreshAccess(); await Cloud.push(true); toast(t("synced")); refreshChrome(); };
       A.copyuid = () => { if (!Cloud.uid) return; navigator.clipboard?.writeText(Cloud.uid).then(() => toast("UID copied!")); };
@@ -3769,7 +3785,7 @@
           <div class="uid-box"><span style="flex:1"><b>UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>
           <p class="muted" style="font-size:13px">EngMajor status: <b>${canEngMajor() ? "Unlocked" : Cloud.accessReq?.status === "pending" ? "Pending approval" : Cloud.accessReq?.status === "rejected" ? "Not approved" : "Locked"}</b></p>
           ${engPromo}
-          <div class="row"><button class="btn primary" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn tonal" href="${routeHash("admin")}" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button></div>
+          <div class="row"><button class="btn primary" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn tonal" href="${routeHash("admin")}" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button>${Cloud.admin ? "" : `<button class="btn bad" data-act="delacct">Delete my account</button>`}</div>
           ${privacyBox}`);
         modal("Sign In", `<p class="muted">${t("guest_note")}</p>
           ${authFormHtml(false)}
@@ -4766,17 +4782,9 @@
         const wiz = st.open ? `
           <div class="flow-steps prog-fade snap-x" aria-label="Setup steps">
             <button type="button" class="flow-step ${st.pg === 1 ? "cur" : "done"}" data-act="mnpg" data-v="1"><i>${st.pg > 1 ? "✓" : "1"}</i><span>Category</span></button>
-            <div class="flow-line${st.pg > 1 ? " done" : ""}" aria-hidden="true"></div>
-            <button type="button" class="flow-step ${st.pg === 2 ? "cur" : ""}" data-act="mnpg" data-v="2"><i>2</i><span>Deck &amp; Start</span></button>
           </div>
-          ${st.pg === 1
-            ? `${scopeDropdownsCard("mn", (tp) => tp.mn || 0)}
-               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="mnpg" data-v="2">Next: Pick Deck ${ico("arrowRight", "sm")}</button></div>`
-            : `<section class="card prog-fade"><h3 class="step-h"><b>Step 2:</b> Topic Deck <small class="muted">(${groups.length})</small></h3>
-<p class="muted m0" style="font-size:12.5px;margin-bottom:8px">Pick any topic deck or launch all ${total} cards in ${esc(catLbl)}.</p>
-               <input type="search" class="subtopic-search" data-mndeckfind value="${esc(st.find || "")}" placeholder="Search mnemonic decks…" aria-label="Search mnemonic decks">
-               <div class="mn-deck-list">${deckBtn(st.cat === "*" ? "*" : "cat|" + st.cat, `All ${catLbl} decks`, total)}${groups.map((g) => deckBtn(g, groupLbl(g), list.filter((x) => x.cat + "|" + x.group === g).reduce((n, x) => n + x.mn, 0), hit(g))).join("")}</div></section>
-               <div class="wiz-nav prog-fade"><button type="button" class="btn" data-act="mnpg" data-v="1">← Back</button></div>`
+          ${`${scopeDropdownsCard("mn", (tp) => tp.mn || 0)}
+               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="mnopen" data-v="${st.cat === "*" ? "*" : "cat|" + st.cat}">Start ${ico("arrowRight", "sm")}</button></div>`
           }` : "";
         return `${modeTabs("mnemonics")}
           <section class="card mode-head"><h1>${t("mnem_t")}</h1><p class="muted">${t("mnem_d")}</p>
@@ -4791,6 +4799,10 @@
       };
       A.mnsetupopen = () => { S.mnSetup.open = true; S.mnSetup.pg = 1; view(); };
       A.mnpg = (el) => { S.mnSetup.pg = Number(el.dataset.v) || 1; view(); };
+      window.TARA_MN_OPTS = () => [["*", "All categories"], ...Bank.cats().filter((c) => c.id !== "EngMajor" || canEngMajor()).flatMap((c) => [["cat|" + c.id, Bank.catName(c.id)], ...[...new Set(mnTopics(c.id).map((x) => x.group))].map((g) => [c.id + "|" + g, "— " + g])])];
+      const dropDeck = () => { $("#mnDeckFrame")?.remove(); document.body.style.overflow = ""; };
+      window.TARA_MN_OPEN = (v) => { dropDeck(); A.mnopen({ dataset: { v } }); };
+      window.TARA_MN_CLOSE = () => { dropDeck(); go("mnemonics"); };
       A.mncat = (el) => { S.mnSetup.cat = el.dataset.v || "*"; view(); };
       A.mnopen = async (el) => {
         const v = el.dataset.v || "*";
@@ -4836,10 +4848,6 @@
         if (e.target.matches?.("[data-mnfind]")) {
           const q = e.target.value.trim().toLowerCase();
           $$("#mnStage .mn-card").forEach((c) => { c.hidden = !c.dataset.find.includes(q); });
-        } else if (e.target.matches?.("[data-mndeckfind]")) {
-          S.mnSetup.find = e.target.value || "";
-          const q = S.mnSetup.find.trim().toLowerCase();
-          $$(".mn-deck-list .mn-deck").forEach((b) => { b.hidden = q && !b.innerText.toLowerCase().includes(q); });
         }
       });
       boot();

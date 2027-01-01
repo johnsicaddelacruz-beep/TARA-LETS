@@ -1435,6 +1435,8 @@ window.__TARA_ADMIN_LOADED = true;
       window.prSavePad = (val) => { PR.pad = val; };
       const prOthers = (it) => it.ord.map((o, k) => o === it.q.a || !it.q.r?.[o] ? "" : `<p class="pr-why"><b>${"ABCD"[k]}. ${esc(it.q.o[o])}</b><br>${esc(it.q.r[o].replace(/^\s*(incorrect|wrong|mali)\s*[.:!-]\s*/i, ""))}</p>`).join("");
       const prEl = () => $("#present");
+      // keep the chosen admin tab in view after each redraw
+      new MutationObserver(() => { const on = document.querySelector(".ad-tabs .on, .ad-side-nav .on"); if (!on) return; const s = on.parentElement; if (s.scrollWidth > s.clientWidth) { const x = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2; if (Math.abs(s.scrollLeft - x) > 4) s.scrollLeft = x; } }).observe(document.getElementById("app"), { childList: true });
       function closePresent() { TTS.stop(); clearInterval(PR.timer); const el = prEl(); if (!el) return; el.remove(); document.removeEventListener("keydown", prKey); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
       const prBtn = (v, label, cls = "", extra = "") => `<button type="button" class="pr-btn ${cls}" data-pr="${v}"${extra}>${label}</button>`;
       const prTopics = () => Bank.byCat(PR.cat);
@@ -1577,8 +1579,7 @@ window.__TARA_ADMIN_LOADED = true;
                 <div class="pr-face back">
                   ${prMetaHTML(it.q, curMarkedAns, "Answer", PR.i, PR.items.length)}
                   <h2 class="pr-qhead">${esc(it.q.cardBack || it.q.o[it.q.a])}</h2>
-                  ${it.q.kw ? `<p class="pr-why"><b>Keyword:</b> ${esc(it.q.kw)}</p>` : ""}
-                  ${cardRat ? `<p class="pr-why">${esc(cardRat)}</p>` : ""}${prOthers(it)}
+                  ${cardRat ? `<p class="pr-why">${esc(cardRat)}</p>` : ""}${it.q.kw ? `<p class="pr-why"><small>${esc(it.q.kw)}</small></p>` : ""}
                   <span class="pr-flip-cue">Tap card to flip back</span>
                 </div>
               </div>
@@ -2614,7 +2615,7 @@ window.closePresent = closePresent;
         if (!confirm(`${isBlk ? "Unblock" : "Block"} ${name}?`)) return;
         const { F, db } = Cloud.fb;
         const prev = AD.blocked[uid];
-        if (isBlk) delete AD.blocked[uid]; else AD.blocked[uid] = { id: uid, name, at: Date.now() };
+        if (isBlk) delete AD.blocked[uid]; else { AD.blocked[uid] = { id: uid, name, at: Date.now() }; Cloud.fb?.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "leaderboard", uid)).catch(() => {}); }
         rerender(); // Optimistic UI
         try {
           if (isBlk) {

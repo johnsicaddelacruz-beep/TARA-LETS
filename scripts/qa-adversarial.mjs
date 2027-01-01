@@ -49,8 +49,8 @@ assert("No box-shadow values in :root or v1.0.80 CSS block",
   !/box-shadow\s*:\s*(?!none\b)[^;]+;/i.test(v80Block));
 
 // 8. admin.js precached in sw.js and lazy-loaded in index.html
-assert("admin.js precached in sw.js SHELL",
-  swJs.includes("'src/js/admin.js'"));
+assert("admin.js is not precached for every visitor",
+  !swJs.includes("'src/js/admin.js'"));
 assert("admin.js NOT eagerly loaded in index.html",
   !/<script[^>]+src=["'][^"']*admin\.js["']/i.test(indexHtml));
 

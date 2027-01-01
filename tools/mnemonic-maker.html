@@ -186,17 +186,30 @@
       :root[data-app="light"] { --bg:#F5F6FA; --card:#FFFFFF; --soft:#EEF1F8; --border:#CBD3E6; --text:#0F1B3D; --muted:#4A577A; --gold:#7A5900; --ink:#FFFFFF; --danger:#B91C1C; }
     :root[data-app="light"] header { --text:#FFFFFF; --muted:#C7D0EA; --card:#1B2850; --soft:#1B2850; --border:#3A4A7D; --gold:#FACC15; --ink:#0D1631; }
     #slideCanvas { max-height: min(70svh, 900px); }
-    .fs-nav, #descBox[hidden] { display: none; }
+    .fs-nav { display: none; }
     .stage.fs { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; }
     .stage:fullscreen #slideCanvas, .stage.fs #slideCanvas { width: 100%; height: calc(100% - 64px); max-height: none; object-fit: contain; margin-bottom: 64px; }
     .stage:fullscreen .fs-nav, .stage.fs .fs-nav { display: flex; gap: 12px; align-items: center; position: absolute; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-    #descBox { padding: 12px 16px; line-height: 1.5; white-space: pre-line; }
     @media (max-width: 640px) {
       .bar > .row, #singleBar, #gridBar { width: 100%; margin-left: 0 !important; justify-content: center; flex-wrap: wrap; }
       .seg { width: 100%; display: flex; } .seg button { flex: 1; }
       #aspectSelect, #gridBar select { flex: 1; min-width: 0; }
     }
     @media print { #printContainer img { max-height: 100vh; object-fit: contain; break-inside: avoid; } }
+    #singleBar, .bar > .row { row-gap: 8px; }
+    .stage:fullscreen .fs-nav, .stage.fs .fs-nav { display: grid; grid-template-columns: 1fr auto 1fr; width: min(520px, 94%); }
+    .fs-nav #fsCount { padding: 6px 14px; border: 1px solid currentColor; border-radius: 99px; color: #fff; }
+    .fs-nav #fsExit { grid-column: 1 / -1; }
+    .stage:fullscreen #slideCanvas, .stage.fs #slideCanvas { height: calc(100% - 132px); margin-bottom: 132px; }
+    aside.sidebar > select { width: calc(100% - 20px); margin: 10px; }
+    .sub-one { display: flex; flex-wrap: nowrap !important; justify-content: center; gap: 6px !important; }
+    .sub-one .btn { white-space: nowrap; padding-inline: 10px; }
+    @media (max-width: 640px) {
+      .bar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+      .bar select { width: 100%; }
+    }
+    header .head-in { flex-wrap: nowrap; align-items: center; }
+    header .brand { flex-wrap: nowrap; } header h1 { color: #fff; font-size: 17px; }
   </style>
 </head>
 <body>
@@ -207,8 +220,8 @@
     <div class="head-in">
       <div class="brand">
         <span class="brand-tag">TARA-LETS!</span>
-        <h1>Mnemonic Maker</h1>
-        <span id="deckCountPill" class="count-pill mono">74 cards</span>
+        <h1>Mnemonics</h1>
+        <span id="deckCountPill" class="count-pill mono" hidden>74 cards</span>
       </div>
       <div class="row">
         <button type="button" id="btnOpenTsv" class="btn btn-gold" data-admin="1">+ Paste TSV</button>
@@ -279,7 +292,7 @@
 
       <div class="stage" id="mnStageBox">
         <canvas id="slideCanvas" width="1600" height="1200" aria-label="Mnemonic preview"></canvas>
-        <div class="fs-nav"><button type="button" class="btn" id="fsPrev" aria-label="Previous">‹ Back</button><b id="fsCount"></b><button type="button" class="btn" id="fsNext" aria-label="Next">Next ›</button><button type="button" class="btn" id="fsExit">Exit</button></div>
+        <div class="fs-nav"><button type="button" class="btn" id="fsPrev" aria-label="Previous">‹ Back</button><b id="fsCount"></b><button type="button" class="btn" id="fsNext" aria-label="Next">Next ›</button><button type="button" class="btn btn-gold" id="fsExit">Exit</button></div>
       </div>
 
       <div class="bar sub-bar" style="border-top:1px solid var(--border);justify-content:center;">
@@ -290,7 +303,6 @@
           <span id="slideCounter" class="mono" style="font-weight:800;font-size:12.5px;padding:0 4px;">01 / 74</span>
           <button type="button" id="btnNext" class="btn" aria-label="Next" style="padding:6px 11px;">›</button>
           <button type="button" id="btnFullStage" class="btn">Full Screen</button>
-          <button type="button" id="btnDesc" class="btn" aria-pressed="false">Description</button>
         </div>
       </div>
 
@@ -546,7 +558,7 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
     let deck = INITIAL_DECK.map((c) => ({ ...c }));
     try {
       const d = window.frameElement && window.frameElement.id === "mnDeckFrame" && window.parent.TARA_MN_DECK;
-      if (d && d.cards.length) { deck = d.cards.map((c) => ({ ...c })); document.getElementById("brandFooterRightInput").value = d.title.toUpperCase() + " • BY SIR JC"; }
+      if (d && d.cards.length) { deck = d.cards.map((c) => ({ ...c, desc: c.desc || c.description || "" })); document.getElementById("brandFooterRightInput").value = d.title.toUpperCase() + " • BY SIR JC"; }
     } catch (_) {}
     let filteredIndices = deck.map((_, i) => i);
     let currentPos = 0;
@@ -781,7 +793,7 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
       const hasDesc = !hideAnswer && toggleDesc.checked && Boolean((card.desc || "").trim());
       const hasCue = !hideAnswer && Boolean((card.cue || "").trim());
 
-      let fit = 1;
+      let fit = 1.8;
       let titleFontSize, titleFont, titleLines, titleLH, titleBlockH;
       let mnemSize, mnemBlockH;
       let cardPadX, cardPadY, expFontSize, expBaseFont, expHiFont, expLines, expLH, expCardH;
@@ -789,9 +801,9 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
       let cueFontSize, cueFont, cuePadX, cuePadY, cueLines, cueLH, cueCardH;
       let gap1, gap2, gapDesc, gap3, totalBlockH;
 
-      for (let attempt = 0; attempt < 12; attempt++) {
+      for (let attempt = 0; attempt < 32; attempt++) {
         const fs = S * fit;
-        titleFontSize = Math.max(11, Math.round(30 * fs));
+        titleFontSize = Math.max(7, Math.round(30 * fs));
         titleFont = `800 ${titleFontSize}px ${fontStack}`;
         titleLines = wrapPlainLines(c, fullTitle, maxTextW * 0.94, titleFont);
         titleLH = Math.round(titleFontSize * 1.28);
@@ -808,7 +820,7 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
 
         cardPadX = Math.round(36 * fs); cardPadY = Math.round(24 * fs);
         const expInnerW = Math.max(60, maxTextW - cardPadX * 2);
-        expFontSize = Math.max(11, Math.round(38 * fs));
+        expFontSize = Math.max(7, Math.round(38 * fs));
         expBaseFont = `500 ${expFontSize}px ${fontStack}`;
         expHiFont = `900 ${expFontSize}px ${fontStack}`;
         expLines = wrapRichLines(c, rawExpansion, expInnerW, expBaseFont, expHiFont);
@@ -821,13 +833,13 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
         expLH = Math.round(expFontSize * 1.4);
         expCardH = expLines.length * expLH + cardPadY * 2;
 
-        descFontSize = Math.max(10, Math.round(25 * fs));
+        descFontSize = Math.max(7, Math.round(25 * fs));
         descFont = `500 ${descFontSize}px ${fontStack}`;
         descLines = hasDesc ? wrapPlainLines(c, card.desc.trim(), maxTextW * 0.92, descFont) : [];
         descLH = Math.round(descFontSize * 1.36);
         descBlockH = hasDesc ? descLines.length * descLH : 0;
 
-        cueFontSize = Math.max(10, Math.round(23 * fs));
+        cueFontSize = Math.max(7, Math.round(23 * fs));
         cueFont = `600 ${cueFontSize}px ${fontStack}`;
         cuePadX = Math.round(24 * fs); cuePadY = Math.round(16 * fs);
         cueLines = hasCue ? wrapPlainLines(c, `Tip: ${card.cue}`, Math.max(60, maxTextW * 0.94 - cuePadX * 2), cueFont) : [];
@@ -838,8 +850,8 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
         gapDesc = hasDesc ? Math.round(18 * fs) : 0;
         gap3 = hasCue ? Math.round(18 * fs) : 0;
         totalBlockH = titleBlockH + gap1 + mnemBlockH + gap2 + expCardH + gapDesc + descBlockH + gap3 + cueCardH;
-        if (totalBlockH <= contentH || fit <= 0.52) break;
-        fit = Math.max(0.5, fit * 0.9);
+        if (totalBlockH <= contentH || fit <= 0.3) break;
+        fit = Math.max(0.3, fit * 0.94);
       }
       let cursorY = contentTop + Math.max(0, (contentH - totalBlockH) / 2);
 
@@ -1367,15 +1379,19 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
     }
 
     {
-      const $id = (x) => document.getElementById(x), stage = $id("mnStageBox"), box = document.createElement("div");
-      box.id = "descBox"; box.hidden = true; stage.after(box);
-      const sync = () => {
-        const c = deck[getCurrentCardIndex()] || {};
-        box.textContent = c.description || c.desc || "No description for this card.";
-        $id("fsCount").textContent = $id("slideCounter").textContent;
-      };
+      const $id = (x) => document.getElementById(x), stage = $id("mnStageBox");
+      const sync = () => { $id("fsCount").textContent = $id("slideCounter").textContent; };
       new MutationObserver(sync).observe($id("slideCounter"), { childList: true, characterData: true, subtree: true });
-      $id("btnDesc").onclick = (e) => { box.hidden = !box.hidden; e.currentTarget.setAttribute("aria-pressed", String(!box.hidden)); sync(); };
+      const host = window.frameElement ? window.parent : null;
+      const side = document.querySelector("aside.sidebar");
+      if (host && side && host.TARA_MN_OPTS) {
+        const sel = document.createElement("select");
+        sel.className = "field"; sel.setAttribute("aria-label", "Choose category or topic");
+        sel.add(new Option("Change category or topic…", ""));
+        host.TARA_MN_OPTS().forEach(([v, l]) => sel.add(new Option(l, v)));
+        sel.onchange = () => sel.value && host.TARA_MN_OPEN(sel.value);
+        side.prepend(sel);
+      }
       $id("fsPrev").onclick = () => $id("btnPrev").click();
       $id("fsNext").onclick = () => $id("btnNext").click();
       $id("fsExit").onclick = () => { stage.classList.remove("fs"); if (document.fullscreenElement) document.exitFullscreen(); };
@@ -1384,6 +1400,7 @@ HERE IS MY CONTENT TO CONVERT INTO MNEMONICS:
       stage.addEventListener("touchend", (e) => { const dx = x0 === null ? 0 : e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50 && !e.target.closest("button")) $id(dx < 0 ? "btnNext" : "btnPrev").click(); });
       sync();
     }
+    { const q = document.getElementById("btnFullStage").parentElement; q.classList.add("sub-one"); const c = document.getElementById("slideCounter").parentElement; if (c !== q) q.prepend(c); else q.prepend(...["btnPrev", "slideCounter", "btnNext"].map((i) => document.getElementById(i))); }
     syncQuizUi();
     applySearch();
   </script>
