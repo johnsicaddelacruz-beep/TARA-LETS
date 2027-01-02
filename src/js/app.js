@@ -254,6 +254,8 @@
         const re = new RegExp("(" + needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig");
         return safe.replace(re, "<mark>$1</mark>");
       };
+      const safeHttpsUrl = (u, max = 300) => { const s = String(u || "").trim(); return s.length <= max && /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com\/[^\s]*$/i.test(s) ? s : ""; };
+      const utf8Bytes = (s) => (typeof TextEncoder !== "undefined" ? new TextEncoder().encode(s).length : s.length * 2);
 
       let CFG = CONFIG;
       let lang = lsGet("let_lang", "en") === "fil" ? "fil" : "en";
@@ -271,35 +273,51 @@
             try {
               const req = indexedDB.open("tara_lets_bank_v1", 1);
               req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("topics")) req.result.createObjectStore("topics"); };
-              req.onsuccess = () => { this.db = req.result; res(this.db); };
+              req.onsuccess = () => { this.db = req.result; this.db.onclose = () => { this.db = null; }; res(this.db); };
               req.onerror = () => res(null);
-            } catch (_) { res(null); }
+            } catch (err) { console.warn(err); res(null); }
           });
         },
+        resetIfClosed(err) { if (err?.name === "InvalidStateError") this.db = null; },
         async get(key) {
           const db = await this.open(); if (!db) return null;
-          return new Promise((res) => { const req = db.transaction("topics", "readonly").objectStore("topics").get(key); req.onsuccess = () => res(req.result || null); req.onerror = () => res(null); });
+          return new Promise((res) => {
+            try { const req = db.transaction("topics", "readonly").objectStore("topics").get(key); req.onsuccess = () => res(req.result || null); req.onerror = () => res(null); }
+            catch (err) { this.resetIfClosed(err); console.warn(err); res(null); }
+          });
         },
         async getMany(keys) {
           const db = await this.open(); if (!db || !keys.length) return {};
           return new Promise((res) => {
-            const out = {}, tx = db.transaction("topics", "readonly"), st = tx.objectStore("topics");
-            keys.forEach((k) => { const r = st.get(k); r.onsuccess = () => { if (r.result) out[k] = r.result; }; });
-            tx.oncomplete = () => res(out);
-            tx.onerror = () => res(out);
+            const out = {};
+            try {
+              const tx = db.transaction("topics", "readonly"), st = tx.objectStore("topics");
+              keys.forEach((k) => { const r = st.get(k); r.onsuccess = () => { if (r.result) out[k] = r.result; }; });
+              tx.oncomplete = () => res(out);
+              tx.onerror = () => res(out);
+            } catch (err) { this.resetIfClosed(err); console.warn(err); res(out); }
           });
         },
         async set(key, val) {
           const db = await this.open(); if (!db) return;
-          return new Promise((res) => { const tx = db.transaction("topics", "readwrite"); tx.objectStore("topics").put(val, key); tx.oncomplete = () => res(); tx.onerror = () => res(); });
+          return new Promise((res) => {
+            try { const tx = db.transaction("topics", "readwrite"); tx.objectStore("topics").put(val, key); tx.oncomplete = () => res(); tx.onerror = () => res(); }
+            catch (err) { this.resetIfClosed(err); console.warn(err); res(); }
+          });
         },
         async keys() {
           const db = await this.open(); if (!db) return [];
-          return new Promise((res) => { const req = db.transaction("topics", "readonly").objectStore("topics").getAllKeys(); req.onsuccess = () => res(req.result || []); req.onerror = () => res([]); });
+          return new Promise((res) => {
+            try { const req = db.transaction("topics", "readonly").objectStore("topics").getAllKeys(); req.onsuccess = () => res(req.result || []); req.onerror = () => res([]); }
+            catch (err) { this.resetIfClosed(err); console.warn(err); res([]); }
+          });
         },
         async clear() {
           const db = await this.open(); if (!db) return;
-          return new Promise((res) => { const tx = db.transaction("topics", "readwrite"); tx.objectStore("topics").clear(); tx.oncomplete = () => res(); tx.onerror = () => res(); });
+          return new Promise((res) => {
+            try { const tx = db.transaction("topics", "readwrite"); tx.objectStore("topics").clear(); tx.oncomplete = () => res(); tx.onerror = () => res(); }
+            catch (err) { this.resetIfClosed(err); console.warn(err); res(); }
+          });
         },
       };
 
@@ -660,7 +678,7 @@
           let text = null;
           if (isEngKey(key) && Cloud.fb && canEngMajor()) { const s = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "premium", key)).catch((err) => (console.warn(err), null)); if (s?.exists()) text = s.data().text; }
           if (text === null) {
-            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""), { signal: AbortSignal.timeout?.(30000) });
+            const r = await this.fetchSafe("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""), {}, 2, 20000);
             if (!r.ok) throw Error("HTTP " + r.status + " " + tp.file);
             text = await r.text();
           }
@@ -707,7 +725,7 @@
 
       /* SECTION 4: CLOUD (Optional Firebase Auth + Firestore Sync) */
       Object.assign(Cloud, {
-        user: null, admin: false, engMajorUnlocked: false, accessReq: null, status: "idle", fb: null, seenRev: 0, last: 0, _t: null, _busy: false,
+        user: null, admin: false, engMajorUnlocked: false, accessReq: null, status: "idle", fb: null, seenRev: 0, last: 0, _t: null, _busy: false, _dirtyGen: 0,
         enabled() { const f = CFG.firebase; return !!(f && f.apiKey && f.projectId && f.appId); },
         setStatus(s) { this.status = s; const b = $("#btnAcct"); if (b) b.dataset.s = s; },
         _initP: null,
@@ -725,7 +743,7 @@
             this.fb = { Au, F, auth: Au.getAuth(app), db: F.getFirestore(app) };
             Au.onAuthStateChanged(this.fb.auth, (u) => this.onUser(u));
             return this.fb;
-          } catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); return null; }
+          } catch (err) { console.warn(err); this.setStatus(navigator.onLine ? "err" : "off"); return null; }
         },
         autoInit() { if (navigator.onLine && this.enabled() && lsGet("let_signed", false)) this.init(); },
         async signIn() {
@@ -761,13 +779,17 @@
             await fb.Au.updateProfile(cred.user, { displayName: cleanName }).catch(console.warn);
             if (this.user) this.user.name = cleanName;
           }
+          if (cred?.user && typeof fb.Au.sendEmailVerification === "function") {
+            await fb.Au.sendEmailVerification(cred.user).catch(console.warn);
+          }
         },
+        verifiedEmail() { return this.user?.emailVerified ? String(this.user.email || "").slice(0, 120) : ""; },
         async resetPassword(email) {
           const fb = await this.init();
           if (!fb) throw new Error(t("cloud_off"));
           await fb.Au.sendPasswordResetEmail(fb.auth, email.trim());
         },
-        async signOut() { await this.push(true).catch(console.warn); if (this.fb) await this.fb.Au.signOut(this.fb.auth); lsSet("let_signed", false); },
+        async signOut(skipPush = false) { if (!skipPush) await this.push(true).catch(console.warn); if (this.fb) await this.fb.Au.signOut(this.fb.auth); lsSet("let_signed", false); },
         async refreshAccess() {
           if (!this.uid || !this.fb) { this.engMajorUnlocked = false; this.accessReq = null; return false; }
           try {
@@ -779,7 +801,8 @@
             ]);
             if (!this.admin && blkSnap && blkSnap.exists()) {
               const reason = blkSnap.data()?.reason || "Your account has been suspended by the administrator.";
-              await this.signOut().catch(console.warn);
+              await this.signOut(true).catch(console.warn);
+              this.uid = null;
               modal("Account Blocked", `<p class="muted">${esc(reason)}</p><button type="button" class="btn primary" data-act="mclose">Close</button>`);
               return false;
             }
@@ -797,20 +820,27 @@
                 if (!dlgEl()?.open) modal("Message from Sir JC 💛", `<p style="font-size:14.5px;line-height:1.55;white-space:pre-wrap">${esc(nd.msg || "We miss you! Jump back in with a quick 10-item drill today.")}</p><div class="row mt12"><a class="btn primary" href="#/fast-drills" data-act="mclose">Start Fast Drills</a><button type="button" class="btn" data-act="mclose">Close</button></div>`);
               }, 900);
             }
-          } catch (_) { this.accessCheckFailed = true; }
+          } catch (err) { console.warn(err); this.accessCheckFailed = true; }
           return this.engMajorUnlocked;
         },
         async onUser(u) {
           if (!u) { this.uid = null; this.user = null; this.admin = false; this.engMajorUnlocked = false; this.accessReq = null; this.seenRev = 0; Store.load(); this.setStatus("idle"); return refreshChrome(); }
           const createdAt = u.metadata?.creationTime ? Date.parse(u.metadata.creationTime) : (lsGet("let_created_" + u.uid, 0) || Date.now());
           lsSet("let_created_" + u.uid, createdAt);
-          this.uid = u.uid; this.user = { name: u.displayName || (u.email || "").split("@")[0] || "Reviewer", email: u.email || "", photo: u.photoURL || "", createdAt, lastLogin: Date.now() };
+          this.uid = u.uid; this.user = { name: u.displayName || (u.email || "").split("@")[0] || "Reviewer", email: u.email || "", emailVerified: !!u.emailVerified, photo: u.photoURL || "", createdAt, lastLogin: Date.now() };
           lsSet("let_signed", true);
           if (dlgEl()?.open && $("#authForm")) closeModal();
           const guest = Store.peek("guest"); Store.load(); this.setStatus("syncing"); refreshChrome();
           this.hydrateFailed = false;
-          try { await this.pull(guest); await this.checkAdmin(); await this.refreshAccess(); await this.pullConfig(); this.setStatus("ok"); }
-          catch (_) { this.hydrateFailed = true; this.setStatus(navigator.onLine ? "err" : "off"); }
+          try {
+            await this.checkAdmin();
+            await this.refreshAccess();
+            if (!this.uid) return;
+            await this.pull(guest);
+            await this.pullConfig();
+            this.setStatus("ok");
+          }
+          catch (err) { console.warn(err); this.hydrateFailed = true; this.setStatus(navigator.onLine ? "err" : "off"); }
           refreshChrome();
           if (typeof maybeShowSignedInPopups === "function") setTimeout(() => maybeShowSignedInPopups(), 250);
         },
@@ -827,7 +857,7 @@
             this.queue(true);
           }
         },
-        async checkAdmin() { try { this.admin = (await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "admins", this.uid))).exists(); } catch (_) { this.admin = false; } },
+        async checkAdmin() { try { this.admin = (await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "admins", this.uid))).exists(); } catch (err) { console.warn(err); this.admin = false; } },
         async pullConfig() {
           try {
             const p = await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "config", "premium"));
@@ -838,13 +868,21 @@
               if (m.at !== lsGet("let_p_" + key, 0)) { await IDB.set(key, null); lsSet("let_p_" + key, m.at); }
             }
           } catch (_) { console.warn(_); }
+          let fixes = {};
           try {
             const fx = await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "config", "questionFixes"));
-            if (fx.exists() && fx.data().items) {
-              Bank.fixes = fx.data().items;
-              Object.values(Bank.cache).forEach((qs) => Bank.applyFixes(qs));
-            }
+            if (fx.exists() && fx.data().items) fixes = Object.assign({}, fx.data().items);
           } catch (_) { console.warn(_); }
+          if (canEngMajor()) {
+            try {
+              const pfx = await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "premium", "questionFixes"));
+              if (pfx.exists() && pfx.data().items) Object.assign(fixes, pfx.data().items);
+            } catch (_) { console.warn(_); }
+          }
+          if (Object.keys(fixes).length) {
+            Bank.fixes = fixes;
+            Object.values(Bank.cache).forEach((qs) => Bank.applyFixes(qs));
+          }
           try {
             const s = await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "config", "app"));
             if (s.exists()) {
@@ -858,13 +896,18 @@
             }
           } catch (_) { console.warn(_); }
         },
-        queue(now) { if (!this.uid || !this.fb) return; clearTimeout(this._t); this._t = setTimeout(() => this.push(), now ? 1500 : 120000); this._pending = true; },
+        queue(now) { if (!this.uid || !this.fb) return; clearTimeout(this._t); this._dirtyGen++; this._t = setTimeout(() => this.push(), now ? 1500 : 120000); this._pending = true; },
         flush() { if (this._pending && this.uid && this.fb && navigator.onLine) this.push(); },
         statsDoc(d) {
-          const sk = Store.streak(), best = d.mock.reduce((m, x) => Math.max(m, pct(x.c, x.n)), 0), top = {};
-          for (const k in d.top) top[k] = [d.top[k][0], d.top[k][1]];
-          const miss = Object.fromEntries(Object.entries(d.wrong || {}).sort((a, b) => b[1] - a[1]).slice(0, 20));
-          return { mocks: d.mock.slice(-10).map((m) => ({ t: m.t, c: m.c, n: m.n, p: m.p })), miss, name: this.user.name, email: this.user.email, createdAt: this.user.createdAt || lsGet("let_created_" + this.uid, 0) || Date.now(), lastLogin: this.user.lastLogin || Date.now(), last: Date.now(), referredBy: String(lsGet("tara_ref", "") || "").slice(0, 60), a: d.tot[0], c: d.tot[1], ms: d.tot[2], xp: xpInfo(d).xp, streak: sk.cur, best: sk.best, mockN: d.mock.length, mockBest: best, mockPass: d.mock.filter((x) => x.p).length, top };
+          const sk = Store.streak(), mocks = Array.isArray(d.mock) ? d.mock : [], best = mocks.reduce((m, x) => Math.max(m, pct(x.c, x.n)), 0), top = {};
+          const intClamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number.isFinite(Number(v)) ? Number(v) : 0)));
+          const a = intClamp(d.tot?.[0], 0, 500000), c = intClamp(d.tot?.[1], 0, a), ms = intClamp(d.tot?.[2], 0, 1000000000000);
+          const mockN = intClamp(mocks.length, 0, 5000), mockPass = intClamp(mocks.filter((x) => x.p).length, 0, mockN), mockBest = intClamp(best, 0, 100);
+          const xp = intClamp(xpInfo(d).xp, 0, 10000000), streak = intClamp(sk.cur, 0, 3650), bestSk = intClamp(sk.best, 0, 3650);
+          const now = Date.now();
+          for (const [k, v] of Object.entries(d.top || {}).slice(0, 1000)) if (Array.isArray(v)) top[k] = [intClamp(v[0], 0, 500000), intClamp(v[1], 0, 500000)];
+          const miss = Object.fromEntries(Object.entries(d.wrong || {}).sort((x, y) => (Number(y[1]) || 0) - (Number(x[1]) || 0)).slice(0, 20).map(([k, v]) => [k, intClamp(v, 0, 500000)]));
+          return { mocks: mocks.slice(-10).map((m) => ({ t: intClamp(m.t, 0, now + 60000), c: intClamp(m.c, 0, 5000), n: intClamp(m.n, 0, 5000), p: !!m.p })), miss, name: String(this.user?.name || "").slice(0, 100), email: this.verifiedEmail(), createdAt: intClamp(this.user?.createdAt || lsGet("let_created_" + this.uid, 0) || now, 0, now + 60000), lastLogin: intClamp(this.user?.lastLogin || now, 0, now + 60000), last: now, referredBy: String(lsGet("tara_ref", "") || "").slice(0, 60), a, c, ms, xp, streak, best: bestSk, mockN, mockBest, mockPass, top };
         },
         _errCount: 0,
         logError(msg) {
@@ -875,38 +918,42 @@
           this.fb.F.setDoc(this.fb.F.doc(this.fb.db, "errors", `${this.uid}_${Math.floor(Math.random() * 20)}`), {
             uid: this.uid,
             name: (this.user?.name || "").slice(0, 40),
-            email: (this.user?.email || "").slice(0, 80),
+            email: this.verifiedEmail(),
             msg: text,
             route: (location.hash || "#/home").slice(0, 80),
             at: Date.now(),
           }).catch(console.warn);
         },
         async push(force) {
-          if (!this.uid || !this.fb || this._busy || (!this._pending && !force)) return;
-          clearTimeout(this._t); this._busy = true; this.setStatus("syncing");
+          if (!this.uid || !this.fb || (!this._pending && !force)) return;
+          if (this._busy) { this._pending = true; this._dirtyGen++; return; }
+          clearTimeout(this._t); this._busy = true; const gen = this._dirtyGen; this.setStatus("syncing");
           try {
             const { F, db } = this.fb, ref = F.doc(db, "users", this.uid), snap = await F.getDoc(ref);
             let d = Store.d, rrev = 0;
             if (snap.exists()) { const x = snap.data(); rrev = x.rev || 0; if (rrev > this.seenRev) { try { d = mergeData(d, JSON.parse(x.blob), "max"); } catch (_) { console.warn(_); } } }
             d.rev = rrev + 1; let blob = JSON.stringify(d);
-            if (blob.length > 900000) { d.sess = d.sess.slice(-40); d.mock = d.mock.slice(-20); blob = JSON.stringify(d); }
+            if (utf8Bytes(blob) > 950000) { d.sess = d.sess.slice(-40); d.mock = d.mock.slice(-20); blob = JSON.stringify(d); }
+            if (utf8Bytes(blob) > 950000) { d.sess = d.sess.slice(-15); const nKeys = Object.keys(d.notes || {}); if (nKeys.length > 100) d.notes = Object.fromEntries(nKeys.slice(-100).map((k) => [k, d.notes[k]])); blob = JSON.stringify(d); }
             await F.setDoc(ref, { blob, rev: d.rev, upd: Date.now() });
             if (!lsGet("let_optout_analytics", false)) {
               const sd = this.statsDoc(d);
-              await F.setDoc(F.doc(db, "stats", this.uid), sd, { merge: true });
+              await F.setDoc(F.doc(db, "stats", this.uid), sd);
               lsSet("let_stats_pushed_" + this.uid, true);
               const accN = pct(sd.c, sd.a), mocksN = sd.mockPass || 0;
               await F.setDoc(F.doc(db, "leaderboard", this.uid), {
                 name: (sd.name || "Reviewer").split(" ")[0].slice(0, 40),
-                photo: (this.user?.photo || "").slice(0, 300),
+                photo: safeHttpsUrl(this.user?.photo, 300),
                 xp: sd.xp, a: sd.a, c: sd.c, streak: sd.streak, acc: accN, mocks: mocksN,
                 power: calcPower({ a: sd.a, c: sd.c, streak: sd.streak, mocks: mocksN }),
                 at: F.serverTimestamp(),
               }).catch(console.warn);
             }
-            Store.d = d; Store.persist(); this.seenRev = d.rev; this.last = Date.now(); this._pending = false; this.setStatus("ok");
-          } catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
-          finally { this._busy = false; }
+            Store.d = d; Store.persist(); this.seenRev = d.rev; this.last = Date.now();
+            if (this._dirtyGen === gen) this._pending = false;
+            this.setStatus("ok");
+          } catch (err) { console.warn(err); this.setStatus(navigator.onLine ? "err" : "off"); }
+          finally { this._busy = false; if (this._dirtyGen !== gen || this._pending) this.queue(true); }
         },
       });
       function calcPower(r) {
@@ -915,6 +962,7 @@
       }
       const BADGES_CACHE = { map: {}, at: 0, loading: null };
       async function loadAdminBadges(force = false) {
+        if (!Cloud.uid) return BADGES_CACHE.map;
         if (!force && BADGES_CACHE.at && Date.now() - BADGES_CACHE.at < 300000) return BADGES_CACHE.map;
         if (BADGES_CACHE.loading) return BADGES_CACHE.loading;
         BADGES_CACHE.loading = (async () => {
@@ -1031,7 +1079,7 @@
         return Math.max(0, Math.min(100, Math.round(((wS ? wA / wS : raw) * 0.65 + raw * 0.35) * 100 + bonus)));
       }
       function xpInfo(d) {
-        const xp = (d.tot[1] || 0) * 10 + (d.sess?.length || 0) * 5 + (d.mock?.filter((m) => m.p).length || 0) * 50;
+        const xp = d.tot?.[0] > 0 ? (d.tot[1] || 0) * 10 + (d.sess?.length || 0) * 5 + (d.mock?.filter((m) => m.p).length || 0) * 50 : 0;
         const ranks = [[0, "Student Teacher"], [200, "Pre-Service"], [600, "Review Ready"], [1200, "Board Ready"], [2500, "Topnotcher Track"]];
         let rank = ranks[0][1], next = ranks[1][0];
         for (let i = 0; i < ranks.length; i++) if (xp >= ranks[i][0]) { rank = ranks[i][1]; next = ranks[i + 1]?.[0] || ranks[i][0]; }
@@ -1426,9 +1474,9 @@
                     ${card("cards", "cards", "cards_t", t("card_desc"))}
                   </div>
                   <div class="carousel-dots" data-carousel-dots aria-label="Study mode slides">
-                    <button type="button" class="active" data-slide="0" aria-label="Slide 1"></button>
-                    <button type="button" data-slide="1" aria-label="Slide 2"></button>
-                    <button type="button" data-slide="2" aria-label="Slide 3"></button>
+                    <button type="button" class="active" aria-current="true" data-slide="0" aria-label="Slide 1"></button>
+                    <button type="button" aria-current="false" data-slide="1" aria-label="Slide 2"></button>
+                    <button type="button" aria-current="false" data-slide="2" aria-label="Slide 3"></button>
                   </div>
                 </div>
               </section>              <div class="home-qotd-col">
@@ -1437,7 +1485,7 @@
                 </div>
               </div>
             </div>
-            <details class="card faq-wrap"><summary class="faq-title"><h3 class="m0">Frequently Asked Questions</h3></summary>
+            <details class="card faq-wrap"><summary class="faq-title"><span class="faq-title-txt">Frequently Asked Questions</span></summary>
               <div class="faq-list">
                 <details class="faq-item"><summary>Is General Education and Professional Education free?</summary><p>Yes. GenEd and ProfEd practice tests, fast drills, 150-item mock exams, and LOTS flashcards are free with unlimited tries.</p></details>
                 <details class="faq-item"><summary>Can I review offline without mobile data?</summary><p>Yes. Once topics load once, TARA-LETS! caches question banks and your study progress on your device so you can keep drilling offline.</p></details>
@@ -2194,12 +2242,13 @@
           ${navbar({ back: "cback", skip: "cskip", flag: "cflag", noBack: !C.i, flagged: C.flags[q.id] })}`;
       };
       A.flip = () => { const C = S.cards, fc = $("#app .flipcard"); if (!C || !fc || C.busy) return; C.flip = !C.flip; C.busy = true; fc.classList.toggle("flipped", C.flip); setTimeout(() => { C.busy = false; if (S.cards === C) rerender(); }, 480); };
-      A.cback = () => { if (S.cards.i > 0) { S.cards.i--; S.cards.flip = false; view(); } };
-      A.cskip = () => { S.cards.i++; S.cards.flip = false; view(); };
-      A.cflag = () => { const id = S.cards.qs[S.cards.i].id; if (S.cards.flags[id]) delete S.cards.flags[id]; else S.cards.flags[id] = 1; rerender(); };
-      A.cshuf = () => { const o = shufOrder(S.cards.i, S.cards.qs.length); S.cards.qs = reorder(S.cards.qs, o); S.cards.flip = false; rerender(); };
+      A.cback = () => { if (!S.cards || S.cards.i <= 0) return; S.cards.i--; S.cards.flip = false; view(); };
+      A.cskip = () => { if (!S.cards || !S.cards.qs[S.cards.i]) return; S.cards.i++; S.cards.flip = false; view(); };
+      A.cflag = () => { const q = S.cards?.qs[S.cards.i]; if (!q) return; const id = q.id; if (S.cards.flags[id]) delete S.cards.flags[id]; else S.cards.flags[id] = 1; rerender(); };
+      A.cshuf = () => { if (!S.cards || !S.cards.qs.length) return; const o = shufOrder(S.cards.i, S.cards.qs.length); S.cards.qs = reorder(S.cards.qs, o); S.cards.flip = false; rerender(); };
       A.cmark = (el) => {
-        const C = S.cards, q = C.qs[C.i], g = el.dataset.v;
+        const C = S.cards, q = C?.qs[C.i], g = el.dataset.v;
+        if (!C || !q) return;
         Store.touch(); setFcGrade(q.id, g);
         if (g === "1") C.knew++; else { g === "hard" ? C.hard++ : C.didnt++; C.miss.push(q); if (!C.repeated[q.id]) { C.repeated[q.id] = 1; C.qs.push(q); } }
         Store.save(); C.i++; C.flip = false; view();
@@ -2838,10 +2887,16 @@
         if (file.size > 2 * 1024 * 1024) return toast("Backup file is too large (max 2 MB).");
         if (!/\.json$/i.test(file.name) && file.type && !/json/i.test(file.type)) return toast("Please choose a valid .json backup file.");
         try {
-          const d = JSON.parse(await file.text());
-          if (!d || !Array.isArray(d.tot)) throw 0;
+          const d = JSON.parse(await file.text(), (k, v) => (k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v));
+          const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+          if (!isObj(d) || !Array.isArray(d.tot) || d.tot.length < 3 || !d.tot.slice(0, 3).every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0)) throw 0;
+          const base = Store.blank();
+          for (const k of ["top", "lv", "wrong", "days", "mis", "fc", "fcMeta", "saved", "notes", "modeStreak"]) {
+            if (!isObj(d[k])) d[k] = base[k];
+          }
+          for (const k of ["sess", "mock"]) if (!Array.isArray(d[k])) d[k] = base[k];
           if (!confirm("Replace progress with backup?")) return;
-          Store.d = Object.assign(Store.blank(), d); Store.save(true); view(); toast("Backup imported.");
+          Store.d = Object.assign(base, d, { tot: d.tot.slice(0, 3) }); Store.save(true); view(); toast("Backup imported.");
         } catch (_) { toast("Invalid backup file. Export a fresh backup from My Journey."); }
       };
       A.export = () => dloadText("let-progress-" + dayKey() + ".json", JSON.stringify(Store.d, null, 1), "application/json");
@@ -2925,7 +2980,7 @@
           const tp = engTopics[Math.floor(Math.random() * engTopics.length)];
           let qs = Bank.cache[tp.key];
           if (!qs) {
-            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""), { signal: AbortSignal.timeout?.(30000) });
+            const r = await Bank.fetchSafe("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""), {}, 2, 20000);
             if (!r.ok) throw new Error("HTTP " + r.status);
             qs = Bank.applyFixes(toQuestions(parseTsv(await r.text()), tp.key).qs);
           }
@@ -3185,17 +3240,28 @@
         modal("Report Question Issue", `<form data-submit="submitreport" data-id="${esc(qid)}"><label>Issue Type<select id="repType"><option>Wrong answer key</option><option>Typo / grammar error</option><option>Unclear or missing rationale</option><option>Duplicate question</option></select></label><label class="mt8">Details (optional)<textarea id="repNote" rows="3" maxlength="400" placeholder="Briefly explain the issue…"></textarea></label><label class="check mt8"><input type="checkbox" required><span>I consent to submitting this report to improve the question bank (see Privacy Policy).</span></label><div class="row"><button class="btn primary" type="submit">Submit Report</button><button type="button" class="btn" data-act="mclose">${t("close")}</button></div></form>`);
       };
       A.submitreport = async (form) => {
+        if (A._repBusy) return;
         const fb = Cloud.fb || (await Cloud.init());
         if (!fb) return toast("Reporting needs internet.");
         if (!Cloud.uid) return toast("Please sign in to send a report.");
+        A._repBusy = true;
         try {
-          const report = { qid: form.dataset.id, type: $("#repType").value, note: $("#repNote").value.trim(), uid: Cloud.uid || "guest", email: Cloud.user?.email || "", at: Date.now(), status: "open" };
+          const report = {
+            qid: String(form.dataset.id || "").slice(0, 120),
+            type: String($("#repType")?.value || "Other").slice(0, 80),
+            note: String($("#repNote")?.value || "").trim().slice(0, 500),
+            uid: Cloud.uid,
+            email: Cloud.verifiedEmail(),
+            at: Date.now(),
+            status: "open",
+          };
           // a taken slot is refused by the rules, so try a few
           for (let n = 0; ; n++) {
             try { await fb.F.setDoc(fb.F.doc(fb.db, "reports", `${Cloud.uid}_${Math.floor(Math.random() * 50)}`), report); break; } catch (e) { if (n >= 7) throw e; }
           }
           closeModal(); toast("Report submitted. Thank you!");
         } catch (e) { toast("Could not submit report: " + (e.code || e.message)); }
+        finally { A._repBusy = false; }
       };
 
       /* Upgraded Leaderboard / Ranks (Gmail Avatars + Streak / Top Scorer / Road to LPT + Stage & Gap Card) */
@@ -3329,6 +3395,7 @@
       A.rkdrill = () => { closeModal(); go("drills"); };
       A.leaderboard = async () => {
         if (CFG.ranksEnabled === false && !Cloud.admin) return modal("Top Reviewers", `<p class="muted">Leaderboard is temporarily paused for maintenance. Your progress is still saved!</p><button type="button" class="btn primary" data-act="mclose">Got it</button>`);
+        if (!Cloud.uid) return modal("Top Reviewers", `<p class="muted">Sign in to view the live leaderboard. Your local progress is safe.</p><div class="row"><button type="button" class="btn primary" data-act="account">Sign In</button><button type="button" class="btn" data-act="mclose">Close</button></div>`);
         modal("Top Reviewers", skelHTML("Loading ranks…"));
         const fb = Cloud.fb || (await Cloud.init());
         if (!fb) return modal("Top Reviewers", `<p class="muted">No internet connection right now. Your scores are safely saved on this device.</p><div class="row"><button type="button" class="btn primary" data-act="leaderboard">Try Again</button><button type="button" class="btn" data-act="mclose">Close</button></div>`);
@@ -3379,7 +3446,7 @@
       async function startChat() {
         stopChat();
         const fb = Cloud.fb || (await Cloud.init()); if (!fb) return toast("Communities needs internet.");
-        loadAdminBadges().then(() => { if (curRoute() === "chat") updateChatDOM(); });
+        if (Cloud.uid) loadAdminBadges().then(() => { if (curRoute() === "chat") updateChatDOM(); });
         const { F, db } = fb;
         if (CHAT.tab === "announcements") {
           CHAT.unsub = F.onSnapshot(F.query(F.collection(db, "announcements"), F.orderBy("at", "desc"), F.limit(50)), (snap) => {
@@ -3392,14 +3459,17 @@
           return;
         }
         if (!CFG.chatEnabled) return;
+        if (!Cloud.uid) { CHAT.msgs = []; updateChatDOM(); return; }
         const bindSnap = (qRef, clientFilter) => {
+          if (CHAT.unsub) { CHAT.unsub(); CHAT.unsub = null; }
           CHAT.unsub = F.onSnapshot(qRef, (snap) => {
             let docs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
             if (clientFilter) docs = docs.filter((m) => (m.channel || "General") === CHAT.ch);
             CHAT.msgs = filterWithin(docs, CFG.chatTtlMs);
             updateChatDOM();
-          }, () => {
-            if (!clientFilter) bindSnap(F.query(F.collection(db, "chat"), F.orderBy("at", "desc"), F.limit(80)), true);
+          }, (err) => {
+            if (!clientFilter && err?.code === "failed-precondition") bindSnap(F.query(F.collection(db, "chat"), F.orderBy("at", "desc"), F.limit(80)), true);
+            else console.warn(err);
           });
         };
         bindSnap(F.query(F.collection(db, "chat"), F.where("channel", "==", CHAT.ch), F.orderBy("at", "desc"), F.limit(60)), false);
@@ -3410,6 +3480,7 @@
         }, 60000);
       }
       function renderChatMsgs() {
+        if (!Cloud.uid) return `<p class="muted center">Sign in with Google to view and join Community Chat.</p>`;
         const recent = filterWithin(CHAT.msgs, CFG.chatTtlMs);
         if (!recent.length) return `<p class="muted center">No active messages in ${esc(CHAT.ch)} from the last 24 hours.</p>`;
         return recent.map((m) => {
@@ -3418,7 +3489,7 @@
           const time = ts ? new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
           const mute = Cloud.admin && !me ? `<button class="chat-del" data-act="admute" data-id="${esc(m.uid)}" data-name="${esc(m.name || "")}">Mute</button>` : "";
           const bdg = renderAdminBadges(m.uid, true);
-          return `<div class="chat-msg${me ? " me" : ""}">${m.photo ? `<img class="chat-ava" src="${esc(m.photo)}" width="32" height="32" loading="lazy" decoding="async" alt="">` : `<div class="chat-ava">${esc((m.name || "?")[0].toUpperCase())}</div>`}<div class="chat-bubble"><div class="chat-meta"><b>${esc(m.name || "Reviewer")}</b>${bdg}<span>${esc(time)}</span>${mute}${canDel ? `<button class="chat-del" data-act="chatdel" data-id="${esc(m.id)}" aria-label="Delete">${ico("x", "sm")}</button>` : ""}</div><div>${esc(m.text)}</div></div></div>`;
+          return `<div class="chat-msg${me ? " me" : ""}">${m.photo ? `<img class="chat-ava" src="${esc(m.photo)}" referrerpolicy="no-referrer" width="32" height="32" loading="lazy" decoding="async" alt="">` : `<div class="chat-ava">${esc((m.name || "?")[0].toUpperCase())}</div>`}<div class="chat-bubble"><div class="chat-meta"><b>${esc(m.name || "Reviewer")}</b>${bdg}<span>${esc(time)}</span>${mute}${canDel ? `<button class="chat-del" data-act="chatdel" data-id="${esc(m.id)}" aria-label="Delete">${ico("x", "sm")}</button>` : ""}</div><div>${esc(m.text)}</div></div></div>`;
         }).join("");
       }
       function renderAnnouncements() {
@@ -3492,7 +3563,7 @@
         </div>`;
       };
       A.commtab = (el) => { CHAT.tab = el.dataset.v; view(); };
-      A.chatch = (el) => { CHAT.ch = el.dataset.v; CHAT.msgs = []; startChat(); $$('[data-act="chatch"]').forEach((b) => b.classList.toggle("on", b.dataset.v === CHAT.ch)); const box = $("#chatList"); if (box) box.innerHTML = `<div class="center muted"><div class="spin"></div></div>`; };
+      A.chatch = (el) => { CHAT.ch = el.dataset.v; CHAT.msgs = []; startChat(); $$('[data-act="chatch"]').forEach((b) => b.classList.toggle("on", b.dataset.v === CHAT.ch)); if (Cloud.uid) { const box = $("#chatList"); if (box) box.innerHTML = `<div class="center muted"><div class="spin"></div></div>`; } else updateChatDOM(); };
       A.chatsend = async () => {
         if (CHAT._sending) return;
         const inp = $("#chatInp"), btn = $("#chatSendBtn"), text = (inp?.value || "").trim().slice(0, 280);
@@ -3507,11 +3578,11 @@
           const meta = F.doc(db, "chatMeta", Cloud.uid), prev = (await F.getDoc(meta)).data();
           const ph = new Date(now + 288e5), day = ph.getUTCFullYear() * 10000 + (ph.getUTCMonth() + 1) * 100 + ph.getUTCDate();
           const msg = F.doc(F.collection(db, "chat")), batch = F.writeBatch(db);
-          batch.set(meta, { at: F.serverTimestamp(), day, count: prev?.day === day ? prev.count + 1 : 1, last: msg.id });
+          batch.set(meta, { at: F.serverTimestamp(), day, count: prev?.day === day ? (Number(prev.count) || 0) + 1 : 1, last: msg.id });
           batch.set(msg, {
             uid: Cloud.uid,
             name: (Cloud.user?.name || "Reviewer").slice(0, 80),
-            photo: Cloud.user?.photo || "",
+            photo: safeHttpsUrl(Cloud.user?.photo, 1000),
             text,
             channel: CHAT.ch,
             at: F.serverTimestamp(),
@@ -3530,7 +3601,7 @@
           if (btn) btn.disabled = chatLeftToday() <= 0;
         }
       };
-      A.chatdel = async (el) => { if (!confirm("Delete message?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "chat", el.dataset.id)); } catch (_) { console.warn(_); } };
+      A.chatdel = async (el) => { if (!Cloud.fb || !el?.dataset?.id || !confirm("Delete message?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "chat", el.dataset.id)); } catch (_) { console.warn(_); } };
       A.annsend = async () => {
         if (!Cloud.admin || !Cloud.fb) return toast("Admins only.");
         const inp = $("#annInp"), text = (inp?.value || "").trim();
@@ -3539,7 +3610,6 @@
         try {
           const { F, db } = Cloud.fb, now = Date.now();
           await F.addDoc(F.collection(db, "announcements"), {
-            uid: Cloud.uid,
             name: Cloud.user?.name || "Admin",
             text,
             at: F.serverTimestamp(),
@@ -3549,7 +3619,7 @@
           toast("Announcement posted.");
         } catch (e) { inp.value = text; toast("Could not post: " + (e.code || e.message)); }
       };
-      A.anndel = async (el) => { if (!Cloud.admin || !confirm("Delete announcement?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "announcements", el.dataset.id)); } catch (_) { console.warn(_); } };
+      A.anndel = async (el) => { if (!Cloud.admin || !Cloud.fb || !el?.dataset?.id || !confirm("Delete announcement?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "announcements", el.dataset.id)); } catch (_) { console.warn(_); } };
 
 
       /* Lazy-loader for Admin Studio, Presentation, QOTD Poster & Admin Dashboard */
@@ -3671,17 +3741,21 @@
       A.signin = () => { closeModal(); Cloud.signIn(); };
       A.delacct = () => modal("Delete your account?", `<p>This permanently removes your sign-in, synced progress and leaderboard entry. Payment records are kept; contact support to ask about them.</p><button type="button" class="btn bad" data-act="delacctyes">Delete permanently</button> <button type="button" class="btn" data-act="mclose">Cancel</button>`);
       A.delacctyes = async () => {
+        if (A._delBusy) return;
         const fb = Cloud.fb, u = fb?.auth.currentUser;
         if (!u) return toast("Please sign in first.");
         // Firebase only deletes a recently signed-in account, so check before removing any data
-        if (Date.now() - Date.parse(u.metadata.lastSignInTime) > 4 * 60e3) return toast("For safety, sign out, sign in again, then delete.");
+        const lastIn = Date.parse(u.metadata?.lastSignInTime || "");
+        if (!Number.isFinite(lastIn) || Date.now() - lastIn > 4 * 60e3) return toast("For safety, sign out, sign in again, then delete.");
+        A._delBusy = true;
         try {
           Cloud.uid = null;
           for (const c of ["users", "stats", "leaderboard"]) await fb.F.deleteDoc(fb.F.doc(fb.db, c, u.uid));
           await fb.Au.deleteUser(u);
           localStorage.clear();
           location.reload();
-        } catch (e) { Cloud.uid = u.uid; toast("Could not delete everything. Check your connection and try again."); }
+        } catch (err) { console.warn(err); Cloud.uid = u.uid; toast("Could not delete everything. Check your connection and try again."); }
+        finally { A._delBusy = false; }
       };
       A.signout = async () => { closeModal(); IDB.set("admin_stats", null); window.TARA_CLOSE_PPT?.(); $("#pptFrame")?.remove(); window.closePresent?.(); await Cloud.signOut(); };
       A.sync = async () => { closeModal(); await Cloud.refreshAccess(); await Cloud.push(true); toast(t("synced")); refreshChrome(); };
@@ -3784,7 +3858,8 @@
           : "";
         if (u) return modal(t("account"), `<div class="acct-head">${u.photo ? `<img class="acct-ava" src="${esc(u.photo)}" width="48" height="48" loading="lazy" decoding="async" alt="">` : `<div class="acct-ava">${esc((u.name || "?")[0].toUpperCase())}</div>`}<div><b>${esc(u.name)}</b><div class="muted">${esc(u.email)}</div></div></div>
           <div class="uid-box"><span style="flex:1"><b>UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>
-          <p class="muted" style="font-size:13px">EngMajor status: <b>${canEngMajor() ? "Unlocked" : Cloud.accessReq?.status === "pending" ? "Pending approval" : Cloud.accessReq?.status === "rejected" ? "Not approved" : "Locked"}</b></p>
+          ${u.emailVerified ? "" : `<div class="notice" role="status"><span>Please verify your email address so it can be attached to payment requests and reports.</span><button type="button" class="btn sm tonal" data-act="resendverify">Resend Verification Email</button></div>`}
+          <p class="muted" style="font-size:13px">EngMajor status: <b>${canEngMajor() ? "Unlocked" : Cloud.accessReq?.status === "pending" ? "Pending approval" : Cloud.accessReq?.status === "rejected" ? "Not approved" : Cloud.accessReq?.status === "refunded" ? "Refunded" : "Locked"}</b></p>
           ${engPromo}
           <div class="row"><button class="btn primary" data-act="sync">${t("sync_now")}</button>${Cloud.admin ? `<a class="btn tonal" href="${routeHash("admin")}" data-act="mclose">${t("admin")}</a>` : ""}<button class="btn bad" data-act="signout">${t("signout")}</button>${Cloud.admin ? "" : `<button class="btn bad" data-act="delacct">Delete my account</button>`}</div>
           ${privacyBox}`);
@@ -3793,12 +3868,24 @@
           ${engPromo}
           ${privacyBox}`);
       };
+      A.resendverify = async (el) => {
+        const cur = Cloud.fb?.auth?.currentUser;
+        if (!cur || typeof Cloud.fb?.Au?.sendEmailVerification !== "function") return toast("Please sign in first.");
+        if (cur.emailVerified) { if (Cloud.user) Cloud.user.emailVerified = true; return toast("Your email is already verified."); }
+        if (el) el.disabled = true;
+        try {
+          await Cloud.fb.Au.sendEmailVerification(cur);
+          toast("Verification email sent! Check your inbox.");
+        } catch (e) { toast("Could not send verification email: " + (e.code || e.message)); }
+        finally { if (el) el.disabled = false; }
+      };
 
       function accessStatusHtml() {
         const req = Cloud.accessReq, st = canEngMajor() ? "approved" : req?.status;
         const msg = st === "approved" ? "Approved. English Majorship is unlocked."
           : st === "pending" ? `Request submitted (Ref: ${esc(req.ref)}). Waiting for admin approval.`
           : st === "rejected" ? "Your request was not approved. Check your reference number, then submit it again."
+          : st === "refunded" ? "This payment was refunded. Email john.sicad.dela.cruz@gmail.com if you need help re-enrolling."
           : "";
         return `${msg ? `<div class="notice" role="status">${ico(st === "approved" ? "unlock" : "clock", "sm")}<span>${msg}</span></div>` : ""}<div class="row m0"><button type="button" class="btn sm tonal" data-act="checkaccess">Check Approval Status</button></div>`;
       }
@@ -3813,12 +3900,12 @@
         refreshChrome();
         A.payqr();
         const st = Cloud.accessReq?.status;
-        toast(canEngMajor() ? "Approved. English Majorship is unlocked." : st === "pending" ? "Still waiting for admin approval." : st === "rejected" ? "Your request was not approved." : "No active approval found.");
+        toast(canEngMajor() ? "Approved. English Majorship is unlocked." : st === "pending" ? "Still waiting for admin approval." : st === "rejected" ? "Your request was not approved." : st === "refunded" ? "This payment was marked refunded." : "No active approval found.");
       };
       A.payqr = () => {
         const reqHtml = Cloud.uid
           ? `<div class="uid-box"><span style="flex:1"><b>Your UID:</b> ${esc(Cloud.uid)}</span><button type="button" class="btn sm" data-act="copyuid">${ico("copy", "sm")} Copy</button></div>
-             ${accessStatusHtml()}${canEngMajor() || Cloud.accessReq?.status === "pending" ? "" : `<form class="acct-box" data-submit="submitpay"><h4>Submit Payment Reference</h4><div class="grid2"><label>Method<select id="payMethod"><option>GCash</option><option>Bank Transfer</option></select></label><label>Reference No.<input id="payRef" type="text" required maxlength="60" placeholder="e.g. 1234 5678 9012"></label></div><label class="check mt8"><input type="checkbox" required><span>I agree to the Terms of Service, Privacy Policy (RA 10173), and Refund Policy.</span></label><button class="btn primary sm mt8" type="submit">Submit for Approval</button></form>`}`
+             ${accessStatusHtml()}${canEngMajor() || Cloud.accessReq?.status === "pending" || Cloud.accessReq?.status === "refunded" ? "" : `<form class="acct-box" data-submit="submitpay"><h4>Submit Payment Reference</h4><div class="grid2"><label>Method<select id="payMethod"><option>GCash</option><option>Bank Transfer</option></select></label><label>Reference No.<input id="payRef" type="text" required maxlength="60" placeholder="e.g. 1234 5678 9012"></label></div><label class="check mt8"><input type="checkbox" required><span>I agree to the Terms of Service, Privacy Policy (RA 10173), and Refund Policy.</span></label><button class="btn primary sm mt8" type="submit">Submit for Approval</button></form>`}`
           : `<button class="acct-gbtn" data-act="signin">${GOOGLE_G}<span>Sign in with Google first</span></button>`;
         modal("Unlock EngMajor (₱50)", `<p class="muted">1. Sign in with Google · 2. Pay ₱50 via GCash/Bank QR · 3. Submit your reference number below (or email receipt + UID to <b>john.sicad.dela.cruz@gmail.com</b>).</p>
           <div class="row m0" style="justify-content:center;margin-bottom:8px"><button type="button" class="btn sm tonal" data-act="engpreview">${ico("drills", "sm")} Try 10-Item Free Preview First</button></div>
@@ -3826,14 +3913,25 @@
           ${reqHtml}`);
       };
       A.submitpay = async () => {
+        if (A._payBusy) return;
         if (!Cloud.uid || !Cloud.fb) return toast("Please sign in first.");
-        const ref = ($("#payRef")?.value || "").trim(), method = $("#payMethod")?.value || "GCash";
+        const ref = ($("#payRef")?.value || "").trim().slice(0, 80), method = ($("#payMethod")?.value || "GCash").slice(0, 40);
         if (!ref) return;
+        A._payBusy = true;
         try {
-          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "accessRequests", Cloud.uid), { uid: Cloud.uid, name: Cloud.user?.name || "", email: Cloud.user?.email || "", method, ref, status: "pending", at: Date.now() });
+          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "accessRequests", Cloud.uid), {
+            uid: Cloud.uid,
+            name: String(Cloud.user?.name || "").slice(0, 100),
+            email: Cloud.verifiedEmail(),
+            method,
+            ref,
+            status: "pending",
+            at: Date.now(),
+          });
           Cloud.accessReq = { method, ref, status: "pending" };
           toast("Payment reference submitted!"); A.payqr();
         } catch (e) { toast("Could not submit: " + (e.code || e.message)); }
+        finally { A._payBusy = false; }
       };
 
       function refreshChrome() { sanitizeSetupCats(); chrome(); if (["home", "progress", "admin", "practice", "drills", "mock", "cards", "chat", "saved"].includes(curRoute())) view(); }
@@ -3978,7 +4076,7 @@
       }
       function markChatSeen() { lsSet(CHAT_SEEN_KEY, Date.now()); renderChatBadge(0); }
       async function initChatBadgeWatcher() {
-        if (chatBadgeUnsub || !navigator.onLine) return;
+        if (!Cloud.uid || chatBadgeUnsub || !navigator.onLine) return;
         const fb = Cloud.fb || (CFG.firebase?.apiKey ? await Cloud.init() : null);
         if (!fb) return;
         const { F, db } = fb;
@@ -4319,6 +4417,7 @@
         try {
           const fb = Cloud.fb || (await Cloud.init());
           if (!fb) { CHAL.busy = false; toast("Study Groups need internet connection."); return rerender(); }
+          if (!Cloud.uid) { CHAL.busy = false; toast("Please sign in first to open a study group."); return rerender(); }
           const snap = await fb.F.getDoc(fb.F.doc(fb.db, "challenges", code));
           if (!snap.exists()) {
             CHAL.room = null; toast(`Study group ${code} not found.`);
@@ -4327,14 +4426,14 @@
             CHAL.room = { code, ...data };
             saveMyGroup(code, data.groupName || `Group ${code}`, data.cat);
           }
-        } catch (_) { toast("Could not load group. Check your connection."); }
+        } catch (err) { console.warn(err); toast("Could not load group. Check your connection."); }
         finally { CHAL.busy = false; if (curRoute() === "chat" || curRoute() === "challenge") rerender(); }
       }
       async function submitChallengeScore(code, c, n, ms) {
         try {
           const fb = Cloud.fb || (await Cloud.init());
-          if (!fb || !code) return;
-          const pid = chalPlayerId();
+          if (!fb || !code || !Cloud.uid) return;
+          const pid = Cloud.uid;
           const ref = fb.F.doc(fb.db, "challenges", code);
           const snap = await fb.F.getDoc(ref);
           if (!snap.exists()) return;
@@ -4344,10 +4443,11 @@
           const prev = players[pid] || {};
           const today = dayKey();
           const daysDone = prev.day === today ? (prev.days || 1) : ((prev.days || 0) + 1);
-          players[pid] = { name: chalPlayerName(), photo: (Cloud.user?.photo || "").slice(0, 300), c, n, ms, day: today, days: daysDone, at: Date.now() };
-          await fb.F.setDoc(ref, { players }, { merge: true });
+          const entry = { name: chalPlayerName(), photo: safeHttpsUrl(Cloud.user?.photo, 300), c, n, ms: Math.min(86400000, Math.round(Math.max(0, Number(ms) || 0))), day: today, days: daysDone, at: Date.now() };
+          await fb.F.updateDoc(ref, new fb.F.FieldPath("players", pid), entry);
+          players[pid] = entry;
           CHAL.room = { code, ...room, players };
-        } catch (_) { console.warn(_); }
+        } catch (err) { console.warn(err); }
       }
       function renderStudyGroupsPanel() {
         const params = new URLSearchParams(location.hash.split("?")[1] || "");
@@ -4450,6 +4550,7 @@
         loadChallengeRoom(code);
       };
       A.chalcreate = async () => {
+        if (CHAL._creating) return;
         const groupName = ($("#chalGroup")?.value || "").trim().slice(0, 36) || "LET Study Squad";
         const nm = ($("#chalName")?.value || "").trim().slice(0, 28) || "Reviewer";
         lsSet("let_chal_name", nm);
@@ -4462,11 +4563,13 @@
         const topicKeys = seededShuffle(pool.map((x) => x.key), seed).slice(0, Math.min(4, pool.length));
         const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         const code = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-        const fb = Cloud.fb || (await Cloud.init());
-        if (!fb) return toast("Creating a study group needs internet connection.");
-        if (!Cloud.uid) return toast("Please sign in with Google first to create a study group.");
+        CHAL._creating = true;
         try {
-          const room = { groupName, cat, n, seed, topicKeys, maxPlayers, host: nm, hostUid: Cloud.uid, at: Date.now(), players: {} };
+          const fb = Cloud.fb || (await Cloud.init());
+          if (!fb) return toast("Creating a study group needs internet connection.");
+          if (!Cloud.uid) return toast("Please sign in with Google first to create a study group.");
+          const now = Date.now();
+          const room = { groupName, cat, n, seed, topicKeys, maxPlayers, host: nm, hostUid: Cloud.uid, at: now, expiresAt: fb.F.Timestamp.fromMillis(now + 864e5), players: {} };
           await fb.F.setDoc(fb.F.doc(fb.db, "challenges", code), room);
           CHAL.code = code; CHAL.room = { code, ...room };
           saveMyGroup(code, groupName, cat);
@@ -4475,6 +4578,7 @@
           toast(`Study group "${groupName}" (${code}) created!`);
           rerender();
         } catch (e) { toast("Could not create group: " + (e.code || e.message)); }
+        finally { CHAL._creating = false; }
       };
       A.chaljoin = () => {
         const code = ($("#chalJoinCode")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -4619,7 +4723,7 @@
           if (!dots.length) return;
           const max = Math.max(1, track.scrollWidth - track.clientWidth);
           const idx = Math.min(dots.length - 1, Math.round((track.scrollLeft / max) * (dots.length - 1)));
-          dots.forEach((b, i) => b.classList.toggle("active", i === idx));
+          dots.forEach((b, i) => { b.classList.toggle("active", i === idx); b.setAttribute("aria-current", i === idx ? "true" : "false"); });
         }, true);
         document.addEventListener("click", (e) => {
           const dot = e.target.closest?.(".carousel-dots button[data-slide]");
@@ -4630,6 +4734,7 @@
           const idx = Number(dot.dataset.slide) || 0;
           const max = Math.max(0, track.scrollWidth - track.clientWidth);
           track.scrollTo({ left: (max * idx) / Math.max(1, dots.length - 1), behavior: "smooth" });
+          dots.forEach((b, i) => { b.classList.toggle("active", i === idx); b.setAttribute("aria-current", i === idx ? "true" : "false"); });
         });
         if (topBtn) topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
         window.addEventListener("hashchange", () => { setMenu(false); route(); onWinScroll(); });
@@ -4714,10 +4819,11 @@
       A.tfn = (el) => { S.tfSetup.n = Number(el.dataset.v) || 20; view(); };
       A.tfshuf = (el) => { S.tfSetup.shuffle = !!el.checked; };
       A.tfstart = async () => {
-        const st = S.tfSetup;
-        let list = tfTopics(st.cat);
-        if (st.group && st.group !== "*") list = list.filter((x) => x.group === st.group);
-        if (st.sub && st.sub !== "*") list = list.filter((x) => x.key === st.sub);
+        const st = getScopeState("tf");
+        let list = tfTopics("*");
+        if (st.cats.length) list = list.filter((x) => st.cats.includes(x.cat));
+        if (st.groups.length) list = list.filter((x) => st.groups.includes(x.group || x.label));
+        if (st.subs.length) list = list.filter((x) => st.subs.includes(x.key));
         if (!list.length) return toast("No True or False statements in this selection yet.");
         const pools = await gather(list.map((x) => x.key)); if (!pools) return;
         let items = pools.flat().filter((q) => q.tf && (!st.lv || st.lv === "ALL" || q.lv === st.lv));
@@ -4785,7 +4891,7 @@
             <button type="button" class="flow-step ${st.pg === 1 ? "cur" : "done"}" data-act="mnpg" data-v="1"><i>${st.pg > 1 ? "✓" : "1"}</i><span>Category</span></button>
           </div>
           ${`${scopeDropdownsCard("mn", (tp) => tp.mn || 0)}
-               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="mnopen" data-v="${st.cat === "*" ? "*" : "cat|" + st.cat}">Start ${ico("arrowRight", "sm")}</button></div>`
+               <div class="wiz-nav prog-fade"><button type="button" class="btn primary big" data-act="mnopen" data-v="scope">Start ${ico("arrowRight", "sm")}</button></div>`
           }` : "";
         return `${modeTabs("mnemonics")}
           <section class="card mode-head"><h1>${t("mnem_t")}</h1><p class="muted">${t("mnem_d")}</p>
@@ -4807,14 +4913,24 @@
       A.mncat = (el) => { S.mnSetup.cat = el.dataset.v || "*"; view(); };
       A.mnopen = async (el) => {
         const v = el.dataset.v || "*";
-        const keys = v === "*"
-          ? mnTopics("*").map((x) => x.key)
-          : v.startsWith("cat|")
-            ? mnTopics(v.slice(4)).map((x) => x.key)
-            : mnTopics("*").filter((x) => x.cat + "|" + x.group === v).map((x) => x.key);
+        let keys, title;
+        if (v === "scope") {
+          const st = getScopeState("mn");
+          let list = mnTopics("*");
+          if (st.cats.length) list = list.filter((x) => st.cats.includes(x.cat));
+          if (st.groups.length) list = list.filter((x) => st.groups.includes(x.group || x.label));
+          keys = list.map((x) => x.key);
+          title = st.groups.length === 1 ? st.groups[0] : st.cats.length === 1 ? Bank.catName(st.cats[0]) : "Selected decks";
+        } else {
+          keys = v === "*"
+            ? mnTopics("*").map((x) => x.key)
+            : v.startsWith("cat|")
+              ? mnTopics(v.slice(4)).map((x) => x.key)
+              : mnTopics("*").filter((x) => x.cat + "|" + x.group === v).map((x) => x.key);
+          title = v === "*" ? "All decks" : v.startsWith("cat|") ? Bank.catName(v.slice(4)) : v.split("|")[1];
+        }
         if (!keys.length) return toast("No mnemonic cards found in this scope.");
         const pools = await gather(keys); if (!pools) return;
-        const title = v === "*" ? "All decks" : v.startsWith("cat|") ? Bank.catName(v.slice(4)) : v.split("|")[1];
         S.mn = { title, items: pools.flat().filter((q) => q.mnemonic), i: 0, all: false, find: "" };
         openStudio();
       };
@@ -4840,8 +4956,8 @@
           ${r.all ? `<input type="search" class="subtopic-search mn-noprint" data-mnfind placeholder="Search cards…" aria-label="Search cards">` : ""}
           <div id="mnStage" class="${r.all ? "mn-grid" : "mn-single"}">${(r.all ? r.items : [r.items[r.i]]).map(mnCard).join("")}</div>${nav}`;
       };
-      A.mnstep = (el) => { const r = S.mn; r.i = (r.i + Number(el.dataset.v) + r.items.length) % r.items.length; view(); };
-      A.mnall = () => { S.mn.all = !S.mn.all; view(); };
+      A.mnstep = (el) => { const r = S.mn; if (!r || !r.items.length) return; r.i = (r.i + Number(el.dataset.v) + r.items.length) % r.items.length; view(); };
+      A.mnall = () => { if (!S.mn || !S.mn.items.length) return; S.mn.all = !S.mn.all; view(); };
       A.mnspeak = () => TTS.toggle($$("#mnStage .mn-card").filter((c) => !c.hidden).map((c) => c.innerText).join(". "));
       A.mnfull = () => { const el = $("#app"); if (el.requestFullscreen) el.requestFullscreen().catch(() => toast("Full screen is not available.")); else toast("Full screen is not available on this device."); };
       A.mnprint = () => window.print();

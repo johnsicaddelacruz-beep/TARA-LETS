@@ -918,12 +918,17 @@ window.__TARA_ADMIN_LOADED = true;
       };
       A.adcrmpopsend = async () => {
         const uids = AD.crmPopTargets || [], msg = ($("#crmPopMsg")?.value || "").trim();
-        if (!uids.length || !msg || !Cloud.fb) return;
+        if (!uids.length || !msg) return;
+        if (!Cloud.admin || !Cloud.fb) return toast("Admins only.");
         const tpl = CRM_TEMPLATES.find((x) => x.id === $("#crmPopTpl")?.value);
         const label = tpl ? tpl.label.replace(/^\d+\.\s*/, "") : "Custom";
         const { F, db } = Cloud.fb, nid = "nd_" + Date.now();
         try {
-          await Promise.all(uids.map((uid) => F.setDoc(F.doc(db, "userAccess", uid), { nudge: { id: nid, msg, at: Date.now(), by: Cloud.uid } }, { merge: true })));
+          for (let i = 0; i < uids.length; i += 400) {
+            const batch = F.writeBatch(db);
+            uids.slice(i, i + 400).forEach((uid) => batch.set(F.doc(db, "userAccess", uid), { nudge: { id: nid, msg, at: Date.now(), by: Cloud.uid } }, { merge: true }));
+            await batch.commit();
+          }
           const m = crmRead();
           uids.forEach((uid) => {
             const cur = m[uid] || {};
@@ -1950,16 +1955,22 @@ window.__TARA_ADMIN_LOADED = true;
         PR.items = []; prDraw();
       };
       A.adtab = (el) => { AD.tab = el.dataset.v; rerender(); if (AD.tab === "access" || AD.tab === "crm") A.adcheckreq(); };
+      const needAdminFb = () => {
+        if (!Cloud.admin || !Cloud.fb) { toast("Admins only."); return null; }
+        return Cloud.fb;
+      };
       /* Reads a whole collection in pages, so nothing is cut off */
       async function fetchAll(name, ...filters) {
+        if (!Cloud.fb) return [];
         const { F, db } = Cloud.fb, out = [];
         let after = null;
-        for (;;) {
+        for (let pg = 0; pg < 25; pg++) {
           const snap = await F.getDocs(F.query(F.collection(db, name), ...filters, ...(after ? [F.startAfter(after)] : []), F.limit(1000)));
           out.push(...snap.docs.map((d) => ({ id: d.id, ...d.data() })));
           if (snap.docs.length < 1000) return out;
           after = snap.docs[snap.docs.length - 1];
         }
+        return out;
       }
       /* Students load fresh on Refresh (or every 10 min); incremental fallback never hides new accounts. */
       async function loadStudents(forceFull = false) {
@@ -1968,7 +1979,7 @@ window.__TARA_ADMIN_LOADED = true;
         let rows, full = Date.now();
         if (fresh) {
           try {
-            const since = Math.max(0, saved.rows.reduce((m, r) => Math.max(m, Math.min(r.last || 0, Date.now())), 0) - 864e5);
+            const since = Math.max(0, saved.rows.reduce((m, r) => Math.max(m, typeof r.last === "number" && Number.isFinite(r.last) ? Math.min(r.last, Date.now()) : 0), 0) - 864e5);
             const map = new Map(saved.rows.map((r) => [r.id, r]));
             (await fetchAll("stats", F.where("last", ">", since), F.orderBy("last"))).forEach((r) => map.set(r.id, r));
             rows = [...map.values()]; full = saved.full;
@@ -1997,12 +2008,13 @@ window.__TARA_ADMIN_LOADED = true;
         if (curRoute() === "admin") rerender();
       };
       A.adload = async (el) => {
+        const fb = needAdminFb(); if (!fb) return;
         const forceFull = !!(el && el.dataset && el.dataset.force === "1");
         AD.busy = true; rerender();
         try {
-          const { F, db } = Cloud.fb;
+          const { F, db } = fb;
           const failed = [];
-          const safeAll = (col) => fetchAll(col).catch(() => { failed.push(col); return []; });
+          const safeAll = (col) => fetchAll(col).catch((err) => { console.warn(col, err); failed.push(col); return []; });
           const [statsRows, acc, reqs, reps, pays, mutes, lbRows, blks, errs, logs] = await Promise.all([
             loadStudents(forceFull),
             safeAll("userAccess"),
@@ -2046,7 +2058,7 @@ window.__TARA_ADMIN_LOADED = true;
           const pc = await F.getDoc(F.doc(db, "config", "premium")).catch((err) => (console.warn(err), null));
           AD.premium = pc?.exists() ? pc.data().files || {} : {};
           const misses = {};
-          AD.rows.forEach((r) => Object.entries(r.miss || {}).forEach(([q, n]) => { misses[q] = (misses[q] || 0) + n; }));
+          AD.rows.forEach((r) => { if (!r.miss || typeof r.miss !== "object") return; Object.entries(r.miss).forEach(([q, n]) => { misses[q] = (misses[q] || 0) + (Number(n) || 0); }); });
           const miss = [...new Set([...Object.keys(misses).sort((a, b) => misses[b] - misses[a]).slice(0, 10), ...AD.reports.filter((r) => r.status !== "resolved").slice(0, 100).map((r) => r.qid)])];
           AD.qmap = Object.fromEntries((await Bank.byIds(miss).catch(() => [])).map((q) => [q.id, q]));
           AD.lastSync = Date.now();
@@ -2071,12 +2083,12 @@ window.__TARA_ADMIN_LOADED = true;
       };
       const adOverview = () => {
         if (!AD.rows) return `<div class="card center"><button class="btn primary" data-act="adload">Load admin data</button></div>`;
-        const R = AD.rows, wk = Date.now() - 7 * 864e5, act = R.filter((r) => r.last > wk).length, a = R.reduce((s, r) => s + (r.a || 0), 0), c = R.reduce((s, r) => s + (r.c || 0), 0);
+        const R = AD.rows, wk = Date.now() - 7 * 864e5, act = R.filter((r) => typeof r.last === "number" && Number.isFinite(r.last) && r.last > wk).length, a = R.reduce((s, r) => s + (Number(r.a) || 0), 0), c = R.reduce((s, r) => s + (Number(r.c) || 0), 0);
         const unlockedN = Object.values(AD.access).filter(Boolean).length;
         const tAgg = {}, mAgg = {};
         R.forEach((r) => {
-          for (const [k, [ta, tc]] of Object.entries(r.top || {})) { tAgg[k] = tAgg[k] || [0, 0]; tAgg[k][0] += ta; tAgg[k][1] += tc; }
-          for (const [qid, cnt] of Object.entries(r.miss || {})) mAgg[qid] = (mAgg[qid] || 0) + cnt;
+          for (const [k, v] of Object.entries(r.top || {})) { if (!Array.isArray(v)) continue; const ta = Number(v[0]) || 0, tc = Number(v[1]) || 0; tAgg[k] = tAgg[k] || [0, 0]; tAgg[k][0] += ta; tAgg[k][1] += tc; }
+          for (const [qid, cnt] of Object.entries(r.miss || {})) mAgg[qid] = (mAgg[qid] || 0) + (Number(cnt) || 0);
         });
         const weakT = Object.entries(tAgg).filter(([, [ta]]) => ta >= 5).sort((x, y) => pct(x[1][1], x[1][0]) - pct(y[1][1], y[1][0])).slice(0, 40);
         const topMiss = Object.entries(mAgg).sort((x, y) => y[1] - x[1]).slice(0, 50);
@@ -2241,10 +2253,11 @@ window.__TARA_ADMIN_LOADED = true;
       };
       A.adaccf = (el) => { AD.af = el.dataset.v || "pending"; rerender(); };
       A.adreject = async (el) => {
+        const fb = needAdminFb(); if (!fb) return;
         const uid = el.dataset.uid;
-        if (!confirm("Mark this access request as rejected?")) return;
+        if (!uid || !confirm("Mark this access request as rejected?")) return;
         try {
-          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "accessRequests", uid), { status: "rejected", rejectedAt: Date.now(), rejectedBy: Cloud.uid }, { merge: true });
+          await fb.F.setDoc(fb.F.doc(fb.db, "accessRequests", uid), { status: "rejected", rejectedAt: Date.now(), rejectedBy: Cloud.uid }, { merge: true });
           AD.requests = AD.requests.map((r) => (r.id === uid ? { ...r, status: "rejected" } : r));
           toast("Request marked as rejected."); rerender();
         } catch (e) { toast("Could not update: " + (e.code || e.message)); }
@@ -2334,9 +2347,10 @@ window.__TARA_ADMIN_LOADED = true;
         [...($("#adErrList")?.children || [])].forEach((el, i) => { el.hidden = !errHit(AD.errors[i]); });
       };
       A.aderrclear = async () => {
+        const fb = needAdminFb(); if (!fb) return;
         if (!confirm("Delete every entry in the client error log? This cannot be undone.")) return;
         try {
-          const { F, db } = Cloud.fb, all = await fetchAll("errors");
+          const { F, db } = fb, all = await fetchAll("errors");
           for (let i = 0; i < all.length; i += 400) {
             const batch = F.writeBatch(db);
             all.slice(i, i + 400).forEach((e) => batch.delete(F.doc(db, "errors", e.id)));
@@ -2400,10 +2414,15 @@ window.__TARA_ADMIN_LOADED = true;
       A.adq = (el) => { AD.q = el.value; AD.page = 0; rerender(); };
       A.adsort = (el) => { AD.sort = el.value; AD.page = 0; rerender(); };
       A.adpage = (el) => { AD.page = Math.max(0, AD.page + Number(el.dataset.d)); rerender(); };
+      const csvCell = (v) => {
+        const s = String(v ?? "");
+        const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+        return `"${safe.replaceAll('"', '""')}"`;
+      };
       A.adcsv = () => {
         if (!AD.rows) return;
         const lines = ["UID,Name,Email,Plan,SignedUp,LastLogin,Answered,Correct,Accuracy%,Streak,Blocked"];
-        AD.rows.forEach((r) => lines.push([r.id, r.name, r.email, AD.access[r.id] ? "EngMajor ₱50" : "Free", r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : "", (r.lastLogin || r.last) ? new Date(r.lastLogin || r.last).toISOString().slice(0, 10) : "", r.a || 0, r.c || 0, pct(r.c, r.a), r.streak || 0, AD.blocked[r.id] ? "Yes" : "No"].map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")));
+        AD.rows.forEach((r) => lines.push([r.id, r.name, r.email, AD.access[r.id] ? "EngMajor ₱50" : "Free", r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : "", (r.lastLogin || r.last) ? new Date(r.lastLogin || r.last).toISOString().slice(0, 10) : "", r.a || 0, r.c || 0, pct(r.c, r.a), r.streak || 0, AD.blocked[r.id] ? "Yes" : "No"].map(csvCell).join(",")));
         dloadText("tara-lets-students-" + dayKey() + ".csv", lines.join("\n"), "text/csv");
       };
       async function setUserAccess(uid, unlocked) {
@@ -2413,7 +2432,9 @@ window.__TARA_ADMIN_LOADED = true;
         AD.access[uid] = !!unlocked;
       }
       A.adtoggle = async (el) => {
+        const fb = needAdminFb(); if (!fb) return;
         const uid = el.dataset.uid, prev = !!AD.access[uid], next = !prev;
+        if (!uid) return;
         AD.access[uid] = next; rerender(); // Optimistic UI
         try {
           await setUserAccess(uid, next);
@@ -2425,6 +2446,7 @@ window.__TARA_ADMIN_LOADED = true;
         }
       };
       A.adunlockuid = async () => {
+        const fb = needAdminFb(); if (!fb) return;
         const uid = ($("#adUidInp")?.value || "").trim(); if (!uid) return toast("Enter a UID.");
         try { await setUserAccess(uid, true); $("#adUidInp").value = ""; toast("EngMajor unlocked for " + uid); rerender(); } catch (e) { toast("Unlock failed: " + (e.code || e.message)); }
       };
@@ -2439,12 +2461,16 @@ window.__TARA_ADMIN_LOADED = true;
         </form>`);
       };
       A.adapprovego = async (form) => {
-        const uid = form.dataset.uid, amount = Number($("#apAmt")?.value) || 50;
+        const fb = needAdminFb(); if (!fb || AD._approving) return;
+        const uid = form.dataset.uid, amount = Number($("#apAmt")?.value);
+        if (!uid) return toast("Missing student UID.");
+        if (!Number.isFinite(amount) || amount < 1 || amount > 10000) return toast("Amount must be between ₱1 and ₱10,000.");
         const req = AD.requests.find((r) => r.id === uid) || {};
+        AD._approving = true;
         try {
           const pay = { name: req.name || "", email: req.email || "", method: req.method || "GCash", ref: req.ref || "", amount, at: Date.now() };
           // atomic: access, payment record and request status change together
-          const { F, db } = Cloud.fb, batch = F.writeBatch(db);
+          const { F, db } = fb, batch = F.writeBatch(db);
           batch.set(F.doc(db, "userAccess", uid), { engMajorUnlocked: true, updatedAt: Date.now(), by: Cloud.uid }, { merge: true });
           batch.set(F.doc(db, "payments", uid), pay, { merge: true });
           batch.set(F.doc(db, "accessRequests", uid), { status: "approved", approvedAt: Date.now(), approvedBy: Cloud.uid }, { merge: true });
@@ -2456,10 +2482,13 @@ window.__TARA_ADMIN_LOADED = true;
           toast("Approved & EngMajor unlocked!");
           rerender();
         } catch (e) { toast("Approval error: " + (e.code || e.message)); }
+        finally { AD._approving = false; }
       };
       A.adrepstatus = async (el) => {
+        const fb = needAdminFb(); if (!fb) return;
         const id = el.dataset.id, next = el.value, rep = AD.reports.find((r) => r.id === id);
-        try { await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "reports", id), { status: next, updatedAt: Date.now() }, { merge: true }); if (rep) rep.status = next; toast("Ticket status updated."); rerender(); } catch (e) { toast(e.message); }
+        if (!id) return;
+        try { await fb.F.setDoc(fb.F.doc(fb.db, "reports", id), { status: next, updatedAt: Date.now() }, { merge: true }); if (rep) rep.status = next; toast("Ticket status updated."); rerender(); } catch (e) { toast(e.message); }
       };
       A.adeditq = (el) => {
         const qid = el.dataset.qid, rid = el.dataset.rid || "", q = AD.qmap?.[qid];
@@ -2482,19 +2511,22 @@ window.__TARA_ADMIN_LOADED = true;
         </form>`);
       };
       A.adsaveq = async (form) => {
+        const fb = needAdminFb(); if (!fb) return;
         const qid = form.dataset.qid, rid = form.dataset.rid, q = AD.qmap?.[qid];
-        if (!q || !Cloud.fb) return;
-        const a = Number($("#eqKey").value), rArr = [...(q.r || ["", "", "", ""])];
-        rArr[a] = $("#eqRat").value.trim();
-        const fix = { q: $("#eqStem").value.trim(), o: [$("#eqA").value.trim(), $("#eqB").value.trim(), $("#eqC").value.trim(), $("#eqD").value.trim()], a, kw: $("#eqKw").value.trim(), r: rArr, updatedAt: Date.now() };
+        if (!q) return;
+        const a = Number($("#eqKey")?.value), rArr = [...(q.r || ["", "", "", ""])];
+        rArr[a] = ($("#eqRat")?.value || "").trim();
+        const fix = { q: ($("#eqStem")?.value || "").trim(), o: [$("#eqA")?.value.trim() || "", $("#eqB")?.value.trim() || "", $("#eqC")?.value.trim() || "", $("#eqD")?.value.trim() || ""], a, kw: ($("#eqKw")?.value || "").trim(), r: rArr, updatedAt: Date.now() };
         try {
-          const { F, db } = Cloud.fb;
-          await F.setDoc(F.doc(db, "config", "questionFixes"), { items: { [qid]: fix } }, { merge: true });
+          const { F, db } = fb, batch = F.writeBatch(db);
+          const isEng = /^EngMajor(?:-|$)/i.test(String(q.f || ""));
+          batch.set(F.doc(db, isEng ? "premium" : "config", "questionFixes"), { items: { [qid]: fix } }, { merge: true });
+          const resNote = ($("#eqRes")?.value || "").trim() || "Edited live in database.";
+          if (rid) batch.set(F.doc(db, "reports", rid), { status: "resolved", resolution: resNote, resolvedAt: Date.now() }, { merge: true });
+          await batch.commit();
           Object.assign(q, fix);
           Bank.fixes[qid] = fix;
           if (rid) {
-            const resNote = ($("#eqRes")?.value || "").trim() || "Edited live in database.";
-            await F.setDoc(F.doc(db, "reports", rid), { status: "resolved", resolution: resNote, resolvedAt: Date.now() }, { merge: true });
             const rep = AD.reports.find((x) => x.id === rid);
             if (rep) { rep.status = "resolved"; rep.resolution = resNote; }
           }
@@ -2504,33 +2536,42 @@ window.__TARA_ADMIN_LOADED = true;
         } catch (e) { toast("Save failed: " + (e.code || e.message)); }
       };
       A.adresrep = async (el) => {
+        const fb = needAdminFb(); if (!fb) return;
         const id = el.dataset.id, rep = AD.reports.find((r) => r.id === id), next = rep?.status === "resolved" ? "open" : "resolved";
-        try { await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "reports", id), { status: next }, { merge: true }); if (rep) rep.status = next; rerender(); } catch (e) { toast(e.message); }
+        if (!id) return;
+        try { await fb.F.setDoc(fb.F.doc(fb.db, "reports", id), { status: next }, { merge: true }); if (rep) rep.status = next; rerender(); } catch (e) { toast(e.message); }
       };
       A.addelrep = async (el) => {
-        if (!confirm("Delete report?")) return;
-        try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "reports", el.dataset.id)); AD.reports = AD.reports.filter((r) => r.id !== el.dataset.id); rerender(); } catch (e) { toast(e.message); }
+        const fb = needAdminFb(); if (!fb) return;
+        if (!el.dataset.id || !confirm("Delete report?")) return;
+        try { await fb.F.deleteDoc(fb.F.doc(fb.db, "reports", el.dataset.id)); AD.reports = AD.reports.filter((r) => r.id !== el.dataset.id); rerender(); } catch (e) { toast(e.message); }
       };
       A.advalfile = async (el) => {
         const f = el.files?.[0]; if (!f) return;
-        AD.tsvFile = { name: f.name, text: await f.text() };
-        AD.tsvRes = toQuestions(parseTsv(await f.text()), f.name.replace(/\.tsv$/i, ""));
-        rerender();
+        if (f.size > 10 * 1024 * 1024) return toast("File is too large (max 10 MB).");
+        try {
+          const text = await f.text();
+          AD.tsvFile = { name: f.name, text };
+          AD.tsvRes = toQuestions(parseTsv(text), f.name.replace(/\.tsv$/i, ""));
+          rerender();
+        } catch (err) { console.warn(err); toast("Could not read TSV file."); }
       };
       A.adsave = async () => {
+        const fb = needAdminFb(); if (!fb) return;
+        const clamp = (v, lo, hi, fallback) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : fallback; };
         try {
           const data = {
-            passingScore: Number($("#s_pass").value) || 75,
-            mock: { items: Number($("#s_mitems").value) || 150, minutes: Number($("#s_mmins").value) || 180 },
-            announcement: $("#s_ann").value.trim(),
-            chatEnabled: !!$("#s_chat").checked,
+            passingScore: clamp($("#s_pass")?.value, 50, 100, 75),
+            mock: { items: clamp($("#s_mitems")?.value, 10, 300, 150), minutes: clamp($("#s_mmins")?.value, 10, 360, 180) },
+            announcement: ($("#s_ann")?.value || "").trim(),
+            chatEnabled: !!$("#s_chat")?.checked,
             groupsEnabled: !!$("#s_groups")?.checked,
             ranksEnabled: !!$("#s_ranks")?.checked,
             daily5Enabled: !!$("#s_daily5")?.checked,
             reportsEnabled: !!$("#s_reports")?.checked,
             engUnlockEnabled: !!$("#s_engunlock")?.checked,
           };
-          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "config", "app"), data, { merge: true });
+          await fb.F.setDoc(fb.F.doc(fb.db, "config", "app"), data, { merge: true });
           Object.assign(CFG, data);
           logAdmin("Update Settings", "config/app", `Pass ${data.passingScore}%, Chat:${data.chatEnabled ? "ON" : "OFF"}, Groups:${data.groupsEnabled ? "ON" : "OFF"}, Ranks:${data.ranksEnabled ? "ON" : "OFF"}`);
           toast("Settings & feature switches saved.");
@@ -2540,11 +2581,13 @@ window.__TARA_ADMIN_LOADED = true;
 window.closePresent = closePresent;
 
       A.adpublish = async () => {
-        if (!Cloud.admin || !AD.tsvFile) return;
-        const name = AD.tsvFile.name.replace(/\.tsv$/i, ""), key = "EngMajor-English-Majorship--" + name, { F, db } = Cloud.fb;
+        const fb = needAdminFb(); if (!fb || !AD.tsvFile) return;
+        const name = AD.tsvFile.name.replace(/\.tsv$/i, ""), key = "EngMajor-English-Majorship--" + name, { F, db } = fb;
         try {
-          await F.setDoc(F.doc(db, "premium", key), { text: AD.tsvFile.text });
-          await F.setDoc(F.doc(db, "config", "premium"), { files: { [key]: { file: "EngMajor/English-Majorship/" + name + ".tsv", items: AD.tsvRes.qs.length, at: Date.now() } } }, { merge: true });
+          const batch = F.writeBatch(db);
+          batch.set(F.doc(db, "premium", key), { text: AD.tsvFile.text });
+          batch.set(F.doc(db, "config", "premium"), { files: { [key]: { file: "EngMajor/English-Majorship/" + name + ".tsv", items: AD.tsvRes.qs.length, at: Date.now() } } }, { merge: true });
+          await batch.commit();
           AD.premium[key] = { file: "EngMajor/English-Majorship/" + name + ".tsv", items: AD.tsvRes.qs.length };
           toast("Published."); rerender();
         } catch (e) { toast("Could not publish: " + (e.code || e.message)); }
@@ -2597,10 +2640,11 @@ window.closePresent = closePresent;
         </form>`);
       };
       A.adnudgesend = async (form) => {
+        const fb = needAdminFb(); if (!fb) return;
         const uid = form.dataset.uid, msg = ($("#nudgeMsg")?.value || "").trim();
-        if (!msg || !Cloud.fb) return;
+        if (!uid || !msg) return;
         try {
-          const { F, db } = Cloud.fb;
+          const { F, db } = fb;
           await F.setDoc(F.doc(db, "userAccess", uid), { nudge: { id: "nd_" + Date.now(), msg, at: Date.now(), by: Cloud.uid } }, { merge: true });
           closeModal(); toast("Login popup notification queued!");
         } catch (e) { toast("Failed: " + (e.code || e.message)); }
@@ -2613,12 +2657,17 @@ window.closePresent = closePresent;
         </form>`);
       };
       A.adnudgeallgo = async () => {
+        const fb = needAdminFb(); if (!fb) return;
         const list = idle(), msg = ($("#nudgeAllMsg")?.value || "").trim();
-        if (!msg || !Cloud.fb) return;
-        const { F, db } = Cloud.fb, nid = "nd_" + Date.now();
+        if (!msg || !list.length) return;
+        const { F, db } = fb, nid = "nd_" + Date.now(), targets = list.slice(0, 100);
         try {
-          await Promise.all(list.slice(0, 100).map((r) => F.setDoc(F.doc(db, "userAccess", r.id), { nudge: { id: nid, msg, at: Date.now(), by: Cloud.uid } }, { merge: true })));
-          closeModal(); toast(`Login popup queued for ${Math.min(list.length, 100)} inactive students!`);
+          for (let i = 0; i < targets.length; i += 400) {
+            const batch = F.writeBatch(db);
+            targets.slice(i, i + 400).forEach((r) => batch.set(F.doc(db, "userAccess", r.id), { nudge: { id: nid, msg, at: Date.now(), by: Cloud.uid } }, { merge: true }));
+            await batch.commit();
+          }
+          closeModal(); toast(`Login popup queued for ${targets.length} inactive students!`);
         } catch (e) { toast("Failed: " + (e.code || e.message)); }
       };
       function adMuted() {
@@ -2628,9 +2677,10 @@ window.closePresent = closePresent;
       A.adstudent = (el) => {
         const r = (AD.rows || []).find((x) => x.id === el.dataset.uid); if (!r) return;
         const on = !!AD.access[r.id], blk = !!AD.blocked[r.id];
-        const joined = r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "—";
-        const lastIn = (r.lastLogin || r.last) ? new Date(r.lastLogin || r.last).toLocaleString() : "—";
-        const weak = Object.entries(r.top || {}).filter(([, [a, c]]) => a >= 3 && pct(c, a) < CFG.passingScore).sort((a, b) => pct(a[1][1], a[1][0]) - pct(b[1][1], b[1][0])).slice(0, 8);
+        const joined = typeof r.createdAt === "number" && Number.isFinite(r.createdAt) && r.createdAt > 0 ? new Date(r.createdAt).toLocaleDateString() : "—";
+        const lastTs = typeof r.lastLogin === "number" && Number.isFinite(r.lastLogin) && r.lastLogin > 0 ? r.lastLogin : (typeof r.last === "number" && Number.isFinite(r.last) && r.last > 0 ? r.last : 0);
+        const lastIn = lastTs ? new Date(lastTs).toLocaleString() : "—";
+        const weak = Object.entries(r.top || {}).filter(([, v]) => Array.isArray(v) && (Number(v[0]) || 0) >= 3 && pct(Number(v[1]) || 0, Number(v[0]) || 0) < CFG.passingScore).sort((a, b) => pct(Number(a[1][1]) || 0, Number(a[1][0]) || 0) - pct(Number(b[1][1]) || 0, Number(b[1][0]) || 0)).slice(0, 8);
         const bdg = renderAdminBadges(r.id);
         modal(`View As: ${esc(r.name || "User")}`, `
           <div class="acct-box" style="margin-bottom:10px">
@@ -2638,11 +2688,11 @@ window.closePresent = closePresent;
             <div class="muted" style="font-size:12.5px;margin-top:4px">${esc(r.email || "No email")} · UID: <code>${esc(r.id)}</code><br>Signed up: <b>${joined}</b> · Last login: <b>${lastIn}</b></div>
             ${bdg ? `<div class="adm-badges-wrap mt8">${bdg}</div>` : ""}
           </div>
-          <div class="stats4"><div><b>${r.a || 0}</b><span>Answered</span></div><div><b>${pct(r.c, r.a)}%</b><span>Accuracy</span></div><div><b>${r.streak || 0}d</b><span>Streak</span></div><div><b>${r.mockPass || 0}</b><span>Mocks Passed</span></div></div>
+          <div class="stats4"><div><b>${Number(r.a) || 0}</b><span>Answered</span></div><div><b>${pct(Number(r.c) || 0, Number(r.a) || 0)}%</b><span>Accuracy</span></div><div><b>${Number(r.streak) || 0}d</b><span>Streak</span></div><div><b>${Number(r.mockPass) || 0}</b><span>Mocks Passed</span></div></div>
           <h3 class="mt12">Weak Topics (What they see)</h3>
-          ${weak.map(([k, [a, c]]) => bar(Bank.label(k), pct(c, a), `${c}/${a}`)).join("") || `<p class="muted">No weak topics detected yet.</p>`}
+          ${weak.map(([k, v]) => bar(Bank.label(k), pct(Number(v[1]) || 0, Number(v[0]) || 0), `${Number(v[1]) || 0}/${Number(v[0]) || 0}`)).join("") || `<p class="muted">No weak topics detected yet.</p>`}
           <h3 class="mt12">Mock Exam History</h3>
-          ${(r.mocks || []).slice().reverse().map((m) => `<div class="rowl"><div>${new Date(m.t).toLocaleDateString()}</div><span class="chip sm ${m.p ? "ok" : "bad"}">${pct(m.c, m.n)}% (${m.c}/${m.n})</span></div>`).join("") || `<p class="muted">No mock results synced yet.</p>`}
+          ${(Array.isArray(r.mocks) ? r.mocks : []).slice().reverse().map((m) => `<div class="rowl"><div>${typeof m?.t === "number" && Number.isFinite(m.t) ? new Date(m.t).toLocaleDateString() : "—"}</div><span class="chip sm ${m?.p ? "ok" : "bad"}">${pct(Number(m?.c) || 0, Number(m?.n) || 0)}% (${Number(m?.c) || 0}/${Number(m?.n) || 0})</span></div>`).join("") || `<p class="muted">No mock results synced yet.</p>`}
         `);
       };
       A.adresetpw = async (el) => {
@@ -2655,9 +2705,10 @@ window.closePresent = closePresent;
         } catch (e) { toast("Could not send password reset. " + Cloud.authErr(e)); }
       };
       A.adrefund = async (el) => {
+        const fb = needAdminFb(); if (!fb) return;
         const uid = el.dataset.uid, name = el.dataset.name || uid;
         if (!uid || !confirm(`Mark ${name} as REFUNDED and revoke English Majorship access?`)) return;
-        const { F, db } = Cloud.fb;
+        const { F, db } = fb;
         const prev = !!AD.access[uid];
         AD.access[uid] = false; rerender(); // Optimistic UI
         try {
@@ -2674,13 +2725,14 @@ window.closePresent = closePresent;
         }
       };
       A.adblock = async (el) => {
+        const fb = needAdminFb(); if (!fb) return;
         const uid = el.dataset.uid, name = el.dataset.name || uid;
         if (!uid || uid === Cloud.uid) return toast("You cannot block your own admin account.");
         const isBlk = !!AD.blocked[uid];
         if (!confirm(`${isBlk ? "Unblock" : "Block"} ${name}?`)) return;
-        const { F, db } = Cloud.fb;
+        const { F, db } = fb;
         const prev = AD.blocked[uid];
-        if (isBlk) delete AD.blocked[uid]; else { AD.blocked[uid] = { id: uid, name, at: Date.now() }; Cloud.fb?.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "leaderboard", uid)).catch(console.warn); }
+        if (isBlk) delete AD.blocked[uid]; else AD.blocked[uid] = { id: uid, name, at: Date.now() };
         rerender(); // Optimistic UI
         try {
           if (isBlk) {
@@ -2688,7 +2740,10 @@ window.closePresent = closePresent;
             logAdmin("Unblock User", name, `UID: ${uid}`);
             toast(`${name} unblocked.`);
           } else {
-            await F.setDoc(F.doc(db, "blocked", uid), { name, by: Cloud.uid, at: Date.now(), reason: "Account suspended by administrator." });
+            const batch = F.writeBatch(db);
+            batch.set(F.doc(db, "blocked", uid), { name, by: Cloud.uid, at: Date.now(), reason: "Account suspended by administrator." });
+            batch.delete(F.doc(db, "leaderboard", uid));
+            await batch.commit();
             logAdmin("Block User", name, `UID: ${uid}`);
             toast(`${name} blocked.`);
           }
@@ -2699,29 +2754,35 @@ window.closePresent = closePresent;
         }
       };
       A.aderrdel = async (el) => {
+        const fb = needAdminFb(); if (!fb) return;
         const id = el.dataset.id; if (!id) return;
         const prev = AD.errors;
         AD.errors = AD.errors.filter((x) => x.id !== id); rerender(); // Optimistic UI
         try {
-          await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "errors", id));
+          await fb.F.deleteDoc(fb.F.doc(fb.db, "errors", id));
           logAdmin("Clear Error", id, "Removed from client error log");
         } catch (_) { AD.errors = prev; rerender(); toast("Could not clear error entry."); }
       };
       A.admute = async (el) => {
-        if (!Cloud.admin || !confirm("Mute " + (el.dataset.name || "this user") + " in chat?")) return;
-        const { F, db } = Cloud.fb, m = { name: el.dataset.name, at: Date.now() };
+        const fb = needAdminFb(); if (!fb) return;
+        if (!el.dataset.id || !confirm("Mute " + (el.dataset.name || "this user") + " in chat?")) return;
+        const { F, db } = fb, m = { name: el.dataset.name, at: Date.now() };
         try { await F.setDoc(F.doc(db, "muted", el.dataset.id), m); AD.muted = [...AD.muted.filter((x) => x.id !== el.dataset.id), { id: el.dataset.id, ...m }]; toast("Muted."); } catch (e) { toast(e.message); }
       };
       A.adunmute = async (el) => {
-        try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "muted", el.dataset.id)); AD.muted = AD.muted.filter((x) => x.id !== el.dataset.id); rerender(); } catch (e) { toast(e.message); }
+        const fb = needAdminFb(); if (!fb || !el.dataset.id) return;
+        try { await fb.F.deleteDoc(fb.F.doc(fb.db, "muted", el.dataset.id)); AD.muted = AD.muted.filter((x) => x.id !== el.dataset.id); rerender(); } catch (e) { toast(e.message); }
       };
       A.adunpub = async (el) => {
+        const fb = needAdminFb(); if (!fb) return;
         const key = el.dataset.key;
-        if (!confirm("Unpublish this file? Students will lose access to it.")) return;
-        const { F, db } = Cloud.fb;
+        if (!key || !confirm("Unpublish this file? Students will lose access to it.")) return;
+        const { F, db } = fb;
         try {
-          await F.updateDoc(F.doc(db, "config", "premium"), new F.FieldPath("files", key), F.deleteField());
-          await F.deleteDoc(F.doc(db, "premium", key));
+          const batch = F.writeBatch(db);
+          batch.update(F.doc(db, "config", "premium"), new F.FieldPath("files", key), F.deleteField());
+          batch.delete(F.doc(db, "premium", key));
+          await batch.commit();
           delete AD.premium[key]; delete Bank.cache[key]; Bank.topics = Bank.topics.filter((x) => x.key !== key); await IDB.set(key, null);
           toast("Unpublished."); rerender();
         } catch (e) { toast(e.message); }
