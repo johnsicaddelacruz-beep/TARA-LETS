@@ -185,14 +185,14 @@
       </div>
     </header>
     <div id="scrollProg" aria-hidden="true"></div>
-    <main id="app" class="wrap"><div class="skel" aria-busy="true"><p role="status">Preparing your reviewer…</p><i class="sk-h"></i><i class="sk-q"></i><i></i><i></i></div></main>
+    <main id="app" class="wrap" tabindex="-1"><div class="skel" aria-busy="true"><p role="status">Preparing your reviewer…</p><i class="sk-h"></i><i class="sk-q"></i><i></i><i></i></div></main>
     <noscript><div class="wrap"><div class="card center"><p>This app needs JavaScript.</p></div></div></noscript>
 <footer class="site-foot" aria-label="Legal and contact information">
   <div class="site-foot-grid">
     <div class="site-foot-brand">
       <p class="site-foot-title">TARA-LETS! by Sir JC</p>
       <p>Not Affiliated with PRC</p>
-      <p class="site-foot-ver">Updated Dec 2026 (v1.1.1)</p>
+      <p class="site-foot-ver">Updated Dec 2026 (v1.1.2)</p>
     </div>
 
     <nav class="foot-col" aria-label="Footer links"><p class="site-foot-title">Links &amp; Legal</p><div class="foot-links"><button type="button" data-act="privacy">Privacy</button><button type="button" data-act="cookies">Cookies</button><a href="https://www.facebook.com/taraletsbysirjc" target="_blank" rel="noopener noreferrer">Facebook</a><button type="button" data-act="terms">Terms</button><button type="button" data-act="refund">Refund</button><a href="mailto:john.sicad.dela.cruz@gmail.com">Support</a></div></nav>
@@ -213,63 +213,6 @@
     <nav id="nav" class="bottom" aria-label="Main"></nav>
     <dialog id="modalDialog" class="sheet" closedby="any" aria-labelledby="modalTitle"></dialog>
     <script src="src/js/app.js" defer></script>
-    <script>
-      (function () {
-        function syncCarouselDots() {
-          var wrap = document.querySelector(".home-modes-card .hcards-wrap");
-          var scroller = wrap && wrap.querySelector(".hcards");
-          if (!wrap || !scroller) return;
-
-          var dotsWrap = wrap.querySelector(".carousel-dots");
-          if (!dotsWrap) {
-            dotsWrap = document.createElement("div");
-            dotsWrap.className = "carousel-dots";
-            dotsWrap.setAttribute("aria-label", "Study mode pages");
-            dotsWrap.innerHTML =
-              '<button type="button" class="active" aria-label="Modes 1 to 2"></button>' +
-              '<button type="button" aria-label="Modes 3 to 4"></button>' +
-              '<button type="button" aria-label="Modes 5 to 6"></button>';
-            wrap.appendChild(dotsWrap);
-          }
-
-          if (scroller.dataset.dotsBound) return;
-          scroller.dataset.dotsBound = "1";
-
-          var dots = Array.prototype.slice.call(dotsWrap.querySelectorAll("button"));
-
-          function updateDots() {
-            var max = scroller.scrollWidth - scroller.clientWidth;
-            dotsWrap.hidden = max <= 4;
-            if (max <= 4) return;
-
-            var progress = Math.max(0, Math.min(1, scroller.scrollLeft / max));
-            var idx = Math.round(progress * (dots.length - 1));
-            dots.forEach(function (d, i) {
-              d.classList.toggle("active", i === idx);
-              d.setAttribute("aria-current", i === idx ? "true" : "false");
-            });
-          }
-
-          dots.forEach(function (dot, i) {
-            dot.addEventListener("click", function () {
-              var max = scroller.scrollWidth - scroller.clientWidth;
-              if (max <= 0) return;
-              var target = (i / (dots.length - 1)) * max;
-              scroller.scrollTo({ left: target, behavior: "smooth" });
-            });
-          });
-
-          scroller.addEventListener("scroll", updateDots, { passive: true });
-          window.addEventListener("resize", updateDots, { passive: true });
-          updateDots();
-        }
-
-        new MutationObserver(syncCarouselDots).observe(document.documentElement, {
-          childList: true,
-          subtree: true
-        });
-      })();
-    </script>
   </body>
 </html>
 
