@@ -241,7 +241,7 @@ window.__TARA_ADMIN_LOADED = true;
               lsSet("let_qotd_used", merged);
             }
           }
-        } catch (_) {}
+        } catch (_) { console.warn(_); }
       }
       function qotdTogglePosted(id) {
         if (!id) return false;
@@ -472,7 +472,7 @@ window.__TARA_ADMIN_LOADED = true;
         if (captions.length) {
           const allTxt = captions.join("\n\n----------------------------------------\n\n");
           dloadText(`tara-lets-qotd-captions-${count}days-${dayKey()}.txt`, allTxt, "text/plain");
-          navigator.clipboard?.writeText(allTxt).catch(() => {});
+          navigator.clipboard?.writeText(allTxt).catch(console.warn);
           toast(`Exported ${captions.length} QOTD posters + captions .txt!`);
         }
       };
@@ -569,7 +569,7 @@ window.__TARA_ADMIN_LOADED = true;
         if (!Cloud.admin || !Cloud.fb) return;
         const entry = { by: Cloud.uid, byEmail: Cloud.user?.email || "", action, target: String(target || "").slice(0, 80), detail: String(detail || "").slice(0, 200), at: Date.now() };
         AD.logs = [entry, ...(AD.logs || [])].slice(0, 100);
-        try { await Cloud.fb.F.addDoc(Cloud.fb.F.collection(Cloud.fb.db, "adminLogs"), entry); } catch (_) {}
+        try { await Cloud.fb.F.addDoc(Cloud.fb.F.collection(Cloud.fb.db, "adminLogs"), entry); } catch (_) { console.warn(_); }
       }
     
     
@@ -609,7 +609,7 @@ window.__TARA_ADMIN_LOADED = true;
         },
       ];
       const crmRead = () => { try { return JSON.parse(localStorage.getItem("let_crm_notes_v1") || "{}"); } catch (_) { return {}; } };
-      const crmWrite = (m) => { try { localStorage.setItem("let_crm_notes_v1", JSON.stringify(m)); } catch (_) {} };
+      const crmWrite = (m) => { try { localStorage.setItem("let_crm_notes_v1", JSON.stringify(m)); } catch (_) { console.warn(_); } };
       const crmFmtDay = (ts) => new Date(ts).toLocaleDateString("en-PH", { month: "short", day: "numeric" });
       const crmLog = (meta, text) => {
         const list = Array.isArray(meta?.timeline) ? [...meta.timeline] : [];
@@ -1460,7 +1460,7 @@ window.__TARA_ADMIN_LOADED = true;
   </div>`;
 };
       const prEl = () => $("#present");
-      function closePresent() { TTS.stop(); clearInterval(PR.timer); const el = prEl(); if (!el) return; el.remove(); document.removeEventListener("keydown", prKey); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+      function closePresent() { TTS.stop(); clearInterval(PR.timer); const el = prEl(); if (!el) return; el.remove(); document.removeEventListener("keydown", prKey); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(console.warn); }
       const prBtn = (v, label, cls = "", extra = "") => `<button type="button" class="pr-btn ${cls}" data-pr="${v}"${extra}>${label}</button>`;
       const prTopics = () => Bank.byCat(PR.cat);
       const prGroup = (x) => x.group || x.label;
@@ -1963,7 +1963,7 @@ window.__TARA_ADMIN_LOADED = true;
       }
       /* Students load fresh on Refresh (or every 10 min); incremental fallback never hides new accounts. */
       async function loadStudents(forceFull = false) {
-        const { F } = Cloud.fb, ttl = 10 * 60 * 1000, saved = forceFull ? null : await IDB.get("admin_stats").catch(() => null);
+        const { F } = Cloud.fb, ttl = 10 * 60 * 1000, saved = forceFull ? null : await IDB.get("admin_stats").catch((err) => (console.warn(err), null));
         const fresh = !forceFull && saved && saved.uid === Cloud.uid && Date.now() - saved.full < ttl && Array.isArray(saved.rows) && saved.rows.length;
         let rows, full = Date.now();
         if (fresh) {
@@ -2043,7 +2043,7 @@ window.__TARA_ADMIN_LOADED = true;
           AD.logs = logs.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 100);
           AD.payments = pays;
           AD.muted = mutes;
-          const pc = await F.getDoc(F.doc(db, "config", "premium")).catch(() => null);
+          const pc = await F.getDoc(F.doc(db, "config", "premium")).catch((err) => (console.warn(err), null));
           AD.premium = pc?.exists() ? pc.data().files || {} : {};
           const misses = {};
           AD.rows.forEach((r) => Object.entries(r.miss || {}).forEach(([q, n]) => { misses[q] = (misses[q] || 0) + n; }));
@@ -2434,7 +2434,7 @@ window.__TARA_ADMIN_LOADED = true;
         modal("Approve & Unlock EngMajor", `<form class="itsm-edit-grid" data-submit="adapprovego" data-uid="${esc(uid)}">
           <p class="muted m0">Student: <b>${esc(req.name || uid)}</b> (${esc(req.email || "—")})<br>Method: <b>${esc(req.method || "GCash")}</b> · Ref: <code>${esc(req.ref || "—")}</code></p>
           ${reused(req.ref) ? `<div class="rat bad"><b>Warning:</b> This reference number appears on another payment record.</div>` : ""}
-          <label>Amount Received (₱)<input id="apAmt" type="number" min="1" value="50" required></label>
+          <label>Amount Received (₱)<input id="apAmt" type="number" min="1" max="10000" value="50" required></label>
           <div class="row mt8"><button type="submit" class="btn primary">Confirm Approve &amp; Unlock</button><button type="button" class="btn" data-act="mclose">Cancel</button></div>
         </form>`);
       };
@@ -2442,11 +2442,15 @@ window.__TARA_ADMIN_LOADED = true;
         const uid = form.dataset.uid, amount = Number($("#apAmt")?.value) || 50;
         const req = AD.requests.find((r) => r.id === uid) || {};
         try {
-          await setUserAccess(uid, true);
           const pay = { name: req.name || "", email: req.email || "", method: req.method || "GCash", ref: req.ref || "", amount, at: Date.now() };
-          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "payments", uid), pay, { merge: true });
+          // atomic: access, payment record and request status change together
+          const { F, db } = Cloud.fb, batch = F.writeBatch(db);
+          batch.set(F.doc(db, "userAccess", uid), { engMajorUnlocked: true, updatedAt: Date.now(), by: Cloud.uid }, { merge: true });
+          batch.set(F.doc(db, "payments", uid), pay, { merge: true });
+          batch.set(F.doc(db, "accessRequests", uid), { status: "approved", approvedAt: Date.now(), approvedBy: Cloud.uid }, { merge: true });
+          await batch.commit();
+          AD.access[uid] = true;
           AD.payments = [...AD.payments.filter((p) => p.id !== uid), { id: uid, ...pay }];
-          await Cloud.fb.F.setDoc(Cloud.fb.F.doc(Cloud.fb.db, "accessRequests", uid), { status: "approved", approvedAt: Date.now(), approvedBy: Cloud.uid }, { merge: true });
           req.status = "approved";
           closeModal();
           toast("Approved & EngMajor unlocked!");
@@ -2657,11 +2661,11 @@ window.closePresent = closePresent;
         const prev = !!AD.access[uid];
         AD.access[uid] = false; rerender(); // Optimistic UI
         try {
-          await Promise.all([
-            setUserAccess(uid, false),
-            F.setDoc(F.doc(db, "accessRequests", uid), { status: "refunded", refundedAt: Date.now(), refundedBy: Cloud.uid }, { merge: true }).catch(() => {}),
-            F.setDoc(F.doc(db, "payments", uid), { status: "refunded", refundedAt: Date.now() }, { merge: true }).catch(() => {}),
-          ]);
+          const batch = F.writeBatch(db);
+          batch.set(F.doc(db, "userAccess", uid), { engMajorUnlocked: false, updatedAt: Date.now(), by: Cloud.uid }, { merge: true });
+          batch.set(F.doc(db, "accessRequests", uid), { status: "refunded", refundedAt: Date.now(), refundedBy: Cloud.uid }, { merge: true });
+          batch.set(F.doc(db, "payments", uid), { status: "refunded", refundedAt: Date.now() }, { merge: true });
+          await batch.commit();
           logAdmin("Refund & Revoke", name, `UID: ${uid} · ₱50 marked refunded`);
           toast(`Refunded & revoked access for ${name}.`);
         } catch (e) {
@@ -2676,7 +2680,7 @@ window.closePresent = closePresent;
         if (!confirm(`${isBlk ? "Unblock" : "Block"} ${name}?`)) return;
         const { F, db } = Cloud.fb;
         const prev = AD.blocked[uid];
-        if (isBlk) delete AD.blocked[uid]; else { AD.blocked[uid] = { id: uid, name, at: Date.now() }; Cloud.fb?.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "leaderboard", uid)).catch(() => {}); }
+        if (isBlk) delete AD.blocked[uid]; else { AD.blocked[uid] = { id: uid, name, at: Date.now() }; Cloud.fb?.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "leaderboard", uid)).catch(console.warn); }
         rerender(); // Optimistic UI
         try {
           if (isBlk) {

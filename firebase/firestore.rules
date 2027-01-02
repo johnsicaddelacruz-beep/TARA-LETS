@@ -4,6 +4,8 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
 
+    function notBlocked() { return !exists(/databases/$(database)/documents/blocked/$(request.auth.uid)); }
+
     // each student's full progress: only that student can read or write it
     match /users/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
@@ -17,6 +19,8 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().size() <= 40
+        && request.resource.data.get('name', '') is string
+        && request.resource.data.get('email', '') is string
         && request.resource.data.get('name', '').size() <= 100
         && request.resource.data.get('email', '').size() <= 120
         && request.resource.data.get('mocks', []).size() <= 10
@@ -34,6 +38,8 @@ service cloud.firestore {
       allow write: if isAdmin() || (
         signedIn()
         && request.auth.uid == uid
+        && (resource == null || resource.data.get('status', '') != 'approved')
+        && request.resource.data.keys().hasOnly(['uid','name','email','method','ref','status','at'])
         && request.resource.data.status == 'pending'
         && request.resource.data.ref is string
         && request.resource.data.ref.size() > 0
@@ -45,7 +51,7 @@ service cloud.firestore {
     match /reports/{id} {
       allow read, update, delete: if isAdmin();
       // 50 slots per student, so one account cannot flood the queue
-      allow create: if signedIn()
+      allow create: if signedIn() && notBlocked()
         && id.matches(request.auth.uid + '_([0-9]|[1-4][0-9])')
         && request.resource.data.keys().hasOnly(['qid','type','note','uid','email','at','status'])
         && request.resource.data.status == 'open'
@@ -60,7 +66,7 @@ service cloud.firestore {
     }
     match /chat/{id} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+      allow create: if signedIn() && notBlocked() && request.resource.data.uid == request.auth.uid
         && getAfter(/databases/$(database)/documents/chatMeta/$(request.auth.uid)).data.at == request.time
         && getAfter(/databases/$(database)/documents/chatMeta/$(request.auth.uid)).data.last == id
         && !exists(/databases/$(database)/documents/muted/$(request.auth.uid))
@@ -117,6 +123,7 @@ service cloud.firestore {
         && d.at == request.time
         && d.name is string && d.name.size() <= 40
         && d.photo is string && d.photo.size() <= 300
+        && (d.photo == '' || d.photo.matches('https://.*'))
         && d.xp is int && d.a is int && d.c is int && d.mocks is int && d.streak is int
         && d.c >= 0 && d.c <= d.a && d.a <= 500000
         && d.streak >= 0 && d.streak <= 3650
@@ -142,16 +149,23 @@ service cloud.firestore {
     match /challenges/{code} {
       allow get: if signedIn();
       allow list: if isAdmin();
-      allow create: if signedIn()
+      allow create: if signedIn() && notBlocked()
         && code.size() >= 4 && code.size() <= 12
         && request.resource.data.hostUid == request.auth.uid
-        && request.resource.data.maxPlayers is number
+        && request.resource.data.keys().hasOnly(['groupName','cat','n','seed','topicKeys','maxPlayers','host','hostUid','at','players'])
+        && request.resource.data.groupName is string && request.resource.data.groupName.size() <= 200
+        && request.resource.data.host is string && request.resource.data.host.size() <= 100
+        && request.resource.data.topicKeys is list && request.resource.data.topicKeys.size() <= 4
+        && request.resource.data.players is map && request.resource.data.players.size() == 0
+        && request.resource.data.maxPlayers is int
         && request.resource.data.maxPlayers >= 2
         && request.resource.data.maxPlayers <= 10;
-      allow update: if isAdmin() || (signedIn()
+      allow update: if isAdmin() || (signedIn() && notBlocked()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
         && request.resource.data.players.diff(resource.data.get('players', {})).affectedKeys().hasOnly([request.auth.uid])
-        && request.resource.data.players.size() <= resource.data.maxPlayers);
+        && request.resource.data.players.size() <= resource.data.maxPlayers
+        && request.resource.data.players.get(request.auth.uid, {}) is map
+        && request.resource.data.players.get(request.auth.uid, {}).size() <= 15);
       allow delete: if isAdmin() || (signedIn() && resource.data.hostUid == request.auth.uid);
     }
     match /premium/{id} {
@@ -176,7 +190,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid','name','email','msg','route','at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.msg is string
-        && request.resource.data.msg.size() <= 350;
+        && request.resource.data.msg.size() <= 350
+        && request.resource.data.get('name', '').size() <= 40
+        && request.resource.data.get('email', '').size() <= 80
+        && request.resource.data.get('route', '').size() <= 80;
     }
     // admin audit log (strictly admin-only)
     match /adminLogs/{id} {

@@ -44,13 +44,13 @@
           s.async = true;
           s.src = (cfg.host || "https://us.i.posthog.com").replace(/\/$/, "") + "/static/array.js";
           s.onload = () => {
-            try { window.posthog?.init(cfg.key, { api_host: cfg.host || "https://us.i.posthog.com", capture_pageview: false, persistence: "localStorage" }); } catch (_) {}
+            try { window.posthog?.init(cfg.key, { api_host: cfg.host || "https://us.i.posthog.com", capture_pageview: false, persistence: "localStorage" }); } catch (_) { console.warn(_); }
           };
           document.head.appendChild(s);
         },
         track(ev, props = {}) {
           if (!CONFIG.posthog?.key || localStorage.getItem("let_optout_analytics") === "true") return;
-          try { window.posthog?.capture(ev, props); } catch (_) {}
+          try { window.posthog?.capture(ev, props); } catch (_) { console.warn(_); }
         },
       };
 
@@ -244,8 +244,8 @@
       const pct = (c, a) => (a ? Math.round((c / a) * 100) : 0);
       const fmtDur = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ":" + pad(m) : m) + ":" + pad(s % 60); };
       const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
-      const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
-      const lsDel = (k) => { try { localStorage.removeItem(k); } catch (_) {} };
+      const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { console.warn(_); } };
+      const lsDel = (k) => { try { localStorage.removeItem(k); } catch (_) { console.warn(_); } };
       const dloadText = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
       const announce = (msg) => { const el = $("#srLive"); if (el) { el.textContent = ""; setTimeout(() => { el.textContent = msg; }, 20); } };
       const highlight = (text, needle) => {
@@ -600,11 +600,11 @@
         },
         async init() {
           let files = [];
-          const syl = this.fetchSafe("data/syllabus.json", {}, 1, 8000).then((r) => (r.ok ? r.json() : null)).catch(() => null), stored = IDB.keys();
+          const syl = this.fetchSafe("data/syllabus.json", {}, 1, 8000).then((r) => (r.ok ? r.json() : null)).catch((err) => (console.warn(err), null)), stored = IDB.keys();
           try {
             const r = await this.fetchSafe("data/manifest.json", { cache: "no-cache" }, 2, 10000);
             if (r.ok) { const j = await r.json(); files = j.files || []; this.version = j.version || String(files.length); }
-          } catch (_) {}
+          } catch (_) { console.warn(_); }
           const map = new Map();
           CFG.categories.forEach((c) => { map.set(c.id.toLowerCase(), c); (c.alias || []).forEach((a) => map.set(a.toLowerCase(), c)); });
           const clean = (x) => x.replace(/\s*-?\s*sheet\s*\d+$/i, "").replace(/[-_]+/g, " ").trim();
@@ -620,7 +620,7 @@
           });
           const ci = (id) => CFG.categories.findIndex((c) => c.id === id);
           this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || a.label.localeCompare(b.label, undefined, { numeric: true }));
-          try { const o = await syl; const at = (k) => { const i = o.indexOf(k); return i < 0 ? 1e6 : i; }; this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || at(a.key) - at(b.key)); } catch (_) {}
+          try { const o = await syl; const at = (k) => { const i = o.indexOf(k); return i < 0 ? 1e6 : i; }; this.topics.sort((a, b) => ci(a.cat) - ci(b.cat) || a.group.localeCompare(b.group) || at(a.key) - at(b.key)); } catch (_) { console.warn(_); }
           const idbKeys = await stored;
           this.cachedKeys = new Set(idbKeys);
         },
@@ -658,9 +658,9 @@
             }
           }
           let text = null;
-          if (isEngKey(key) && Cloud.fb && canEngMajor()) { const s = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "premium", key)).catch(() => null); if (s?.exists()) text = s.data().text; }
+          if (isEngKey(key) && Cloud.fb && canEngMajor()) { const s = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "premium", key)).catch((err) => (console.warn(err), null)); if (s?.exists()) text = s.data().text; }
           if (text === null) {
-            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""));
+            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""), { signal: AbortSignal.timeout?.(30000) });
             if (!r.ok) throw Error("HTTP " + r.status + " " + tp.file);
             text = await r.text();
           }
@@ -758,7 +758,7 @@
           const cred = await fb.Au.createUserWithEmailAndPassword(fb.auth, email.trim(), pass);
           const cleanName = (name || "").trim().slice(0, 50);
           if (cleanName && cred?.user && typeof fb.Au.updateProfile === "function") {
-            await fb.Au.updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
+            await fb.Au.updateProfile(cred.user, { displayName: cleanName }).catch(console.warn);
             if (this.user) this.user.name = cleanName;
           }
         },
@@ -767,19 +767,19 @@
           if (!fb) throw new Error(t("cloud_off"));
           await fb.Au.sendPasswordResetEmail(fb.auth, email.trim());
         },
-        async signOut() { await this.push(true).catch(() => {}); if (this.fb) await this.fb.Au.signOut(this.fb.auth); lsSet("let_signed", false); },
+        async signOut() { await this.push(true).catch(console.warn); if (this.fb) await this.fb.Au.signOut(this.fb.auth); lsSet("let_signed", false); },
         async refreshAccess() {
           if (!this.uid || !this.fb) { this.engMajorUnlocked = false; this.accessReq = null; return false; }
           try {
             const { F, db } = this.fb;
             const [accSnap, reqSnap, blkSnap] = await Promise.all([
-              F.getDoc(F.doc(db, "userAccess", this.uid)).catch(() => null),
-              F.getDoc(F.doc(db, "accessRequests", this.uid)).catch(() => null),
-              F.getDoc(F.doc(db, "blocked", this.uid)).catch(() => null),
+              F.getDoc(F.doc(db, "userAccess", this.uid)).catch((err) => (console.warn(err), null)),
+              F.getDoc(F.doc(db, "accessRequests", this.uid)).catch((err) => (console.warn(err), null)),
+              F.getDoc(F.doc(db, "blocked", this.uid)).catch((err) => (console.warn(err), null)),
             ]);
             if (!this.admin && blkSnap && blkSnap.exists()) {
               const reason = blkSnap.data()?.reason || "Your account has been suspended by the administrator.";
-              await this.signOut().catch(() => {});
+              await this.signOut().catch(console.warn);
               modal("Account Blocked", `<p class="muted">${esc(reason)}</p><button type="button" class="btn primary" data-act="mclose">Close</button>`);
               return false;
             }
@@ -818,11 +818,11 @@
           const { F, db } = this.fb, snap = await F.getDoc(F.doc(db, "users", this.uid));
           let d = Store.d;
           const isNew = !snap.exists();
-          if (!isNew) { const x = snap.data(); this.seenRev = x.rev || 0; try { d = mergeData(d, JSON.parse(x.blob), "max"); } catch (_) {} }
+          if (!isNew) { const x = snap.data(); this.seenRev = x.rev || 0; try { d = mergeData(d, JSON.parse(x.blob), "max"); } catch (_) { console.warn(_); } }
           if (guest && guest.tot && guest.tot[0] + Object.keys(guest.mis || {}).length + Object.keys(guest.fc || {}).length > 0) { d = mergeData(d, guest, "sum"); Store.clearKey("guest"); }
           Store.d = d; Store.persist();
           if (isNew || !lsGet("let_stats_pushed_" + this.uid, false)) {
-            await this.push(true).catch(() => {});
+            await this.push(true).catch(console.warn);
           } else {
             this.queue(true);
           }
@@ -837,14 +837,14 @@
               tp.n = m.items; delete Bank.cache[key];
               if (m.at !== lsGet("let_p_" + key, 0)) { await IDB.set(key, null); lsSet("let_p_" + key, m.at); }
             }
-          } catch (_) {}
+          } catch (_) { console.warn(_); }
           try {
             const fx = await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "config", "questionFixes"));
             if (fx.exists() && fx.data().items) {
               Bank.fixes = fx.data().items;
               Object.values(Bank.cache).forEach((qs) => Bank.applyFixes(qs));
             }
-          } catch (_) {}
+          } catch (_) { console.warn(_); }
           try {
             const s = await this.fb.F.getDoc(this.fb.F.doc(this.fb.db, "config", "app"));
             if (s.exists()) {
@@ -856,7 +856,7 @@
                 if (typeof c[k] === "boolean") CFG[k] = c[k];
               }
             }
-          } catch (_) {}
+          } catch (_) { console.warn(_); }
         },
         queue(now) { if (!this.uid || !this.fb) return; clearTimeout(this._t); this._t = setTimeout(() => this.push(), now ? 1500 : 120000); this._pending = true; },
         flush() { if (this._pending && this.uid && this.fb && navigator.onLine) this.push(); },
@@ -879,7 +879,7 @@
             msg: text,
             route: (location.hash || "#/home").slice(0, 80),
             at: Date.now(),
-          }).catch(() => {});
+          }).catch(console.warn);
         },
         async push(force) {
           if (!this.uid || !this.fb || this._busy || (!this._pending && !force)) return;
@@ -887,7 +887,7 @@
           try {
             const { F, db } = this.fb, ref = F.doc(db, "users", this.uid), snap = await F.getDoc(ref);
             let d = Store.d, rrev = 0;
-            if (snap.exists()) { const x = snap.data(); rrev = x.rev || 0; if (rrev > this.seenRev) { try { d = mergeData(d, JSON.parse(x.blob), "max"); } catch (_) {} } }
+            if (snap.exists()) { const x = snap.data(); rrev = x.rev || 0; if (rrev > this.seenRev) { try { d = mergeData(d, JSON.parse(x.blob), "max"); } catch (_) { console.warn(_); } } }
             d.rev = rrev + 1; let blob = JSON.stringify(d);
             if (blob.length > 900000) { d.sess = d.sess.slice(-40); d.mock = d.mock.slice(-20); blob = JSON.stringify(d); }
             await F.setDoc(ref, { blob, rev: d.rev, upd: Date.now() });
@@ -902,7 +902,7 @@
                 xp: sd.xp, a: sd.a, c: sd.c, streak: sd.streak, acc: accN, mocks: mocksN,
                 power: calcPower({ a: sd.a, c: sd.c, streak: sd.streak, mocks: mocksN }),
                 at: F.serverTimestamp(),
-              }).catch(() => {});
+              }).catch(console.warn);
             }
             Store.d = d; Store.persist(); this.seenRev = d.rev; this.last = Date.now(); this._pending = false; this.setStatus("ok");
           } catch (_) { this.setStatus(navigator.onLine ? "err" : "off"); }
@@ -924,7 +924,7 @@
             const snap = await fb.F.getDoc(fb.F.doc(fb.db, "config", "badges"));
             BADGES_CACHE.map = snap.exists() ? (snap.data() || {}) : {};
             BADGES_CACHE.at = Date.now();
-          } catch (_) {}
+          } catch (_) { console.warn(_); }
           finally { BADGES_CACHE.loading = null; }
           return BADGES_CACHE.map;
         })();
@@ -995,7 +995,7 @@
         const tp = Bank.topics.find((x) => x.key === q.f);
         const catLbl = tp?.cat ? Bank.catName(tp.cat) : "";
         const subLbl = Bank.label(q.f);
-        return `<div class="chips play-chips snap-x">${q.lv ? `<span class="chip sm lv">${q.lv}</span>` : ""}${catLbl ? `<span class="chip sm">${esc(catLbl)}</span>` : ""}${tp?.group ? `<span class="chip sm">${esc(tp.group)}</span>` : ""}${subLbl ? `<span class="chip sm">${esc(subLbl)}</span>` : ""}</div>`;
+        return `<div tabindex="0" class="chips play-chips snap-x">${q.lv ? `<span class="chip sm lv">${q.lv}</span>` : ""}${catLbl ? `<span class="chip sm">${esc(catLbl)}</span>` : ""}${tp?.group ? `<span class="chip sm">${esc(tp.group)}</span>` : ""}${subLbl ? `<span class="chip sm">${esc(subLbl)}</span>` : ""}</div>`;
       };
       const playTop = ({ quitAct, quitHref, centerHtml = "", i, n, qid, pctBar, extraBar = "" }) => {
         const backEl = quitAct
@@ -2157,7 +2157,7 @@
         const topicBars = Object.entries(byT).sort((a, b) => pct(a[1][1], a[1][0]) - pct(b[1][1], b[1][0])).map(([k, [a, c]]) => bar(Bank.label(k), pct(c, a), `${c}/${a} (${pct(c, a)}%)`)).join("");
         const flabs = { all: t("all"), wrong: t("wrong"), flag: t("flagged"), blank: t("blank") };
         return `<h1>${t("mock_t")}</h1><div class="scorebox ${R.pass ? "pass" : "fail"}"><b>${pct(R.c, R.n)}%</b><span>${R.pass ? t("passed") : t("failed")} · ${R.c} / ${R.n} · ${fmtDur(R.used)}</span></div>
-          <section class="card"><h3>${t("by_topic_r")}</h3><div class="scroll-box">${topicBars}</div></section>
+          <section class="card"><h3>${t("by_topic_r")}</h3><div class="scroll-box" tabindex="0">${topicBars}</div></section>
           <div class="pills">${["all", "wrong", "flag", "blank"].map((k) => `<button class="pill${f === k ? " on" : ""}" data-act="mfilter" data-v="${k}">${flabs[k]}</button>`).join("")}</div>
           ${rows.map((r) => `<div class="card">${qMeta(r.q)}<p class="qtext sm">${esc(r.q.q)}</p>${feedback(r.it, { oi: r.oi, ok: r.ok }).replace('id="fb"', "")}</div>`).join("")}
           <div class="row"><button class="btn accent" data-act="scorecard">Share score card</button><a class="btn primary" href="#/mock">${t("new_session")}</a><a class="btn" href="#/progress">${t("progress")}</a></div>`;
@@ -2307,7 +2307,7 @@
           if (!blob) return;
           const file = new File([blob], `tara-lets-streak-day-${sk.cur || 0}.png`, { type: "image/png" });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            try { await navigator.share({ files: [file], title: "My TARA-LETS! Study Streak", text: `Day ${sk.cur} streak on TARA-LETS! Review free at https://tara-lets.online/#/join-now` }); return; } catch (_) {}
+            try { await navigator.share({ files: [file], title: "My TARA-LETS! Study Streak", text: `Day ${sk.cur} streak on TARA-LETS! Review free at https://tara-lets.online/#/join-now` }); return; } catch (_) { console.warn(_); }
           }
           const url = URL.createObjectURL(blob), a = document.createElement("a");
           a.href = url; a.download = file.name; a.click();
@@ -2485,7 +2485,7 @@
           tabBody = `<div class="journey-grid">
             ${jCard("Today's Study Plan", "3 simple steps built from your goal & weak areas", `<span class="chip sm ${planDoneN === 3 ? "ok" : ""}">${planDoneN}/3 done</span>`, planHtml, { span2: true })}
             ${jCard(t("ready_t"), "Weighted from recent sessions & mock exams", readyBadge, `<div class="ready-row"><div class="ring" style="--v:${acc}"><b>${acc}%</b></div><div><p><b>${!d.tot[0] ? t("ready_none") : acc >= CFG.passingScore ? t("ready_ok", { p: CFG.passingScore }) : t("ready_gap", { n: CFG.passingScore - acc, p: CFG.passingScore })}</b></p><p class="muted" style="font-size:13px">${t("ready_note")}</p></div></div>`)}
-            ${jCard(`${t("daily_goal")} &amp; Countdown`, `Target: ${examInfo.label}`, goalBadge, `<div class="lx-simple"><div class="row-h"><span class="muted" style="font-size:13px">Daily target</span><select data-chg="goal">${[5, 10, 20, 30, 50].map((n) => `<option value="${n}"${sel(goal, n)}>${n} items/day</option>`).join("")}</select></div>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayN, goal), goal)), `${Math.min(todayN, goal)}/${goal}`)}<div class="lx-count-row"><div class="lx-count-num"><b>${dLeft < 0 ? "0" : dLeft}</b><span>${dLeft < 0 ? "Exam date passed" : dLeft === 0 ? "Exam day!" : `day${dLeft === 1 ? "" : "s"} until LET (${esc(examInfo.label)})`}</span></div></div>${examPicker()}</div>`)}
+            ${jCard(`${t("daily_goal")} &amp; Countdown`, `Target: ${examInfo.label}`, goalBadge, `<div class="lx-simple"><div class="row-h"><span class="muted" style="font-size:13px">Daily target</span><select aria-label="Daily target" data-chg="goal">${[5, 10, 20, 30, 50].map((n) => `<option value="${n}"${sel(goal, n)}>${n} items/day</option>`).join("")}</select></div>${bar(t("daily_goal"), Math.min(100, pct(Math.min(todayN, goal), goal)), `${Math.min(todayN, goal)}/${goal}`)}<div class="lx-count-row"><div class="lx-count-num"><b>${dLeft < 0 ? "0" : dLeft}</b><span>${dLeft < 0 ? "Exam date passed" : dLeft === 0 ? "Exam day!" : `day${dLeft === 1 ? "" : "s"} until LET (${esc(examInfo.label)})`}</span></div></div>${examPicker()}</div>`)}
             ${jCard(t("weak"), `Topics below ${CFG.passingScore}% (min. 3 answers)`, weakBadge, weakRows.length ? weakRows.map((r) => `<div class="rowl"><div><b>${esc(r.label)}</b><div class="muted" style="font-size:12px">${r.c}/${r.a} (${r.acc}%)</div></div><button class="btn sm primary" data-act="drilltopic" data-key="${esc(r.k)}">${t("drill_this")}</button></div>`).join("") : `<div class="empty-state"><p>${rows.length ? "No weak topics below passing mark." : "Complete a practice set or drill to detect weak topics."}</p><a class="btn sm primary" href="#/fast-drills">${t("drills_t")}</a></div>`, { span2: true })}
           </div>`;
         } else if (S.jtab === "analytics") {
@@ -2686,7 +2686,7 @@
           this.runId++;
           clearTimeout(this.timer);
           if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) {
-            try { speechSynthesis.cancel(); } catch (_) {}
+            try { speechSynthesis.cancel(); } catch (_) { console.warn(_); }
           }
           this.speaking = false;
           this.onState?.(false);
@@ -2893,7 +2893,7 @@
         const worker = async () => {
           while (queue.length && !DL_STATE.cancel) {
             const k = queue.shift();
-            await Bank.load(k).catch(() => {});
+            await Bank.load(k).catch(console.warn);
             DL_STATE.done++;
             updateUi();
           }
@@ -2925,7 +2925,7 @@
           const tp = engTopics[Math.floor(Math.random() * engTopics.length)];
           let qs = Bank.cache[tp.key];
           if (!qs) {
-            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""));
+            const r = await fetch("data/" + tp.file.split("/").map(encodeURIComponent).join("/") + (tp.h ? `?v=${tp.h}` : ""), { signal: AbortSignal.timeout?.(30000) });
             if (!r.ok) throw new Error("HTTP " + r.status);
             qs = Bank.applyFixes(toQuestions(parseTsv(await r.text()), tp.key).qs);
           }
@@ -2971,7 +2971,7 @@
             qs = (await Bank.load(topicKey)).slice(0, 60);
             heading = `${Bank.label(topicKey)} — Study Sheet (${qs.length} items)`;
           }
-        } catch (_) {}
+        } catch (_) { console.warn(_); }
         if (!qs.length) { toast("No items found for that source yet."); return route(); }
         const notes = Store.d.notes || {};
         $("#app").innerHTML = `<div class="print-bar no-print"><b>${esc(heading)}</b><div class="row m0"><button type="button" class="btn sm primary" onclick="window.print()">${ico("printer", "sm")} Print / Save PDF</button><button type="button" class="btn sm" data-act="printback">Back to App</button></div></div>
@@ -2992,7 +2992,7 @@
           XT.qotd = qs[day % qs.length];
           XT.qotdPick = -1;
           if (curRoute() === "home") rerender();
-        } catch (_) {}
+        } catch (_) { console.warn(_); }
         finally { XT._qotdLoading = false; }
       };
       A.qotdpick = (el) => {
@@ -3523,14 +3523,14 @@
           updateChatDOM();
         } catch (_) {
           inp.value = text;
-          const m = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "muted", Cloud.uid)).catch(() => null);
+          const m = await Cloud.fb.F.getDoc(Cloud.fb.F.doc(Cloud.fb.db, "muted", Cloud.uid)).catch((err) => (console.warn(err), null));
           toast(m?.exists() ? "An admin has muted you in chat." : "Could not send. You may have reached today’s limit, or your connection dropped.");
         } finally {
           CHAT._sending = false;
           if (btn) btn.disabled = chatLeftToday() <= 0;
         }
       };
-      A.chatdel = async (el) => { if (!confirm("Delete message?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "chat", el.dataset.id)); } catch (_) {} };
+      A.chatdel = async (el) => { if (!confirm("Delete message?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "chat", el.dataset.id)); } catch (_) { console.warn(_); } };
       A.annsend = async () => {
         if (!Cloud.admin || !Cloud.fb) return toast("Admins only.");
         const inp = $("#annInp"), text = (inp?.value || "").trim();
@@ -3549,7 +3549,7 @@
           toast("Announcement posted.");
         } catch (e) { inp.value = text; toast("Could not post: " + (e.code || e.message)); }
       };
-      A.anndel = async (el) => { if (!Cloud.admin || !confirm("Delete announcement?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "announcements", el.dataset.id)); } catch (_) {} };
+      A.anndel = async (el) => { if (!Cloud.admin || !confirm("Delete announcement?")) return; try { await Cloud.fb.F.deleteDoc(Cloud.fb.F.doc(Cloud.fb.db, "announcements", el.dataset.id)); } catch (_) { console.warn(_); } };
 
 
       /* Lazy-loader for Admin Studio, Presentation, QOTD Poster & Admin Dashboard */
@@ -3666,7 +3666,7 @@
           </div>
           <button type="button" class="btn primary" data-act="mclose">Got it</button>`);
       };
-      A.share = async () => { const data = { title: "TARA-LETS!", text: t("share_text"), url: location.href.split("#")[0] }; if (navigator.share) return navigator.share(data).catch(() => {}); navigator.clipboard?.writeText(data.url).then(() => toast(t("copied"))); };
+      A.share = async () => { const data = { title: "TARA-LETS!", text: t("share_text"), url: location.href.split("#")[0] }; if (navigator.share) return navigator.share(data).catch(console.warn); navigator.clipboard?.writeText(data.url).then(() => toast(t("copied"))); };
       A.mclose = closeModal;
       A.signin = () => { closeModal(); Cloud.signIn(); };
       A.delacct = () => modal("Delete your account?", `<p>This permanently removes your sign-in, synced progress and leaderboard entry. Payment records are kept; contact support to ask about them.</p><button type="button" class="btn bad" data-act="delacctyes">Delete permanently</button> <button type="button" class="btn" data-act="mclose">Cancel</button>`);
@@ -4036,9 +4036,9 @@
           maybeShowSignedInPopups();
         } else if (!lsGet("let_signed", false)) {
           let prompted = false;
-          try { prompted = sessionStorage.getItem("tara_signin_prompted") === "1"; } catch (_) {}
+          try { prompted = sessionStorage.getItem("tara_signin_prompted") === "1"; } catch (_) { console.warn(_); }
           if (!prompted) {
-            try { sessionStorage.setItem("tara_signin_prompted", "1"); } catch (_) {}
+            try { sessionStorage.setItem("tara_signin_prompted", "1"); } catch (_) { console.warn(_); }
             setTimeout(() => { if (!Cloud.uid && curRoute() !== "join-now" && !dlgEl()?.open) A.signinmodal(); }, 220);
           }
         }
@@ -4257,7 +4257,7 @@
           cv.width = cv.height = 0;
           if (!b) return;
           const f = new File([b], `tara-lets-score-${SC_STATE.fmt}.png`, { type: "image/png" });
-          if (navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f], title: "TARA-LETS! Score Card" }).catch(() => {});
+          if (navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f], title: "TARA-LETS! Score Card" }).catch(console.warn);
           const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 1200);
           toast("Downloaded score card PNG!");
@@ -4347,7 +4347,7 @@
           players[pid] = { name: chalPlayerName(), photo: (Cloud.user?.photo || "").slice(0, 300), c, n, ms, day: today, days: daysDone, at: Date.now() };
           await fb.F.setDoc(ref, { players }, { merge: true });
           CHAL.room = { code, ...room, players };
-        } catch (_) {}
+        } catch (_) { console.warn(_); }
       }
       function renderStudyGroupsPanel() {
         const params = new URLSearchParams(location.hash.split("?")[1] || "");
@@ -4577,7 +4577,7 @@
           const c = navigator.connection;
           if (c && (c.saveData || /2g/.test(c.effectiveType || ""))) return;
           const queue = Bank.topics.filter((tp) => !isEngKey(tp.key)).map((tp) => tp.key);
-          const worker = async () => { while (queue.length) await Bank.load(queue.shift()).catch(() => {}); };
+          const worker = async () => { while (queue.length) await Bank.load(queue.shift()).catch(console.warn); };
           await Promise.all([worker(), worker(), worker(), worker()]);
         };
         setTimeout(warm, 800);
@@ -4654,7 +4654,7 @@
         route();
         onWinScroll();
         Cloud.autoInit();
-        if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+        if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(console.warn);
       }
       /* True or False mode (unified 3-step setup with Topics, Subtopics & Level + runner) */
       const tfTopics = (cat = "*") => Bank.topics.filter((x) => x.tf > 0 && (cat === "*" || x.cat === cat) && (canEngMajor() || !isEngKey(x.key)));
